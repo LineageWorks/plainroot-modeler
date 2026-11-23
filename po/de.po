@@ -365,3 +365,15 @@ msgstr "Vergrößern"
 
 msgid "Zoom out"
 msgstr "Verkleinern"
+
+msgid "Find item in views"
+msgstr "Element in Ansichten suchen"
+
+msgid "Show views containing this item"
+msgstr "Ansichten mit diesem Element anzeigen"
+
+msgid "View"
+msgstr "Ansicht"
+
+msgid "The selected item is no longer in this view."
+msgstr "Das ausgewählte Element befindet sich nicht mehr in dieser Ansicht."

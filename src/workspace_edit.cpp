@@ -66,6 +66,10 @@ std::string position_string(double value) {
   return {buffer.data(), result.ptr};
 }
 
+bool shows_item(const View &view, Id id) {
+  return view.placements.contains(id) || view.routes.contains(id);
+}
+
 } // namespace
 
 plainroot_ui_widget *Workspace::menu_item(plainroot_ui_widget *menu,
@@ -138,11 +142,13 @@ bool Workspace::build_inspector(plainroot_ui_widget *body) {
   view_state_ = label(panel, "", PLAINROOT_UI_LABEL_BODY_MEDIUM);
   place_ = button(panel, _("Show in view"), &Workspace::place_selection);
   reveal_ = button(panel, _("Reveal on canvas"), &Workspace::reveal_selection);
+  find_in_views_ = button(panel, _("Find item in views"),
+                          &Workspace::find_selection_in_views);
   move_ = button(panel, _("Set position"), &Workspace::move_selection);
   move_click_ = button(panel, _("Move here"), &Workspace::move_by_click);
   remove_ = button(panel, _("Remove from view"), &Workspace::remove_selection);
   return selection_ && kind_ && edit_ && delete_ && view_state_ && place_ &&
-         move_ && remove_ && reveal_;
+         move_ && move_click_ && remove_ && reveal_ && find_in_views_;
 }
 
 void Workspace::update_inspector() {
@@ -182,6 +188,12 @@ void Workspace::update_inspector() {
   enabled(delete_, is_element || is_relationship);
   enabled(place_, !shown && can_place);
   enabled(reveal_, shown);
+  plainroot_ui_widget_set_visible_v1(
+      find_in_views_,
+      !shown && (is_element || is_relationship) &&
+          std::ranges::any_of(model.views, [this](const auto &entry) {
+            return shows_item(entry.second, selected_);
+          }));
   enabled(move_, shown && is_element);
   enabled(move_click_, shown && is_element);
   enabled(remove_, shown);
@@ -192,10 +204,8 @@ void Workspace::update_inspector() {
 
 void Workspace::refresh(bool refit) {
   const auto &model = document_.model();
-  if (!model.views.contains(view_)) {
+  if (!model.views.contains(view_))
     view_ = model.views.empty() ? 0 : model.views.begin()->first;
-    refit = true;
-  }
   if (!model.elements.contains(selected_) &&
       !model.relationships.contains(selected_))
     selected_ = 0;
@@ -484,6 +494,32 @@ void Workspace::reveal_selection() {
   plainroot_ui_widget_accessibility_perform_action_v1(
       canvas_.widget(), PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
   redraw();
+}
+
+void Workspace::find_selection_in_views() {
+  const auto id = selected_;
+  std::vector<Choice> choices;
+  for (const auto &[view_id, view] : document_.model().views)
+    if (shows_item(view, id))
+      choices.push_back({view_id, view.title});
+  if (choices.empty())
+    return;
+  const auto first = choices.front().id;
+  form(_("Show views containing this item"), "", _("Open"),
+       {{_("View"), "", 0, std::move(choices), first}},
+       [this, id](Form &input) {
+         const auto target = input.choice(0);
+         const auto &views = document_.model().views;
+         const auto view = views.find(target);
+         if (view == views.end() || !shows_item(view->second, id))
+           return input.fail(_("The selected item is no longer in this view."));
+         input.after = [this, id, target] {
+           set_view(target);
+           select(id, false);
+           reveal_selection();
+         };
+         return true;
+       });
 }
 
 Point Workspace::introduction_point() const {

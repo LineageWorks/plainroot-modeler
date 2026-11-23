@@ -365,3 +365,15 @@ msgstr "تكبير"
 
 msgid "Zoom out"
 msgstr "تصغير"
+
+msgid "Find item in views"
+msgstr "البحث عن العنصر في العروض"
+
+msgid "Show views containing this item"
+msgstr "عرض طرق العرض التي تتضمن هذا العنصر"
+
+msgid "View"
+msgstr "طريقة العرض"
+
+msgid "The selected item is no longer in this view."
+msgstr "لم يعد العنصر المحدد موجودًا في طريقة العرض هذه."

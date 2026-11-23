@@ -365,3 +365,15 @@ msgstr "Приблизить"
 
 msgid "Zoom out"
 msgstr "Отдалить"
+
+msgid "Find item in views"
+msgstr "Найти на схемах"
+
+msgid "Show views containing this item"
+msgstr "Показать схемы с этим элементом"
+
+msgid "View"
+msgstr "Схема"
+
+msgid "The selected item is no longer in this view."
+msgstr "Выбранного элемента больше нет на этой схеме."

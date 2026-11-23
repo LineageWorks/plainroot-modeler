@@ -27,6 +27,14 @@ to a platform screen reader. The keyboard and semantic tests remain
 application-side evidence.
 [Plainroot accessibility roadmap](../../../../plainroot-desktop/plainroot-docs/plainroot-accessibility-roadmap.md#4-platform-assistive-technology-bridge)
 
+## Navigation follow-up
+
+Workspace event tests cover opening the only view that contains an absent
+element using the keyboard and finding an absent relationship by click at
+390×844. The item stays selected and receives a canvas reveal. Returning to a
+previous view restores its pan and zoom after resize. The model revision and
+canonical document bytes stay the same through view navigation.
+
 ## Installed screenshots
 
 - Compact Arabic context view at 390×844 with the title, localized legend,

@@ -183,6 +183,26 @@ DiagramCanvas::Text &DiagramCanvas::shaped(std::string_view text,
 }
 
 void DiagramCanvas::show(const Model &model, Id view, bool refit) {
+  std::erase_if(view_cameras_, [&](const auto &entry) {
+    return !model.views.contains(entry.first);
+  });
+  if (view != view_) {
+    if (!fit_pending_ && model.views.contains(view_))
+      view_cameras_.insert_or_assign(
+          view_, ViewportCamera{camera_, viewport_.center()});
+    view_ = view;
+    reveal_pending_ = 0;
+    const auto previous = view_cameras_.find(view);
+    if (previous == view_cameras_.end()) {
+      refit = true;
+    } else {
+      camera_ = previous->second.camera;
+      const auto center = viewport_.center();
+      const auto origin = previous->second.center;
+      camera_.pan({center.x - origin.x, center.y - origin.y});
+      fit_pending_ = false;
+    }
+  }
   for (auto &[key, layout] : text_)
     layout->used = false;
   scene_ = make_scene(
@@ -197,13 +217,26 @@ void DiagramCanvas::show(const Model &model, Id view, bool refit) {
     fit();
 }
 
-void DiagramCanvas::fit() { fit_pending_ = true; }
+void DiagramCanvas::reset_cameras() {
+  view_cameras_.clear();
+  view_ = 0;
+  fit();
+}
+
+void DiagramCanvas::fit() {
+  fit_pending_ = true;
+  reveal_pending_ = 0;
+}
 
 void DiagramCanvas::zoom(double factor) {
   camera_.zoom_at(viewport_.center(), factor);
 }
 
 void DiagramCanvas::reveal(Id id) {
+  if (fit_pending_) {
+    reveal_pending_ = id;
+    return;
+  }
   for (const auto &node : scene_.nodes) {
     if (node.id == id) {
       const auto origin = camera_.project(node.box.center());
@@ -243,6 +276,11 @@ int DiagramCanvas::render(void *data, const plainroot_ui_rect_v1 *bounds,
     if (self.fit_pending_) {
       self.camera_.fit(self.scene_.bounds, self.viewport_);
       self.fit_pending_ = false;
+    }
+    if (self.reveal_pending_) {
+      const auto id = self.reveal_pending_;
+      self.reveal_pending_ = 0;
+      self.reveal(id);
     }
     return self.draw(commands);
   } catch (...) {

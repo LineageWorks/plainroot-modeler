@@ -3,6 +3,7 @@
 #include "workspace_form.hpp"
 
 #include <array>
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 
@@ -167,11 +168,77 @@ struct WorkspaceTest {
           "enter text in focused field");
   }
 
+  void verify_view_navigation() {
+    const auto &document = workspace.document_;
+    const auto revision = document.revision();
+    const auto bytes = encode(document.model());
+    const auto close = [](Point a, Point b) {
+      return std::hypot(a.x - b.x, a.y - b.y) < 0.001;
+    };
+    workspace.select(4, false);
+    workspace.zoom_in();
+    workspace.canvas_.pan({75, 40});
+    const auto context_center = workspace.canvas_.near_center();
+    workspace.canvas_.pan({25, 0});
+    const auto context_panned = workspace.canvas_.near_center();
+    workspace.canvas_.pan({-25, 0});
+    activate(workspace.find_in_views_);
+    check(workspace.form_ && workspace.form_->choices[0].size() == 1 &&
+              workspace.form_->choice(0) == 9,
+          "view finder lists only views containing the selected item");
+    activate(workspace.form_->confirmation);
+    layout();
+    check(workspace.view_ == 9 && workspace.selected_ == 4 &&
+              focused(workspace.canvas_.widget()),
+          "opening a matching view retains selection and focuses the canvas");
+    const auto storage = workspace.canvas_.near_center();
+    check(std::abs(storage.x - 380) < 0.001 && storage.y > 275 &&
+              storage.y < 370,
+          "first visit reveals Note storage after fitting");
+    workspace.zoom_out();
+    workspace.canvas_.pan({40, -55});
+    const auto container_center = workspace.canvas_.near_center();
+    size(768, 1024);
+    workspace.set_view(8);
+    layout();
+    check(workspace.selected_ == 4 &&
+              close(workspace.canvas_.near_center(), context_center),
+          "returning to the context view preserves pan and selection at a new "
+          "size");
+    workspace.canvas_.pan({25, 0});
+    check(close(workspace.canvas_.near_center(), context_panned),
+          "returning to the context view preserves zoom");
+    workspace.canvas_.pan({-25, 0});
+    workspace.set_view(9);
+    layout();
+    check(close(workspace.canvas_.near_center(), container_center),
+          "the container view retains its own camera");
+    size(390, 844);
+    workspace.select(5, false);
+    click(named_child(workspace.toolbar_, "Inspector"));
+    click(workspace.find_in_views_);
+    check(workspace.form_ && workspace.form_->choice(0) == 8,
+          "the compact inspector can find a relationship in another view");
+    click(workspace.form_->confirmation);
+    layout();
+    check(workspace.view_ == 8 && workspace.selected_ == 5 &&
+              !workspace.inspector_visible_ &&
+              focused(workspace.canvas_.widget()),
+          "a compact pointer jump reveals the relationship and focuses the "
+          "canvas");
+    size(1366, 768);
+    workspace.fit();
+    layout();
+    check(revision == document.revision() && bytes == encode(document.model()),
+          "navigation leaves the revision and native document unchanged");
+  }
+
   void verify() {
     size(1366, 768);
     const auto &doc = workspace.document_;
     check(doc.model().views.size() == 2, "fixture has two views");
     const auto original = *encode(doc.model());
+    verify_view_navigation();
     select_reader();
     activate(workspace.edit_);
     check(workspace.form_ && focused(workspace.form_->controls.at(0)),

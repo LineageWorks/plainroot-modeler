@@ -365,3 +365,15 @@ msgstr "הגדלה"
 
 msgid "Zoom out"
 msgstr "הקטנה"
+
+msgid "Find item in views"
+msgstr "חיפוש הפריט בתצוגות"
+
+msgid "Show views containing this item"
+msgstr "הצגת תצוגות שמכילות את הפריט הזה"
+
+msgid "View"
+msgstr "תצוגה"
+
+msgid "The selected item is no longer in this view."
+msgstr "הפריט שנבחר כבר אינו מופיע בתצוגה הזאת."

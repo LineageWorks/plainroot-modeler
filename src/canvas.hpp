@@ -18,6 +18,7 @@ public:
 
   plainroot_ui_widget *widget() const { return widget_; }
   void show(const Model &model, Id view, bool refit);
+  void reset_cameras();
   void select(Id id) { selection_ = id; }
   void fit();
   void zoom(double factor);
@@ -32,6 +33,10 @@ public:
 
 private:
   struct Text;
+  struct ViewportCamera {
+    Camera camera;
+    Point center;
+  };
   using TextKey = std::pair<std::string, LabelRole>;
   Text &shaped(std::string_view text, LabelRole role);
   static int render(void *data, const plainroot_ui_rect_v1 *bounds,
@@ -52,7 +57,10 @@ private:
   Scene scene_;
   Camera camera_;
   Rect viewport_;
+  std::map<Id, ViewportCamera> view_cameras_;
+  Id view_{};
   bool fit_pending_{true};
+  Id reveal_pending_{};
   Id selection_{};
   std::optional<Point> press_;
 };

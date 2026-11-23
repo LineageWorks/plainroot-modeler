@@ -249,7 +249,7 @@ void Workspace::set_view(Id id) {
   cancel_click_move();
   view_ = id;
   set_title();
-  canvas_.show(document_.model(), id, true);
+  canvas_.show(document_.model(), id, false);
   update_inspector();
   redraw();
 }

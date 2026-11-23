@@ -106,6 +106,7 @@ private:
   void focus_previous_region();
   void focus_region(bool backwards);
   void reveal_selection();
+  void find_selection_in_views();
   Point introduction_point() const;
   void place_selection();
   void remove_selection();
@@ -147,6 +148,7 @@ private:
   plainroot_ui_widget *move_click_{};
   plainroot_ui_widget *remove_{};
   plainroot_ui_widget *reveal_{};
+  plainroot_ui_widget *find_in_views_{};
   plainroot_ui_widget *delete_{};
   plainroot_ui_widget *undo_{};
   plainroot_ui_widget *redo_{};

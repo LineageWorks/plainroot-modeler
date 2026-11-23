@@ -57,6 +57,7 @@ void Workspace::new_model() {
     Model model;
     model.document_id = new_document_id();
     document_.open(std::move(model));
+    canvas_.reset_cameras();
     path_.clear();
     view_ = selected_ = 0;
     page_index_ = 0;
@@ -153,6 +154,7 @@ bool Workspace::load(std::string path) {
   }
   if (document_.open(std::move(*model)))
     return false;
+  canvas_.reset_cameras();
   path_ = std::move(path);
   view_ = selected_ = 0;
   page_index_ = 0;
