@@ -35,7 +35,29 @@ example. Model-wide deletion asks for confirmation and can be undone.
 Use Tab to reach the toolbar, tree, canvas, and inspector. The tree and menus
 support arrow keys and Enter. Ctrl+1 and Ctrl+2 toggle the navigator and
 inspector, and Ctrl+0 fits the current view. Ctrl+Z and Ctrl+Shift+Z undo and
-redo. Proposal review is in development.
+redo.
+
+## Connect an MCP client
+
+Start the window with a new socket path in a private directory, then configure
+your client's stdio command with the same socket path.
+
+```sh
+session="$(mktemp -d "${XDG_RUNTIME_DIR}/modeler.XXXXXX")"
+plainroot-modeler --agent-socket "$session/modeler.sock" &
+plainroot-modeler --mcp-stdio "$session/modeler.sock"
+```
+
+The MCP tools read a bounded page of the open document, propose a shared
+rename or a move in one view, and query the proposal's decision. Review the
+before and after values in **Proposals**. Only review in the window can apply
+a proposal. A manual edit advances the revision and makes older pending
+proposals stale. Identical request IDs and contents return the recorded
+outcome for the lifetime of the running Modeler window. The queue holds up
+to 128 outcomes and resets on restart.
+
+The adapter uses [MCP 2025-11-25 over stdio](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports).
+It opens a same-user Unix socket only when `--agent-socket` is supplied.
 
 ## License
 

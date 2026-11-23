@@ -103,8 +103,10 @@ bool Workspace::build_tools(plainroot_ui_widget *toolbar) {
   undo_ = button(toolbar, _("Undo"), &Workspace::undo);
   redo_ = button(toolbar, _("Redo"), &Workspace::redo);
   problems_ = button(toolbar, _("Problems"), &Workspace::show_problem);
+  proposals_action_ =
+      button(toolbar, _("Proposals"), &Workspace::show_proposals);
   add_menu_ = plainroot_ui_menu_create_v1(context_, add_button, 0);
-  return undo_ && redo_ && problems_ && add_menu_ &&
+  return undo_ && redo_ && problems_ && proposals_action_ && add_menu_ &&
          menu_item(add_menu_, _("Person"), &Workspace::add_person) &&
          menu_item(add_menu_, _("Software system"), &Workspace::add_system) &&
          menu_item(add_menu_, _("Container"), &Workspace::add_container) &&

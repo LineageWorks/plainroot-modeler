@@ -9,14 +9,26 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Accept proposal"
+msgstr "Vorschlag annehmen"
+
+msgid "Accepted"
+msgstr "Angenommen"
+
 msgid "Add"
 msgstr "Hinzufügen"
 
 msgid "Add a software system, then create a context or container view."
 msgstr "Fügen Sie ein Softwaresystem hinzu und erstellen Sie dann eine Kontext- oder Containeransicht."
 
+msgid "Agent summary"
+msgstr "Zusammenfassung des Agenten"
+
 msgid "Apply"
 msgstr "Übernehmen"
+
+msgid "Awaiting review"
+msgstr "Wartet auf Prüfung"
 
 msgid "Both endpoints must exist and be visible in the view."
 msgstr "Beide Endpunkte müssen vorhanden und in dieser Ansicht sichtbar sein."
@@ -26,6 +38,9 @@ msgstr "Abbrechen"
 
 msgid "Changes apply in every view."
 msgstr "Die Änderungen gelten in allen Ansichten."
+
+msgid "Choose a proposal to review."
+msgstr "Wählen Sie einen Vorschlag zur Prüfung aus."
 
 msgid "Choose a software system for this container."
 msgstr "Wählen Sie ein Softwaresystem für diesen Container."
@@ -57,6 +72,9 @@ msgstr "Das Modelldokument konnte nicht geöffnet werden."
 msgid "Could not save the model."
 msgstr "Das Modell konnte nicht gespeichert werden."
 
+msgid "Could not start the local Modeler MCP session."
+msgstr "Die lokale Modeler-MCP-Sitzung konnte nicht gestartet werden."
+
 msgid "Create"
 msgstr "Erstellen"
 
@@ -68,6 +86,9 @@ msgstr "Beschreibung"
 
 msgid "Diagram canvas"
 msgstr "Zeichenfläche"
+
+msgid "Dialog actions"
+msgstr "Dialogaktionen"
 
 msgid "Discard changes"
 msgstr "Änderungen verwerfen"
@@ -101,6 +122,9 @@ msgstr "In dieser Ansicht ausgeblendet"
 
 msgid "Inspector"
 msgstr "Inspektor"
+
+msgid "Invalid"
+msgstr "Ungültig"
 
 msgid "Model & Views"
 msgstr "Modell und Ansichten"
@@ -147,11 +171,35 @@ msgstr "Person"
 msgid "Plainroot Modeler"
 msgstr "Plainroot Modeler"
 
+msgid "Position in one view"
+msgstr "Position in einer Ansicht"
+
 msgid "Problems"
 msgstr "Probleme"
 
+msgid "Proposal"
+msgstr "Vorschlag"
+
+msgid "Proposal accepted"
+msgstr "Vorschlag angenommen"
+
+msgid "Proposal received"
+msgstr "Vorschlag eingegangen"
+
+msgid "Proposal rejected"
+msgstr "Vorschlag abgelehnt"
+
+msgid "Proposals"
+msgstr "Vorschläge"
+
 msgid "Redo"
 msgstr "Wiederholen"
+
+msgid "Reject proposal"
+msgstr "Vorschlag ablehnen"
+
+msgid "Rejected"
+msgstr "Abgelehnt"
 
 msgid "Relationship"
 msgstr "Beziehung"
@@ -171,6 +219,12 @@ msgstr "Element anzeigen"
 msgid "Reveal on canvas"
 msgstr "Auf der Zeichenfläche anzeigen"
 
+msgid "Review"
+msgstr "Prüfen"
+
+msgid "Review proposal"
+msgstr "Vorschlag prüfen"
+
 msgid "Save"
 msgstr "Speichern"
 
@@ -189,6 +243,9 @@ msgstr "Modellelement auswählen"
 msgid "Set position"
 msgstr "Position festlegen"
 
+msgid "Shared rename"
+msgstr "Gemeinsame Umbenennung"
+
 msgid "Show in view"
 msgstr "In der Ansicht anzeigen"
 
@@ -197,6 +254,9 @@ msgstr "Softwaresystem"
 
 msgid "Source"
 msgstr "Quelle"
+
+msgid "Stale"
+msgstr "Veraltet"
 
 msgid "Target"
 msgstr "Ziel"
@@ -207,11 +267,26 @@ msgstr "Technologie"
 msgid "The model changed before this edit was applied."
 msgstr "Das Modell wurde geändert, bevor diese Bearbeitung angewendet wurde."
 
+msgid "The model changed. Ask the agent to submit a new proposal for the current revision."
+msgstr "Das Modell wurde geändert. Bitten Sie den Agenten um einen neuen Vorschlag für den aktuellen Stand."
+
 msgid "The model exceeds the supported document limits."
 msgstr "Das Modell überschreitet die unterstützten Dokumentgrenzen."
 
+msgid "The proposal contains an invalid edit and cannot be applied."
+msgstr "Der Vorschlag enthält eine ungültige Änderung und kann nicht übernommen werden."
+
+msgid "The proposal is stale or invalid."
+msgstr "Der Vorschlag ist veraltet oder ungültig."
+
+msgid "The proposed values already match the current model."
+msgstr "Die vorgeschlagenen Werte stimmen bereits mit dem aktuellen Modell überein."
+
 msgid "The selected item no longer exists."
 msgstr "Das ausgewählte Element existiert nicht mehr."
+
+msgid "There are no proposals in this session."
+msgstr "In dieser Sitzung gibt es keine Vorschläge."
 
 msgid "This edit would produce an invalid model."
 msgstr "Diese Änderung würde das Modell ungültig machen."
@@ -243,8 +318,8 @@ msgstr "Rückgängig"
 msgid "Unsaved changes"
 msgstr "Ungespeicherte Änderungen"
 
-msgid "Usage: plainroot-modeler [MODEL]"
-msgstr "Aufruf: plainroot-modeler [MODELL]"
+msgid "Usage: plainroot-modeler [--agent-socket PATH] [MODEL]\n       plainroot-modeler --mcp-stdio PATH"
+msgstr "Aufruf: plainroot-modeler [--agent-socket PFAD] [MODELL]\n       plainroot-modeler --mcp-stdio PFAD"
 
 msgid "Views"
 msgstr "Ansichten"

@@ -51,8 +51,9 @@ Workspace::~Workspace() {
 
 void Workspace::form(const char *title, std::string_view explanation,
                      const char *confirm,
-                     std::initializer_list<FormField> fields,
-                     FormSubmit submit) {
+                     std::initializer_list<FormField> fields, FormSubmit submit,
+                     std::optional<AlternateAction> alternate,
+                     bool scroll_body) {
   if (form_)
     return;
   auto state = std::make_shared<Form>();
@@ -74,22 +75,23 @@ void Workspace::form(const char *title, std::string_view explanation,
     return;
   }
   plainroot_ui_widget_set_accessible_name_v1(state->root, title, length(title));
-  if (!explanation.empty()) {
-    auto *body = plainroot_ui_rich_text_create_v1(context_, 420, 0);
-    if (!add(panel, body) || plainroot_ui_rich_text_append_v1(
-                                 body, explanation.data(), length(explanation),
-                                 PLAINROOT_UI_COLOR_TEXT_PRIMARY, 0, nullptr, 0,
-                                 nullptr, nullptr) != PLAINROOT_UI_RESULT_OK) {
-      discard();
-      return;
-    }
-  }
   auto *stack = panel;
-  if (fields.size() != 0) {
+  if (fields.size() != 0 || scroll_body) {
     auto *scroll =
         plainroot_ui_vertical_scroll_area_create_v1(context_, 0, 0, 1);
     stack = box(PLAINROOT_UI_AXIS_VERTICAL, 8, 0);
     if (!add(panel, scroll) || !add(scroll, stack)) {
+      discard();
+      return;
+    }
+  }
+  if (!explanation.empty()) {
+    auto *body = plainroot_ui_rich_text_create_v1(context_, 420, 0);
+    if (!add(scroll_body ? stack : panel, body) ||
+        plainroot_ui_rich_text_append_v1(
+            body, explanation.data(), length(explanation),
+            PLAINROOT_UI_COLOR_TEXT_PRIMARY, 0, nullptr, 0, nullptr,
+            nullptr) != PLAINROOT_UI_RESULT_OK) {
       discard();
       return;
     }
@@ -131,34 +133,57 @@ void Workspace::form(const char *title, std::string_view explanation,
     state->choices.push_back(field.choices);
   }
   state->error = label(panel, "", PLAINROOT_UI_LABEL_BODY_SMALL);
-  auto *actions = box(PLAINROOT_UI_AXIS_HORIZONTAL, 6, 0);
+  const auto *action_name = _("Dialog actions");
+  auto *actions = plainroot_ui_toolbar_create_v1(context_, action_name,
+                                                 length(action_name), 0);
   const auto *cancel = _("Cancel");
   auto *dismiss = plainroot_ui_button_create_v1(
-      context_, cancel, length(cancel), 1,
+      context_, cancel, length(cancel), 0,
       [](void *data, plainroot_ui_widget *) {
         auto &self = *static_cast<Workspace *>(data);
         plainroot_ui_context_dismiss_modal_v1(self.context_);
       },
       this);
-  auto *accept = plainroot_ui_button_create_v1(
-      context_, confirm, length(confirm), 1,
-      [](void *data, plainroot_ui_widget *) {
-        auto &self = *static_cast<Workspace *>(data);
-        const auto current = self.form_;
-        if (current && current->submit(*current))
-          plainroot_ui_context_dismiss_modal_v1(self.context_);
-      },
-      this);
+  auto *accept =
+      confirm ? plainroot_ui_button_create_v1(
+                    context_, confirm, length(confirm), 0,
+                    [](void *data, plainroot_ui_widget *) {
+                      auto &self = *static_cast<Workspace *>(data);
+                      const auto current = self.form_;
+                      if (current && current->submit(*current))
+                        plainroot_ui_context_dismiss_modal_v1(self.context_);
+                    },
+                    this)
+              : nullptr;
+  plainroot_ui_widget *secondary{};
+  if (alternate) {
+    state->alternate = std::move(alternate->action);
+    secondary = plainroot_ui_button_create_v1(
+        context_, alternate->label, length(alternate->label), 0,
+        [](void *data, plainroot_ui_widget *) {
+          auto &self = *static_cast<Workspace *>(data);
+          const auto current = self.form_;
+          if (current && current->alternate(*current))
+            plainroot_ui_context_dismiss_modal_v1(self.context_);
+        },
+        this);
+  }
   if (!state->error || !add(panel, actions) || !add(actions, dismiss) ||
-      !add(actions, accept)) {
+      (alternate && !add(actions, secondary)) ||
+      (confirm && !add(actions, accept))) {
     discard();
     return;
   }
+  if (secondary)
+    plainroot_ui_button_set_style_v1(secondary,
+                                     PLAINROOT_UI_BUTTON_STYLE_OUTLINED);
   state->confirmation = accept;
   plainroot_ui_button_set_style_v1(dismiss, PLAINROOT_UI_BUTTON_STYLE_TEXT);
   const plainroot_ui_modal_options_v1 options{
-      sizeof(options), 1, 0, 488.0f,
-      fields.size() == 0 ? 0.0f : static_cast<float>(140 + 72 * fields.size())};
+      sizeof(options), 1, 0, scroll_body ? 560.0f : 488.0f,
+      scroll_body          ? 560.0f
+      : fields.size() == 0 ? 0.0f
+                           : static_cast<float>(212 + 78 * fields.size())};
   if (plainroot_ui_context_show_modal_v1(
           context_, state->root, &options,
           [](void *data, std::uint32_t) {

@@ -12,6 +12,7 @@ struct Workspace::Form {
   std::vector<plainroot_ui_widget *> controls;
   std::vector<std::vector<Choice>> choices;
   FormSubmit submit;
+  FormSubmit alternate;
 
   std::string get(std::size_t index) const;
   Id choice(std::size_t index) const;

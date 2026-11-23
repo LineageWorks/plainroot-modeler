@@ -1,3 +1,4 @@
+#include "mcp_local.hpp"
 #include "model_file.hpp"
 #include "strings.hpp"
 #include "workspace.hpp"
@@ -11,7 +12,7 @@ namespace {
 
 using namespace plainroot::modeler;
 
-int run(Model model, std::string path) {
+int run(Model model, std::string path, const char *socket_path) {
   const auto *language = plainroot_i18n_language_tag_v1();
   plainroot_toolkit_font_resolver_options_v1 font_options{};
   font_options.struct_size = sizeof(font_options);
@@ -82,8 +83,22 @@ int run(Model model, std::string path) {
     return 1;
   }
   workspace.attach(window);
+  std::unique_ptr<LocalMcp> agent;
+  if (socket_path) {
+    agent = std::make_unique<LocalMcp>(socket_path, app.get(),
+                                       [&workspace](std::string_view message) {
+                                         return workspace.agent_tool(message);
+                                       });
+    if (!agent->ready()) {
+      std::fprintf(stderr, "%s\n",
+                   _("Could not start the local Modeler MCP session."));
+      plainroot_toolkit_window_destroy(window);
+      return 1;
+    }
+  }
   const auto result = plainroot_toolkit_application_run_v1(
       app.get(), error.data(), error.size());
+  agent.reset();
   plainroot_toolkit_window_destroy(window);
   if (result != PLAINROOT_TOOLKIT_RESULT_OK)
     std::fprintf(stderr, "%s\n", error.data());
@@ -114,18 +129,29 @@ int main(int argc, char **argv) {
     std::fprintf(stderr, "%s\n", error.data());
     return 1;
   }
-  const std::string_view option = argc > 1 ? argv[1] : "";
-  if (argc > 2 || option.starts_with('-')) {
-    const bool help = argc == 2 && (option == "--help" || option == "-h");
+  if (argc == 3 && std::string_view(argv[1]) == "--mcp-stdio")
+    return mcp_stdio(argv[2]);
+  const char *socket_path{};
+  int first = 1;
+  if (argc >= 3 && std::string_view(argv[1]) == "--agent-socket") {
+    socket_path = argv[2];
+    first = 3;
+  }
+  const std::string_view option = argc > first ? argv[first] : "";
+  if (argc > first + 1 || option.starts_with('-')) {
+    const bool help =
+        first == 1 && argc == 2 && (option == "--help" || option == "-h");
     std::fprintf(help ? stdout : stderr, "%s\n",
-                 _("Usage: plainroot-modeler [MODEL]"));
+                 _("Usage: plainroot-modeler [--agent-socket PATH] [MODEL]\n"
+                   "       plainroot-modeler --mcp-stdio PATH"));
     return help ? 0 : 2;
   }
-  const auto *path = argc == 2 ? argv[1] : MODELER_EXAMPLE;
+  const auto *path = argc > first ? argv[first] : MODELER_EXAMPLE;
   auto model = read_model(path);
   if (!model) {
     std::fprintf(stderr, "%s\n", _("Could not open the model document."));
     return 1;
   }
-  return run(std::move(*model), argc == 2 ? std::string(path) : std::string{});
+  return run(std::move(*model),
+             argc > first ? std::string(path) : std::string{}, socket_path);
 }

@@ -1,3 +1,4 @@
+#include "mcp.hpp"
 #include "model_file.hpp"
 #include "workspace_form.hpp"
 
@@ -182,6 +183,48 @@ struct WorkspaceTest {
     activate(workspace.undo_);
     activate(workspace.undo_);
     check(encode(doc.model()) == original, "undo creation and connection");
+
+    McpSession session;
+    const auto call = [&](std::string_view message) {
+      return session.message(message, [&](std::string_view request) {
+        return workspace.agent_tool(request);
+      });
+    };
+    check(
+        call(
+            R"({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"workspace-test","version":"1"}}})")
+                .find("2025-11-25") != std::string::npos,
+        "initialize MCP");
+    check(call(R"({"jsonrpc":"2.0","method":"notifications/initialized"})")
+              .empty(),
+          "MCP notification has no reply");
+    check(call(R"({"jsonrpc":"2.0","id":2,"method":"tools/list"})")
+                  .find("modeler_propose") != std::string::npos,
+          "MCP tools listed");
+    const std::string proposal =
+        R"({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"modeler_propose","arguments":{"requestId":"workspace-ui-test","documentId":"notes-example","baseRevision":)" +
+        std::to_string(doc.revision()) +
+        R"(,"summary":"Rename Reader and move one placement","edits":[{"kind":"rename","elementId":1,"name":"Subscriber"},{"kind":"move","elementId":1,"viewId":8,"position":[100,120]}]}}})";
+    check(call(proposal).find("pending") != std::string::npos &&
+              encode(doc.model()) == original,
+          "MCP reply queues proposal without editing");
+    click(workspace.proposals_action_);
+    check(workspace.form_ && workspace.form_->choice(0) == 1,
+          "proposal chooser");
+    click(workspace.form_->confirmation);
+    check(workspace.form_ && workspace.form_->confirmation &&
+              workspace.form_->alternate,
+          "proposal review offers explicit accept and reject");
+    click(workspace.form_->confirmation);
+    check(doc.model().elements.at(1).name == "Subscriber" &&
+              doc.model().views.at(8).placements.at(1) == Point{100, 120} &&
+              doc.model().views.at(9).placements.at(1) == Point{28, 160},
+          "approval applies both scopes");
+    check(call(proposal).find("accepted") != std::string::npos,
+          "accepted retry outcome");
+    activate(workspace.undo_);
+    check(encode(doc.model()) == original,
+          "one GUI undo restores the accepted proposal");
 
     plainroot_ui_accessibility_info_v1 semantics{};
     semantics.struct_size = sizeof(semantics);

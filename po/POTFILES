@@ -5,3 +5,4 @@ src/workspace.cpp
 src/workspace_edit.cpp
 src/workspace_form.cpp
 src/workspace_files.cpp
+src/workspace_proposals.cpp

@@ -9,14 +9,26 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Accept proposal"
+msgstr "Принять предложение"
+
+msgid "Accepted"
+msgstr "Принято"
+
 msgid "Add"
 msgstr "Добавить"
 
 msgid "Add a software system, then create a context or container view."
 msgstr "Добавьте программную систему, затем создайте представление контекста или контейнеров."
 
+msgid "Agent summary"
+msgstr "Сводка агента"
+
 msgid "Apply"
 msgstr "Применить"
+
+msgid "Awaiting review"
+msgstr "Ожидает проверки"
 
 msgid "Both endpoints must exist and be visible in the view."
 msgstr "Оба конца связи должны существовать и быть видимыми в представлении."
@@ -26,6 +38,9 @@ msgstr "Отмена"
 
 msgid "Changes apply in every view."
 msgstr "Изменения действуют во всех представлениях."
+
+msgid "Choose a proposal to review."
+msgstr "Выберите предложение для проверки."
 
 msgid "Choose a software system for this container."
 msgstr "Выберите программную систему для этого контейнера."
@@ -57,6 +72,9 @@ msgstr "Не удалось открыть документ модели."
 msgid "Could not save the model."
 msgstr "Не удалось сохранить модель."
 
+msgid "Could not start the local Modeler MCP session."
+msgstr "Не удалось запустить локальный сеанс MCP для Modeler."
+
 msgid "Create"
 msgstr "Создать"
 
@@ -68,6 +86,9 @@ msgstr "Описание"
 
 msgid "Diagram canvas"
 msgstr "Полотно диаграммы"
+
+msgid "Dialog actions"
+msgstr "Действия диалога"
 
 msgid "Discard changes"
 msgstr "Отбросить изменения"
@@ -101,6 +122,9 @@ msgstr "Скрыто в этом представлении"
 
 msgid "Inspector"
 msgstr "Инспектор"
+
+msgid "Invalid"
+msgstr "Недопустимо"
 
 msgid "Model & Views"
 msgstr "Модель и представления"
@@ -147,11 +171,35 @@ msgstr "Пользователь"
 msgid "Plainroot Modeler"
 msgstr "Plainroot Modeler"
 
+msgid "Position in one view"
+msgstr "Положение в одном представлении"
+
 msgid "Problems"
 msgstr "Проблемы"
 
+msgid "Proposal"
+msgstr "Предложение"
+
+msgid "Proposal accepted"
+msgstr "Предложение принято"
+
+msgid "Proposal received"
+msgstr "Получено предложение"
+
+msgid "Proposal rejected"
+msgstr "Предложение отклонено"
+
+msgid "Proposals"
+msgstr "Предложения"
+
 msgid "Redo"
 msgstr "Повторить"
+
+msgid "Reject proposal"
+msgstr "Отклонить предложение"
+
+msgid "Rejected"
+msgstr "Отклонено"
 
 msgid "Relationship"
 msgstr "Связь"
@@ -171,6 +219,12 @@ msgstr "Показать элемент"
 msgid "Reveal on canvas"
 msgstr "Показать на полотне"
 
+msgid "Review"
+msgstr "Проверить"
+
+msgid "Review proposal"
+msgstr "Проверка предложения"
+
 msgid "Save"
 msgstr "Сохранить"
 
@@ -189,6 +243,9 @@ msgstr "Выберите элемент модели"
 msgid "Set position"
 msgstr "Задать положение"
 
+msgid "Shared rename"
+msgstr "Общее переименование"
+
 msgid "Show in view"
 msgstr "Показать в представлении"
 
@@ -197,6 +254,9 @@ msgstr "Программная система"
 
 msgid "Source"
 msgstr "Источник"
+
+msgid "Stale"
+msgstr "Устарело"
 
 msgid "Target"
 msgstr "Цель"
@@ -207,11 +267,26 @@ msgstr "Технология"
 msgid "The model changed before this edit was applied."
 msgstr "Модель изменилась до применения этой правки."
 
+msgid "The model changed. Ask the agent to submit a new proposal for the current revision."
+msgstr "Модель изменилась. Попросите агента отправить новое предложение для текущей версии."
+
 msgid "The model exceeds the supported document limits."
 msgstr "Модель превышает допустимые ограничения документа."
 
+msgid "The proposal contains an invalid edit and cannot be applied."
+msgstr "Предложение содержит недопустимую правку и не может быть применено."
+
+msgid "The proposal is stale or invalid."
+msgstr "Предложение устарело или недопустимо."
+
+msgid "The proposed values already match the current model."
+msgstr "Предложенные значения уже совпадают с текущей моделью."
+
 msgid "The selected item no longer exists."
 msgstr "Выбранный элемент больше не существует."
+
+msgid "There are no proposals in this session."
+msgstr "В этом сеансе нет предложений."
 
 msgid "This edit would produce an invalid model."
 msgstr "Эта правка сделает модель недопустимой."
@@ -243,8 +318,8 @@ msgstr "Отменить"
 msgid "Unsaved changes"
 msgstr "Несохранённые изменения"
 
-msgid "Usage: plainroot-modeler [MODEL]"
-msgstr "Вызов: plainroot-modeler [МОДЕЛЬ]"
+msgid "Usage: plainroot-modeler [--agent-socket PATH] [MODEL]\n       plainroot-modeler --mcp-stdio PATH"
+msgstr "Вызов: plainroot-modeler [--agent-socket ПУТЬ] [МОДЕЛЬ]\n       plainroot-modeler --mcp-stdio ПУТЬ"
 
 msgid "Views"
 msgstr "Представления"

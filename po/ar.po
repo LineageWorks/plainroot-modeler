@@ -9,14 +9,26 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Accept proposal"
+msgstr "قبول الاقتراح"
+
+msgid "Accepted"
+msgstr "مقبول"
+
 msgid "Add"
 msgstr "إضافة"
 
 msgid "Add a software system, then create a context or container view."
 msgstr "أضف نظاماً برمجياً، ثم أنشئ عرض سياق أو حاويات."
 
+msgid "Agent summary"
+msgstr "ملخّص الوكيل"
+
 msgid "Apply"
 msgstr "تطبيق"
+
+msgid "Awaiting review"
+msgstr "بانتظار المراجعة"
 
 msgid "Both endpoints must exist and be visible in the view."
 msgstr "يجب أن يكون طرفا العلاقة موجودين وظاهرين في العرض."
@@ -26,6 +38,9 @@ msgstr "إلغاء"
 
 msgid "Changes apply in every view."
 msgstr "تُطبَّق التغييرات في كل طرق العرض."
+
+msgid "Choose a proposal to review."
+msgstr "اختر اقتراحاً لمراجعته."
 
 msgid "Choose a software system for this container."
 msgstr "اختر نظاماً برمجياً لهذه الحاوية."
@@ -57,6 +72,9 @@ msgstr "تعذّر فتح مستند النموذج."
 msgid "Could not save the model."
 msgstr "تعذّر حفظ النموذج."
 
+msgid "Could not start the local Modeler MCP session."
+msgstr "تعذّر بدء جلسة MCP المحلية لتطبيق Modeler."
+
 msgid "Create"
 msgstr "إنشاء"
 
@@ -68,6 +86,9 @@ msgstr "الوصف"
 
 msgid "Diagram canvas"
 msgstr "مساحة الرسم"
+
+msgid "Dialog actions"
+msgstr "إجراءات مربع الحوار"
 
 msgid "Discard changes"
 msgstr "تجاهل التغييرات"
@@ -101,6 +122,9 @@ msgstr "مخفي في هذا العرض"
 
 msgid "Inspector"
 msgstr "الفاحص"
+
+msgid "Invalid"
+msgstr "غير صالح"
 
 msgid "Model & Views"
 msgstr "النموذج وطرق العرض"
@@ -147,11 +171,35 @@ msgstr "شخص"
 msgid "Plainroot Modeler"
 msgstr "Plainroot Modeler"
 
+msgid "Position in one view"
+msgstr "الموضع في عرض واحد"
+
 msgid "Problems"
 msgstr "المشكلات"
 
+msgid "Proposal"
+msgstr "اقتراح"
+
+msgid "Proposal accepted"
+msgstr "قُبل الاقتراح"
+
+msgid "Proposal received"
+msgstr "تم تلقّي اقتراح"
+
+msgid "Proposal rejected"
+msgstr "رُفض الاقتراح"
+
+msgid "Proposals"
+msgstr "الاقتراحات"
+
 msgid "Redo"
 msgstr "إعادة"
+
+msgid "Reject proposal"
+msgstr "رفض الاقتراح"
+
+msgid "Rejected"
+msgstr "مرفوض"
 
 msgid "Relationship"
 msgstr "علاقة"
@@ -171,6 +219,12 @@ msgstr "إظهار العنصر"
 msgid "Reveal on canvas"
 msgstr "إظهار على مساحة الرسم"
 
+msgid "Review"
+msgstr "مراجعة"
+
+msgid "Review proposal"
+msgstr "مراجعة الاقتراح"
+
 msgid "Save"
 msgstr "حفظ"
 
@@ -189,6 +243,9 @@ msgstr "حدّد عنصراً في النموذج"
 msgid "Set position"
 msgstr "تعيين الموضع"
 
+msgid "Shared rename"
+msgstr "تغيير اسم مشترك"
+
 msgid "Show in view"
 msgstr "إظهار في العرض"
 
@@ -197,6 +254,9 @@ msgstr "نظام برمجي"
 
 msgid "Source"
 msgstr "المصدر"
+
+msgid "Stale"
+msgstr "قديم"
 
 msgid "Target"
 msgstr "الوجهة"
@@ -207,11 +267,26 @@ msgstr "التقنية"
 msgid "The model changed before this edit was applied."
 msgstr "تغيّر النموذج قبل تطبيق هذا التعديل."
 
+msgid "The model changed. Ask the agent to submit a new proposal for the current revision."
+msgstr "تغيّر النموذج. اطلب من الوكيل اقتراحاً جديداً للمراجعة الحالية."
+
 msgid "The model exceeds the supported document limits."
 msgstr "يتجاوز النموذج حدود المستند المدعومة."
 
+msgid "The proposal contains an invalid edit and cannot be applied."
+msgstr "يتضمّن الاقتراح تعديلاً غير صالح ولا يمكن تطبيقه."
+
+msgid "The proposal is stale or invalid."
+msgstr "الاقتراح قديم أو غير صالح."
+
+msgid "The proposed values already match the current model."
+msgstr "تتطابق القيم المقترحة بالفعل مع النموذج الحالي."
+
 msgid "The selected item no longer exists."
 msgstr "العنصر المحدد لم يعد موجوداً."
+
+msgid "There are no proposals in this session."
+msgstr "لا توجد اقتراحات في هذه الجلسة."
 
 msgid "This edit would produce an invalid model."
 msgstr "يؤدي هذا التعديل إلى نموذج غير صالح."
@@ -243,8 +318,8 @@ msgstr "تراجع"
 msgid "Unsaved changes"
 msgstr "تغييرات غير محفوظة"
 
-msgid "Usage: plainroot-modeler [MODEL]"
-msgstr "الاستخدام: plainroot-modeler [MODEL]"
+msgid "Usage: plainroot-modeler [--agent-socket PATH] [MODEL]\n       plainroot-modeler --mcp-stdio PATH"
+msgstr "الاستخدام: plainroot-modeler [--agent-socket PATH] [MODEL]\n       plainroot-modeler --mcp-stdio PATH"
 
 msgid "Views"
 msgstr "طرق العرض"

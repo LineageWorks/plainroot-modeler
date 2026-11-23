@@ -9,14 +9,26 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Accept proposal"
+msgstr "קבלת ההצעה"
+
+msgid "Accepted"
+msgstr "התקבלה"
+
 msgid "Add"
 msgstr "הוספה"
 
 msgid "Add a software system, then create a context or container view."
 msgstr "יש להוסיף מערכת תוכנה ואז ליצור תצוגת הקשר או מכולות."
 
+msgid "Agent summary"
+msgstr "סיכום הסוכן"
+
 msgid "Apply"
 msgstr "החלה"
+
+msgid "Awaiting review"
+msgstr "ממתינה לבדיקה"
 
 msgid "Both endpoints must exist and be visible in the view."
 msgstr "שני קצות הקשר חייבים להתקיים ולהופיע בתצוגה."
@@ -26,6 +38,9 @@ msgstr "ביטול"
 
 msgid "Changes apply in every view."
 msgstr "השינויים חלים בכל התצוגות."
+
+msgid "Choose a proposal to review."
+msgstr "יש לבחור הצעה לבדיקה."
 
 msgid "Choose a software system for this container."
 msgstr "יש לבחור מערכת תוכנה למכולה זו."
@@ -57,6 +72,9 @@ msgstr "לא ניתן לפתוח את מסמך המודל."
 msgid "Could not save the model."
 msgstr "לא ניתן לשמור את המודל."
 
+msgid "Could not start the local Modeler MCP session."
+msgstr "לא ניתן להתחיל את סשן ה-MCP המקומי של Modeler."
+
 msgid "Create"
 msgstr "יצירה"
 
@@ -68,6 +86,9 @@ msgstr "תיאור"
 
 msgid "Diagram canvas"
 msgstr "משטח התרשים"
+
+msgid "Dialog actions"
+msgstr "פעולות בחלון הדו־שיח"
 
 msgid "Discard changes"
 msgstr "ביטול השינויים"
@@ -101,6 +122,9 @@ msgstr "מוסתר בתצוגה זו"
 
 msgid "Inspector"
 msgstr "מפקח"
+
+msgid "Invalid"
+msgstr "לא תקינה"
 
 msgid "Model & Views"
 msgstr "מודל ותצוגות"
@@ -147,11 +171,35 @@ msgstr "אדם"
 msgid "Plainroot Modeler"
 msgstr "Plainroot Modeler"
 
+msgid "Position in one view"
+msgstr "מיקום בתצוגה אחת"
+
 msgid "Problems"
 msgstr "בעיות"
 
+msgid "Proposal"
+msgstr "הצעה"
+
+msgid "Proposal accepted"
+msgstr "ההצעה התקבלה"
+
+msgid "Proposal received"
+msgstr "התקבלה הצעה לבדיקה"
+
+msgid "Proposal rejected"
+msgstr "ההצעה נדחתה"
+
+msgid "Proposals"
+msgstr "הצעות"
+
 msgid "Redo"
 msgstr "ביצוע מחדש"
+
+msgid "Reject proposal"
+msgstr "דחיית ההצעה"
+
+msgid "Rejected"
+msgstr "נדחתה"
 
 msgid "Relationship"
 msgstr "קשר"
@@ -171,6 +219,12 @@ msgstr "הצגת הפריט"
 msgid "Reveal on canvas"
 msgstr "הצגה במשטח התרשים"
 
+msgid "Review"
+msgstr "בדיקה"
+
+msgid "Review proposal"
+msgstr "בדיקת ההצעה"
+
 msgid "Save"
 msgstr "שמירה"
 
@@ -189,6 +243,9 @@ msgstr "יש לבחור פריט במודל"
 msgid "Set position"
 msgstr "הגדרת מיקום"
 
+msgid "Shared rename"
+msgstr "שינוי שם משותף"
+
 msgid "Show in view"
 msgstr "הצגה בתצוגה"
 
@@ -197,6 +254,9 @@ msgstr "מערכת תוכנה"
 
 msgid "Source"
 msgstr "מקור"
+
+msgid "Stale"
+msgstr "לא עדכנית"
 
 msgid "Target"
 msgstr "יעד"
@@ -207,11 +267,26 @@ msgstr "טכנולוגיה"
 msgid "The model changed before this edit was applied."
 msgstr "המודל השתנה לפני שהעריכה הוחלה."
 
+msgid "The model changed. Ask the agent to submit a new proposal for the current revision."
+msgstr "המודל השתנה. יש לבקש מהסוכן הצעה חדשה לגרסה הנוכחית."
+
 msgid "The model exceeds the supported document limits."
 msgstr "המודל חורג ממגבלות המסמך הנתמכות."
 
+msgid "The proposal contains an invalid edit and cannot be applied."
+msgstr "ההצעה מכילה עריכה לא תקינה ולא ניתן להחיל אותה."
+
+msgid "The proposal is stale or invalid."
+msgstr "ההצעה אינה עדכנית או אינה תקינה."
+
+msgid "The proposed values already match the current model."
+msgstr "הערכים המוצעים כבר תואמים למודל הנוכחי."
+
 msgid "The selected item no longer exists."
 msgstr "הפריט שנבחר כבר אינו קיים."
+
+msgid "There are no proposals in this session."
+msgstr "אין הצעות בסשן הזה."
 
 msgid "This edit would produce an invalid model."
 msgstr "עריכה זו תיצור מודל לא תקין."
@@ -243,8 +318,8 @@ msgstr "ביטול פעולה"
 msgid "Unsaved changes"
 msgstr "שינויים שלא נשמרו"
 
-msgid "Usage: plainroot-modeler [MODEL]"
-msgstr "שימוש: plainroot-modeler [MODEL]"
+msgid "Usage: plainroot-modeler [--agent-socket PATH] [MODEL]\n       plainroot-modeler --mcp-stdio PATH"
+msgstr "שימוש: plainroot-modeler [--agent-socket PATH] [MODEL]\n       plainroot-modeler --mcp-stdio PATH"
 
 msgid "Views"
 msgstr "תצוגות"

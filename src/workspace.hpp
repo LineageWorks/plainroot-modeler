@@ -1,6 +1,7 @@
 #pragma once
 
 #include "canvas.hpp"
+#include "proposals.hpp"
 
 #include <plainroot/ui/tree.h>
 
@@ -16,6 +17,7 @@ public:
             Model model, std::string path = {});
   ~Workspace();
   bool build();
+  std::string agent_tool(std::string_view message);
   void attach(plainroot_toolkit_window *window);
   static int close_requested(void *data, plainroot_toolkit_window *window);
 
@@ -46,9 +48,15 @@ private:
   };
   struct Form;
   using FormSubmit = std::function<bool(Form &)>;
+  struct AlternateAction {
+    const char *label;
+    FormSubmit action;
+  };
   void form(const char *title, std::string_view explanation,
             const char *confirm, std::initializer_list<FormField> fields,
-            FormSubmit submit);
+            FormSubmit submit,
+            std::optional<AlternateAction> alternate = std::nullopt,
+            bool scroll_body = false);
   plainroot_ui_widget *menu_item(plainroot_ui_widget *menu, const char *text,
                                  Action action);
   bool build_tools(plainroot_ui_widget *toolbar);
@@ -75,6 +83,8 @@ private:
   bool save(std::string path, bool replace_existing);
   void install_shortcuts();
   void show_problem();
+  void show_proposals();
+  void review_proposal(std::string_view id);
   void add_person();
   void add_system();
   void add_container();
@@ -109,6 +119,7 @@ private:
   plainroot_toolkit_window *window_{};
   DiagramCanvas canvas_;
   Document document_{"model"};
+  Proposals proposals_{document_};
   Id view_{};
   Id selected_{};
   bool compact_{};
@@ -135,6 +146,7 @@ private:
   std::optional<bool> choosing_file_;
   plainroot_ui_widget *status_{};
   plainroot_ui_widget *problems_{};
+  plainroot_ui_widget *proposals_action_{};
   std::optional<Issue> issue_;
   std::shared_ptr<Form> form_;
   plainroot_ui_widget *tree_{};
