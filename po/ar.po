@@ -180,6 +180,9 @@ msgstr "لا توجد عناصر في النموذج"
 msgid "No views currently use this item."
 msgstr "لا يُستخدم هذا العنصر حاليًا في أي عرض."
 
+msgid "Notes example"
+msgstr "نموذج الملاحظات التجريبي"
+
 msgid "Only this view changes."
 msgstr "يتغير هذا العرض وحده."
 
@@ -276,6 +279,9 @@ msgstr "حفظ النموذج باسم"
 msgid "Save to a new file"
 msgstr "حفظ إلى ملف جديد"
 
+msgid "Saved"
+msgstr "محفوظ"
+
 msgid "Search model"
 msgstr "البحث في النموذج"
 
@@ -351,8 +357,14 @@ msgstr "العنوان"
 msgid "Undo"
 msgstr "تراجع"
 
+msgid "Unsaved"
+msgstr "غير محفوظ"
+
 msgid "Unsaved changes"
 msgstr "تغييرات غير محفوظة"
+
+msgid "Untitled model"
+msgstr "نموذج بلا عنوان"
 
 msgid "Usage: plainroot-modeler [--agent-socket PATH] [MODEL]\n       plainroot-modeler --mcp-stdio PATH"
 msgstr "الاستخدام: plainroot-modeler [--agent-socket PATH] [MODEL]\n       plainroot-modeler --mcp-stdio PATH"

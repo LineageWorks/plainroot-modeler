@@ -80,6 +80,26 @@ size. The Arabic and German captures also show a selected relationship
 revealed on the canvas. All four catalogs passed gettext validation.
 [Arabic filter](evidence/view-filter-ar-390x844.png) · [Arabic reveal](evidence/view-filter-reveal-ar-390x844.png) · [Hebrew filter](evidence/view-filter-he-768x1024.png) · [German reveal](evidence/view-filter-de-1366x768.png)
 
+## Document bar
+
+The header shows the bundled example, the untitled model, or the current
+file name alongside the save state. **Save** is available next to **File**.
+The workspace actions keep Undo and Redo together. Transient events remain
+in the status area so an error or proposal notification leaves the save
+state visible.
+
+Workspace tests cover a long mixed-script filename at all three reference
+sizes in LTR and RTL. They verify dirty transitions through undo and redo,
+the fallback save-as form, a failed write, direct Save, New, and reopening
+the saved file. Direct Save is checked by reading the edited model from disk.
+
+In the installed Wayland app, a click-only move changed Reader’s context
+position from (52, 110) to approximately (11.12, 274.96). The header showed
+unsaved changes until **Save** was clicked. Reading the file from disk
+confirmed that only the context placement changed. The container placement
+stayed at (28, 160).
+[Arabic example](evidence/document-bar-ar-390x844.png) · [Hebrew filename](evidence/document-bar-he-768x1024.png) · [German dirty state](evidence/document-bar-dirty-de-1366x768.png) · [German saved state](evidence/document-bar-saved-de-1366x768.png)
+
 ## MCP move preview
 
 **Preview on canvas** opens the affected view and shows the proposed

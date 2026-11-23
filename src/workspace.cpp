@@ -36,9 +36,10 @@ void set_text(plainroot_ui_widget *widget, std::string_view value) {
 
 Workspace::Workspace(plainroot_ui_context *context,
                      const plainroot_toolkit_font_set *fonts,
-                     const char *language, Model model, std::string path)
+                     const char *language, Model model, std::string path,
+                     bool bundled_example)
     : context_(context), canvas_(context, fonts, language),
-      path_(std::move(path)) {
+      path_(std::move(path)), bundled_example_(bundled_example) {
   document_.open(std::move(model));
   if (!document_.model().views.empty())
     view_ = document_.model().views.begin()->first;
@@ -69,6 +70,10 @@ bool Workspace::build() {
   const auto *tools = _("Workspace actions");
   auto *toolbar =
       plainroot_ui_toolbar_create_v1(context_, tools, length(tools), 0);
+  header_ = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
+  auto *document_padding =
+      plainroot_ui_padding_create_v1(context_, 12, 4, 12, 4, 0);
+  auto *document_bar = box(PLAINROOT_UI_AXIS_HORIZONTAL, 8, 0);
   body_ = box(PLAINROOT_UI_AXIS_HORIZONTAL, 1, 1);
   navigator_split_ = plainroot_ui_split_pane_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, navigator_ratio,
@@ -86,7 +91,8 @@ bool Workspace::build() {
   auto *footer = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
   auto *padding = plainroot_ui_padding_create_v1(context_, 12, 8, 12, 8, 0);
   toolbar_ = toolbar;
-  if (!root || !toolbar || !body_ || !navigator_split_ || !inspector_split_ ||
+  if (!root || !header_ || !document_padding || !document_bar || !toolbar ||
+      !body_ || !navigator_split_ || !inspector_split_ ||
       !navigator_ || !surface_ || !viewport_actions || !navigation_scroll ||
       !footer || !padding || !canvas_.widget())
     return false;
@@ -140,8 +146,10 @@ bool Workspace::build() {
   plainroot_ui_widget_set_surface_color_role_v1(
       navigator_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
   plainroot_ui_widget_set_surface_color_role_v1(
+      document_padding, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
+  plainroot_ui_widget_set_surface_color_role_v1(
       toolbar, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_V3);
-  if (!build_tools(toolbar) ||
+  if (!build_document_bar(document_bar) || !build_tools(toolbar) ||
       !button(viewport_actions, _("Fit"), &Workspace::fit) ||
       !button(viewport_actions, _("Zoom out"), &Workspace::zoom_out) ||
       !button(viewport_actions, _("Zoom in"), &Workspace::zoom_in))
@@ -166,7 +174,9 @@ bool Workspace::build() {
     return plainroot_ui_widget_add_child_v1(parent, child) ==
            PLAINROOT_UI_RESULT_OK;
   };
-  if (!add(root, toolbar) || !add(root, body_) || !add(root, footer) ||
+  if (!add(root, header_) || !add(header_, document_padding) ||
+      !add(document_padding, document_bar) || !add(header_, toolbar) ||
+      !add(root, body_) || !add(root, footer) ||
       !add(body_, navigator_) || !add(body_, surface_) ||
       !add(surface_, padding) || !add(padding, heading) ||
       !add(surface_, canvas_.widget()) || !add(surface_, viewport_actions) ||

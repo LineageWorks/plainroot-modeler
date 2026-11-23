@@ -6,6 +6,7 @@
 #include <array>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 
 namespace plainroot::modeler {
@@ -924,6 +925,76 @@ struct WorkspaceTest {
           "appearance changes leave model bytes and revision unchanged");
   }
 
+  void verify_document_bar() {
+    const auto name_of = [](const plainroot_ui_widget *widget) {
+      const auto info = semantics(widget);
+      return std::string_view(info.name_utf8, info.name_length);
+    };
+    const auto name = [&] { return name_of(workspace.document_name_); };
+    const auto state = [&] { return name_of(workspace.document_state_); };
+    check(name() == "Notes example" && state() == "Unsaved",
+          "the bundled example has a visible identity before its first save");
+    check(workspace.apply(RenameElement{1, "First saved edit"}) &&
+              state() == "Unsaved changes",
+          "a manual edit marks the document in the header");
+    workspace.status("Proposal received");
+    check(state() == "Unsaved changes",
+          "transient feedback leaves the document state visible");
+    activate(workspace.undo_);
+    check(state() == "Unsaved", "undo reaches the clean example baseline");
+    activate(workspace.redo_);
+    check(state() == "Unsaved changes", "redo restores the dirty state");
+
+    char temporary[] = "/tmp/plainroot-modeler-document-bar.XXXXXX";
+    const auto *directory = mkdtemp(temporary);
+    check(directory != nullptr, "create a private directory for the save test");
+    const std::string filename =
+        "Notes אב عربي and a long filename for the document bar.model.json";
+    const auto path = std::filesystem::path(directory) / filename;
+    workspace.choose_path(true);
+    enter(workspace.form_->controls[0], path.string());
+    click(workspace.form_->confirmation);
+    check(!workspace.form_ && name() == filename && state() == "Saved",
+          "save as displays the new file's full name in the semantic tree");
+    for (const auto &[width, height] : {std::pair{390, 844}, {768, 1024},
+                                       {1366, 768}}) {
+      size(width, height);
+      const auto title = visual_bounds(workspace.document_name_);
+      const auto save = visual_bounds(workspace.save_action_);
+      check(name_of(workspace.save_action_) == "Save" && save.x >= 0 &&
+                save.x + save.width <= width &&
+                (title.x + title.width <= save.x ||
+                 save.x + save.width <= title.x),
+            "long filenames and Save fit the header at each reference size");
+    }
+
+    check(workspace.apply(RenameElement{1, "Direct save edit"}) &&
+              state() == "Unsaved changes",
+          "the saved document shows a new edit");
+    check(!workspace.save((path / "missing").string(), false) &&
+              name() == filename && state() == "Unsaved changes",
+          "a failed save preserves the document identity and dirty state");
+    click(workspace.save_action_);
+    const auto reopened = read_model(path.string());
+    check(reopened && reopened->elements.at(1).name == "Direct save edit" &&
+              name() == filename && state() == "Saved",
+          "direct Save writes edited bytes and clears the dirty state");
+    activate(workspace.file_action_);
+    key(PLAINROOT_UI_KEY_HOME);
+    key(PLAINROOT_UI_KEY_ENTER);
+    check(name() == "Untitled model" && state() == "Unsaved",
+          "New in the header's File menu resets the name and file state");
+    check(workspace.load(path.string()) && name() == filename &&
+              state() == "Saved",
+          "reopen restores the persisted document identity");
+    const auto raw_path = path.parent_path() / "Notes \xff.model.json";
+    std::filesystem::rename(path, raw_path);
+    check(workspace.load(raw_path.string()) && name() == "Notes �.model.json" &&
+              workspace.path_ == raw_path.string(),
+          "repair display text without changing an undecodable file path");
+    std::filesystem::remove_all(directory);
+  }
+
   void verify() {
     size(1366, 768);
     const auto &doc = workspace.document_;
@@ -1296,6 +1367,7 @@ struct WorkspaceTest {
                   PLAINROOT_UI_RESULT_OK &&
               visible,
           "compact navigator reachable");
+    verify_document_bar();
   }
 };
 } // namespace plainroot::modeler
@@ -1329,7 +1401,8 @@ int main(int argc, char **argv) {
                                                              &ui_options),
            plainroot_ui_context_destroy);
     check(ui != nullptr, "construct UI context");
-    Workspace workspace(ui.get(), fonts.get(), language, *fixture);
+    Workspace workspace(ui.get(), fonts.get(), language, *fixture, {},
+                        argc == 2);
     check(workspace.build(), "build workspace");
     WorkspaceTest probe{workspace, ui.get()};
     if (argc == 3)

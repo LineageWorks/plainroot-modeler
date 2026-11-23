@@ -26,8 +26,10 @@ model for shared identity and independent view layout. The tests exercise
 round trips, rejected edits, schema migration, exact undo/redo, and save
 failure handling. The native workspace displays both C4 views, with a
 shared model tree and a canvas that supports fit, zoom, panning, and selection.
-The installed launcher opens the bundled example. Use **Add** to create
-elements, relationships, and views. The inspector groups edits by scope.
+The installed launcher opens the bundled example. The document bar shows
+the file name and save state, with **File** and **Save** alongside. Use
+**Add** to create elements, relationships, and views. The inspector groups
+edits by scope.
 **Model properties** applies to the shared model and **This view** controls
 placement and visibility. **File → Save as** saves an editable copy of the
 example. Model-wide deletion asks for confirmation and can be undone.

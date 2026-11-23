@@ -3,7 +3,11 @@
 #include "model_file.hpp"
 #include "strings.hpp"
 
+#include <unicode/unistr.h>
+
+#include <algorithm>
 #include <array>
+#include <filesystem>
 #include <random>
 
 namespace plainroot::modeler {
@@ -20,6 +24,51 @@ std::string new_document_id() {
 }
 
 } // namespace
+
+bool Workspace::build_document_bar(plainroot_ui_widget *bar) {
+  auto *identity = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
+  if (!identity || plainroot_ui_widget_add_child_v1(bar, identity) !=
+                       PLAINROOT_UI_RESULT_OK)
+    return false;
+  document_name_ = label(identity, "", PLAINROOT_UI_LABEL_TITLE_MEDIUM);
+  document_state_ = label(identity, "", PLAINROOT_UI_LABEL_BODY_SMALL);
+  file_action_ = button(bar, _("File"), &Workspace::show_file_menu);
+  save_action_ = button(bar, _("Save"), &Workspace::save_model);
+  if (!document_name_ || !document_state_ || !file_action_ || !save_action_)
+    return false;
+  plainroot_ui_button_set_style_v1(save_action_,
+                                  PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL);
+  file_menu_ = plainroot_ui_menu_create_v1(context_, file_action_, 0);
+  return file_menu_ &&
+         menu_item(file_menu_, _("New model"), &Workspace::new_model) &&
+         menu_item(file_menu_, _("Open model"), &Workspace::open_model) &&
+         menu_item(file_menu_, _("Save"), &Workspace::save_model) &&
+         menu_item(file_menu_, _("Save as"), &Workspace::save_model_as);
+}
+
+void Workspace::update_document_bar() {
+  std::string name;
+  if (path_.empty()) {
+    name = bundled_example_ ? _("Notes example") : _("Untitled model");
+  } else {
+    auto filename = std::filesystem::path(path_).filename().native();
+    std::ranges::replace_if(filename,
+                            [](unsigned char c) { return c < 32 || c == 127; },
+                            ' ');
+    icu::UnicodeString::fromUTF8(filename).toUTF8String(name);
+  }
+  const bool dirty = document_.dirty();
+  const char *state = dirty           ? _("Unsaved changes")
+                      : path_.empty() ? _("Unsaved")
+                                      : _("Saved");
+  plainroot_ui_widget_set_text_v1(document_name_, name.data(), length(name));
+  plainroot_ui_widget_set_text_v1(document_state_, state, length(state));
+  if (dirty && !displayed_dirty_)
+    plainroot_ui_context_announce_accessibility_v1(
+        context_, document_state_, state, length(state),
+        PLAINROOT_UI_ACCESSIBILITY_ANNOUNCEMENT_POLITE);
+  displayed_dirty_ = dirty;
+}
 
 void Workspace::show_file_menu() {
   plainroot_ui_menu_set_open_v1(file_menu_, 1);
@@ -59,6 +108,7 @@ void Workspace::new_model() {
     document_.open(std::move(model));
     canvas_.reset_cameras();
     path_.clear();
+    bundled_example_ = false;
     view_ = selected_ = 0;
     page_index_ = 0;
     collapsed_nodes_.clear();
@@ -157,6 +207,7 @@ bool Workspace::load(std::string path) {
     return false;
   canvas_.reset_cameras();
   path_ = std::move(path);
+  bundled_example_ = false;
   view_ = selected_ = 0;
   page_index_ = 0;
   collapsed_nodes_.clear();
@@ -173,7 +224,9 @@ bool Workspace::save(std::string path, bool replace_existing) {
     return false;
   }
   path_ = std::move(path);
+  bundled_example_ = false;
   document_.mark_saved();
+  update_document_bar();
   status(*result == SaveOutcome::durable
              ? _("Model saved")
              : _("Model saved. Disk durability could not be confirmed."));

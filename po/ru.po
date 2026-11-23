@@ -180,6 +180,9 @@ msgstr "В модели нет элементов"
 msgid "No views currently use this item."
 msgstr "Этот элемент пока не используется ни в одном представлении."
 
+msgid "Notes example"
+msgstr "Пример модели заметок"
+
 msgid "Only this view changes."
 msgstr "Изменится только это представление."
 
@@ -276,6 +279,9 @@ msgstr "Сохранить модель как"
 msgid "Save to a new file"
 msgstr "Сохранить в новый файл"
 
+msgid "Saved"
+msgstr "Сохранено"
+
 msgid "Search model"
 msgstr "Поиск по модели"
 
@@ -351,8 +357,14 @@ msgstr "Название"
 msgid "Undo"
 msgstr "Отменить"
 
+msgid "Unsaved"
+msgstr "Не сохранено"
+
 msgid "Unsaved changes"
 msgstr "Несохранённые изменения"
+
+msgid "Untitled model"
+msgstr "Модель без имени"
 
 msgid "Usage: plainroot-modeler [--agent-socket PATH] [MODEL]\n       plainroot-modeler --mcp-stdio PATH"
 msgstr "Вызов: plainroot-modeler [--agent-socket ПУТЬ] [МОДЕЛЬ]\n       plainroot-modeler --mcp-stdio ПУТЬ"

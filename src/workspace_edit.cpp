@@ -165,23 +165,13 @@ plainroot_ui_widget *Workspace::menu_item(plainroot_ui_widget *menu,
 }
 
 bool Workspace::build_tools(plainroot_ui_widget *toolbar) {
-  file_action_ = button(toolbar, _("File"), &Workspace::show_file_menu);
-  if (!file_action_)
-    return false;
-  file_menu_ = plainroot_ui_menu_create_v1(context_, file_action_, 0);
-  if (!file_menu_ ||
-      !menu_item(file_menu_, _("New model"), &Workspace::new_model) ||
-      !menu_item(file_menu_, _("Open model"), &Workspace::open_model) ||
-      !menu_item(file_menu_, _("Save"), &Workspace::save_model) ||
-      !menu_item(file_menu_, _("Save as"), &Workspace::save_model_as))
-    return false;
+  undo_ = button(toolbar, _("Undo"), &Workspace::undo);
+  redo_ = button(toolbar, _("Redo"), &Workspace::redo);
   auto *add_button = button(toolbar, _("Add"), &Workspace::show_add_menu);
   if (!add_button ||
       !button(toolbar, _("Model & Views"), &Workspace::toggle_model) ||
       !button(toolbar, _("Inspector"), &Workspace::toggle_inspector))
     return false;
-  undo_ = button(toolbar, _("Undo"), &Workspace::undo);
-  redo_ = button(toolbar, _("Redo"), &Workspace::redo);
   problems_ = button(toolbar, _("Problems"), &Workspace::show_problem);
   proposals_action_ =
       button(toolbar, _("Proposals"), &Workspace::show_proposals);
@@ -296,6 +286,7 @@ void Workspace::update_inspector() {
 
 void Workspace::refresh(bool refit) {
   clear_move_preview();
+  update_document_bar();
   const auto &model = document_.model();
   if (!model.views.contains(view_))
     view_ = model.views.empty() ? 0 : model.views.begin()->first;
@@ -326,7 +317,7 @@ bool Workspace::apply(std::span<const Command> commands) {
     enabled(problems_, true);
     return false;
   }
-  status(document_.dirty() ? _("Unsaved changes") : "");
+  status("");
   refresh();
   return true;
 }
@@ -695,7 +686,7 @@ bool Workspace::cancel_click_move() {
   if (!click_move_)
     return false;
   click_move_.reset();
-  status(document_.dirty() ? _("Unsaved changes") : "");
+  status("");
   return true;
 }
 
@@ -731,7 +722,7 @@ void Workspace::focus_region(bool backwards) {
     plainroot_ui_widget *entry;
   };
   const std::array regions{
-      Region{toolbar_, file_action_}, Region{navigator_, search_},
+      Region{header_, file_action_}, Region{navigator_, search_},
       Region{surface_, canvas_.widget()}, Region{inspector_, edit_}};
   std::size_t index = backwards ? 0 : regions.size() - 1;
   for (std::size_t i = 0; i < regions.size(); ++i) {
@@ -847,7 +838,7 @@ void Workspace::delete_selection() {
 
 void Workspace::undo() {
   if (document_.undo()) {
-    status(document_.dirty() ? _("Unsaved changes") : "");
+    status("");
     issue_.reset();
     refresh();
   }
@@ -855,7 +846,7 @@ void Workspace::undo() {
 
 void Workspace::redo() {
   if (document_.redo()) {
-    status(document_.dirty() ? _("Unsaved changes") : "");
+    status("");
     issue_.reset();
     refresh();
   }

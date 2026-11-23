@@ -180,6 +180,9 @@ msgstr "Keine Modellelemente"
 msgid "No views currently use this item."
 msgstr "Dieses Element wird derzeit in keiner Ansicht verwendet."
 
+msgid "Notes example"
+msgstr "Beispielmodell Notizen"
+
 msgid "Only this view changes."
 msgstr "Nur diese Ansicht wird geändert."
 
@@ -276,6 +279,9 @@ msgstr "Modell speichern unter"
 msgid "Save to a new file"
 msgstr "In neuer Datei speichern"
 
+msgid "Saved"
+msgstr "Gespeichert"
+
 msgid "Search model"
 msgstr "Modell durchsuchen"
 
@@ -351,8 +357,14 @@ msgstr "Titel"
 msgid "Undo"
 msgstr "Rückgängig"
 
+msgid "Unsaved"
+msgstr "Nicht gespeichert"
+
 msgid "Unsaved changes"
 msgstr "Ungespeicherte Änderungen"
+
+msgid "Untitled model"
+msgstr "Unbenanntes Modell"
 
 msgid "Usage: plainroot-modeler [--agent-socket PATH] [MODEL]\n       plainroot-modeler --mcp-stdio PATH"
 msgstr "Aufruf: plainroot-modeler [--agent-socket PFAD] [MODELL]\n       plainroot-modeler --mcp-stdio PFAD"

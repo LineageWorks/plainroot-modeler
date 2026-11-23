@@ -14,7 +14,7 @@ class Workspace {
 public:
   Workspace(plainroot_ui_context *context,
             const plainroot_toolkit_font_set *fonts, const char *language,
-            Model model, std::string path = {});
+            Model model, std::string path = {}, bool bundled_example = false);
   ~Workspace();
   bool build();
   std::string agent_tool(std::string_view message);
@@ -63,6 +63,8 @@ private:
   plainroot_ui_widget *menu_item(plainroot_ui_widget *menu, const char *text,
                                  Action action);
   bool build_tools(plainroot_ui_widget *toolbar);
+  bool build_document_bar(plainroot_ui_widget *bar);
+  void update_document_bar();
   bool build_inspector(plainroot_ui_widget *body);
   void update_panels();
   void update_inspector();
@@ -156,8 +158,12 @@ private:
   plainroot_ui_widget *inspector_split_{};
   plainroot_ui_widget *reset_panes_action_{};
   plainroot_ui_widget *navigator_{};
+  plainroot_ui_widget *header_{};
   plainroot_ui_widget *toolbar_{};
   plainroot_ui_widget *file_action_{};
+  plainroot_ui_widget *save_action_{};
+  plainroot_ui_widget *document_name_{};
+  plainroot_ui_widget *document_state_{};
   plainroot_ui_widget *surface_{};
   plainroot_ui_widget *inspector_{};
   plainroot_ui_widget *kind_{};
@@ -177,6 +183,8 @@ private:
   plainroot_ui_widget *add_menu_{};
   plainroot_ui_widget *file_menu_{};
   std::string path_;
+  bool bundled_example_{};
+  bool displayed_dirty_{};
   bool allow_close_{};
   std::optional<bool> choosing_file_;
   plainroot_ui_widget *status_{};

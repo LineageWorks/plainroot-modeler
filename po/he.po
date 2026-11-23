@@ -180,6 +180,9 @@ msgstr "אין פריטים במודל"
 msgid "No views currently use this item."
 msgstr "פריט זה אינו נמצא כרגע בשימוש באף תצוגה."
 
+msgid "Notes example"
+msgstr "מודל פתקים לדוגמה"
+
 msgid "Only this view changes."
 msgstr "רק תצוגה זו משתנה."
 
@@ -276,6 +279,9 @@ msgstr "שמירת המודל בשם"
 msgid "Save to a new file"
 msgstr "שמירה בקובץ חדש"
 
+msgid "Saved"
+msgstr "נשמר"
+
 msgid "Search model"
 msgstr "חיפוש במודל"
 
@@ -351,8 +357,14 @@ msgstr "כותרת"
 msgid "Undo"
 msgstr "ביטול פעולה"
 
+msgid "Unsaved"
+msgstr "טרם נשמר"
+
 msgid "Unsaved changes"
 msgstr "שינויים שלא נשמרו"
+
+msgid "Untitled model"
+msgstr "מודל ללא שם"
 
 msgid "Usage: plainroot-modeler [--agent-socket PATH] [MODEL]\n       plainroot-modeler --mcp-stdio PATH"
 msgstr "שימוש: plainroot-modeler [--agent-socket PATH] [MODEL]\n       plainroot-modeler --mcp-stdio PATH"

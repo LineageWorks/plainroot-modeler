@@ -47,8 +47,9 @@ int run(Model model, std::string path, const char *socket_path) {
     std::fprintf(stderr, "%s\n", _("Could not create the modeling workspace."));
     return 1;
   }
+  const bool bundled_example = path.empty();
   Workspace workspace(context.get(), fonts.get(), language, std::move(model),
-                      std::move(path));
+                      std::move(path), bundled_example);
   if (!workspace.build()) {
     std::fprintf(stderr, "%s\n", _("Could not create the modeling workspace."));
     return 1;
