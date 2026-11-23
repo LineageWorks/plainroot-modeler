@@ -1,0 +1,64 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Plainroot Modeler 0.1.0\n"
+"PO-Revision-Date: 2026-11-23 00:00+0000\n"
+"Last-Translator: Plainroot Modeler contributors\n"
+"Language-Team: Plainroot Modeler contributors\n"
+"Language: he\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Container"
+msgstr "מכולה"
+
+msgid "Could not create the modeling workspace."
+msgstr "לא ניתן ליצור את סביבת העבודה למידול."
+
+msgid "Could not load fonts for Plainroot Modeler."
+msgstr "לא ניתן לטעון גופנים עבור Plainroot Modeler."
+
+msgid "Could not open the model document."
+msgstr "לא ניתן לפתוח את מסמך המודל."
+
+msgid "Diagram canvas"
+msgstr "משטח התרשים"
+
+msgid "Elements"
+msgstr "רכיבים"
+
+msgid "Fit"
+msgstr "התאמה"
+
+msgid "Model & Views"
+msgstr "מודל ותצוגות"
+
+msgid "No active view"
+msgstr "אין תצוגה פעילה"
+
+msgid "Person"
+msgstr "אדם"
+
+msgid "Plainroot Modeler"
+msgstr "Plainroot Modeler"
+
+msgid "Relationships"
+msgstr "קשרים"
+
+msgid "Select a model item"
+msgstr "יש לבחור פריט במודל"
+
+msgid "Software system"
+msgstr "מערכת תוכנה"
+
+msgid "Usage: plainroot-modeler [MODEL]"
+msgstr "שימוש: plainroot-modeler [MODEL]"
+
+msgid "Views"
+msgstr "תצוגות"
+
+msgid "Zoom in"
+msgstr "הגדלה"
+
+msgid "Zoom out"
+msgstr "הקטנה"

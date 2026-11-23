@@ -1,0 +1,380 @@
+#include "canvas.hpp"
+
+#include "strings.hpp"
+
+#include <plainroot/render/canvas.hpp>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <ranges>
+
+namespace plainroot::modeler {
+namespace {
+
+namespace rendering = plainroot::render;
+
+rendering::Color color(plainroot_ui_context *context, std::uint32_t role) {
+  float values[4]{};
+  plainroot_ui_context_theme_color_v3(context, role, values);
+  return {values[0], values[1], values[2], values[3]};
+}
+
+bool intersects(Rect a, Rect b) {
+  return a.x <= b.x + b.width && b.x <= a.x + a.width &&
+         a.y <= b.y + b.height && b.y <= a.y + a.height;
+}
+
+rendering::Rect render_rect(Rect rect) {
+  return {rect.x, rect.y, rect.width, rect.height};
+}
+
+rendering::Point render_point(Point point) { return {point.x, point.y}; }
+
+void outline(rendering::Canvas2D &canvas, Rect rect, rendering::Color tint,
+             float width) {
+  rendering::Path path;
+  path.move_to({rect.x, rect.y})
+      .line_to({rect.x + rect.width, rect.y})
+      .line_to({rect.x + rect.width, rect.y + rect.height})
+      .line_to({rect.x, rect.y + rect.height})
+      .close();
+  canvas.stroke_path(path, tint, width);
+}
+
+void arrow(rendering::Canvas2D &canvas, const Camera &camera, const Edge &edge,
+           rendering::Color tint, float width) {
+  const auto project = [&camera](Point point) {
+    return render_point(camera.project(point));
+  };
+  rendering::Path path;
+  path.move_to(project(edge.path.front()));
+  for (const auto point : std::span(edge.path).subspan(1))
+    path.line_to(project(point));
+  canvas.stroke_path(path, tint, width);
+
+  const auto tip = edge.path.back();
+  for (std::size_t i = edge.path.size() - 1; i > 0; --i) {
+    const auto from = edge.path[i - 1];
+    const double size = std::hypot(tip.x - from.x, tip.y - from.y);
+    if (size < 0.01)
+      continue;
+    const Point unit{(tip.x - from.x) / size, (tip.y - from.y) / size};
+    const double length = std::min(11.0, size);
+    const Point base{tip.x - length * unit.x, tip.y - length * unit.y};
+    const std::array points{
+        project(tip), project({base.x - 4.5 * unit.y, base.y + 4.5 * unit.x}),
+        project({base.x + 4.5 * unit.y, base.y - 4.5 * unit.x})};
+    canvas.fill_convex_polygon(points, tint);
+    return;
+  }
+}
+
+bool visible_edge(const Edge &edge, Rect visible) {
+  for (std::size_t i = 1; i < edge.path.size(); ++i) {
+    const auto a = edge.path[i - 1];
+    const auto b = edge.path[i];
+    if (intersects({std::min(a.x, b.x) - 10, std::min(a.y, b.y) - 10,
+                    std::abs(a.x - b.x) + 20, std::abs(a.y - b.y) + 20},
+                   visible))
+      return true;
+  }
+  return false;
+}
+
+} // namespace
+
+struct DiagramCanvas::Text {
+  std::unique_ptr<plainroot_render_text_paragraph_layout,
+                  decltype(&plainroot_render_text_paragraph_layout_destroy)>
+      layout{nullptr, plainroot_render_text_paragraph_layout_destroy};
+  plainroot_render_text_paragraph_metrics_v1 metrics{sizeof(metrics), 0, 0, 0,
+                                                     0};
+  bool used{};
+};
+
+DiagramCanvas::DiagramCanvas(plainroot_ui_context *context,
+                             const plainroot_toolkit_font_set *fonts,
+                             const char *language)
+    : context_(context), language_(language ? language : "en") {
+  std::vector<plainroot_render_text_font_source_v1> sources;
+  for (std::size_t index = 0;
+       index < plainroot_toolkit_font_set_face_count(fonts); ++index) {
+    plainroot_toolkit_font_face_info_v1 face{};
+    face.struct_size = sizeof(face);
+    if (plainroot_toolkit_font_set_face_v1(fonts, index, &face))
+      sources.push_back({sizeof(plainroot_render_text_font_source_v1),
+                         face.font_data, face.font_data_size, face.face_index,
+                         nullptr, 0});
+  }
+  const plainroot_render_text_context_options_v3 text_options{
+      sizeof(text_options), sources.data(), sources.size()};
+  fonts_ = plainroot_render_text_context_create_v3(&text_options);
+  if (!fonts_)
+    return;
+  widget_ =
+      plainroot_ui_box_create_v1(context, PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
+  if (widget_) {
+    const auto *name = _("Diagram canvas");
+    plainroot_ui_widget_set_accessible_name_v1(widget_, name, length(name));
+    plainroot_ui_widget_set_render_callback_v1(widget_, render, this);
+    plainroot_ui_widget_set_input_callbacks_v1(widget_, input, nullptr, scroll,
+                                               this);
+  }
+}
+
+DiagramCanvas::~DiagramCanvas() {
+  text_.clear();
+  if (fonts_)
+    plainroot_render_text_context_destroy(fonts_);
+}
+
+DiagramCanvas::Text &DiagramCanvas::shaped(std::string_view text,
+                                           LabelRole role) {
+  TextKey key{std::string(text), role};
+  auto [item, inserted] = text_.try_emplace(key);
+  if (inserted) {
+    auto layout = std::make_unique<Text>();
+    const plainroot_render_text_run_v1 run{sizeof(run), text.data(),
+                                           length(text)};
+    plainroot_render_text_paragraph_options_v1 options{};
+    options.struct_size = sizeof(options);
+    options.max_width = role == LabelRole::relationship ? 156.0f : 210.0f;
+    options.font_size = role == LabelRole::title ? 16.0f : 12.0f;
+    options.line_spacing = 1;
+    const auto direction =
+        plainroot_i18n_get_layout_direction_for_tag_v1(language_.c_str());
+    options.direction = direction == PLAINROOT_I18N_LAYOUT_DIRECTION_RTL
+                            ? PLAINROOT_RENDER_TEXT_RTL
+                            : PLAINROOT_RENDER_TEXT_LTR;
+    options.language = language_.c_str();
+    layout->layout.reset(plainroot_render_text_paragraph_layout_create_v1(
+        fonts_, &options, &run, 1));
+    if (layout->layout)
+      plainroot_render_text_paragraph_layout_metrics_v1(layout->layout.get(),
+                                                        &layout->metrics);
+    item->second = std::move(layout);
+  }
+  item->second->used = true;
+  return *item->second;
+}
+
+void DiagramCanvas::show(const Model &model, Id view, bool refit) {
+  for (auto &[key, layout] : text_)
+    layout->used = false;
+  scene_ = make_scene(
+      model, view,
+      [this](std::string_view text, LabelRole role) {
+        const auto &shape = shaped(text, role);
+        return Point{shape.metrics.width, shape.metrics.height};
+      },
+      kind_name);
+  std::erase_if(text_, [](const auto &item) { return !item.second->used; });
+  if (refit)
+    fit();
+}
+
+void DiagramCanvas::fit() { fit_pending_ = true; }
+
+void DiagramCanvas::zoom(double factor) {
+  camera_.zoom_at(viewport_.center(), factor);
+}
+
+void DiagramCanvas::reveal(Id id) {
+  for (const auto &node : scene_.nodes) {
+    if (node.id == id) {
+      const auto origin = camera_.project(node.box.center());
+      const auto center = viewport_.center();
+      camera_.pan({center.x - origin.x, center.y - origin.y});
+      return;
+    }
+  }
+  for (const auto &edge : scene_.edges) {
+    if (edge.id == id) {
+      const auto origin = camera_.project(edge.label.box.center());
+      const auto center = viewport_.center();
+      camera_.pan({center.x - origin.x, center.y - origin.y});
+      return;
+    }
+  }
+}
+
+int DiagramCanvas::render(void *data, const plainroot_ui_rect_v1 *bounds,
+                          const plainroot_ui_theme_v1 *,
+                          plainroot_render_command_list_v2 *commands) {
+  auto &self = *static_cast<DiagramCanvas *>(data);
+  try {
+    if (self.viewport_.width != bounds->width ||
+        self.viewport_.height != bounds->height) {
+      const auto previous = self.viewport_.center();
+      self.viewport_.width = bounds->width;
+      self.viewport_.height = bounds->height;
+      const auto current = self.viewport_.center();
+      self.camera_.pan({current.x - previous.x, current.y - previous.y});
+    }
+    const auto previous = self.viewport_.center();
+    self.viewport_.x = bounds->x;
+    self.viewport_.y = bounds->y;
+    const auto current = self.viewport_.center();
+    self.camera_.pan({current.x - previous.x, current.y - previous.y});
+    if (self.fit_pending_) {
+      self.camera_.fit(self.scene_.bounds, self.viewport_);
+      self.fit_pending_ = false;
+    }
+    return self.draw(commands);
+  } catch (...) {
+    return 0;
+  }
+}
+
+int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands) {
+  const auto surface = color(context_, PLAINROOT_UI_COLOR_SURFACE_V3);
+  const auto border = color(context_, PLAINROOT_UI_COLOR_OUTLINE_V3);
+  const auto foreground = color(context_, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
+  const auto primary = color(context_, PLAINROOT_UI_COLOR_PRIMARY_V3);
+  rendering::Canvas2D canvas(commands, render_rect(viewport_));
+  canvas.fill_rect(render_rect(viewport_), surface);
+  const auto top_left = camera_.unproject({viewport_.x, viewport_.y});
+  const double zoom = camera_.scale();
+  const Rect visible{top_left.x, top_left.y, viewport_.width / zoom,
+                     viewport_.height / zoom};
+  // Project path coordinates explicitly so the base bounds and the path
+  // payload stay in the same space even at unit zoom.
+  const auto project_rect = [&](Rect rect) {
+    const auto start = camera_.project({rect.x, rect.y});
+    return Rect{start.x, start.y, rect.width * zoom, rect.height * zoom};
+  };
+  const auto label = [&](const Label &label, rendering::Color tint) {
+    if (!intersects(label.box, visible))
+      return;
+    const auto &shape = shaped(label.text, label.role);
+    const auto offset = camera_.offset();
+    const auto transform = canvas.push_transform(
+        {static_cast<float>(zoom), 0, 0, static_cast<float>(zoom),
+         static_cast<float>(offset.x), static_cast<float>(offset.y)});
+    for (std::size_t i = 0; i < shape.metrics.fragment_count; ++i) {
+      plainroot_render_text_paragraph_fragment_v1 fragment{};
+      fragment.struct_size = sizeof(fragment);
+      if (plainroot_render_text_paragraph_layout_fragment_v1(shape.layout.get(),
+                                                             i, &fragment))
+        canvas.draw_text_layout(
+            fragment.layout,
+            {label.box.x + fragment.x, label.box.y + fragment.baseline}, tint);
+    }
+  };
+  if (scene_.boundary && intersects(scene_.boundary->box, visible)) {
+    const auto &boundary = *scene_.boundary;
+    canvas.fill_rect(
+        render_rect(project_rect(boundary.box)),
+        color(context_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3));
+    outline(canvas, project_rect(boundary.box), border, 1);
+    label(boundary.label, foreground);
+  }
+  const auto draw_edge = [&](const Edge &edge) {
+    if (visible_edge(edge, visible))
+      arrow(canvas, camera_, edge, edge.id == selection_ ? primary : foreground,
+            edge.id == selection_ ? 2.8f : 1.6f);
+  };
+  for (const auto &edge : scene_.edges)
+    draw_edge(edge);
+  for (const auto &node : scene_.nodes) {
+    if (!intersects(node.box, visible))
+      continue;
+    const auto fill = node.kind == ElementKind::person
+                          ? PLAINROOT_UI_COLOR_SECONDARY_CONTAINER_V3
+                      : node.kind == ElementKind::system
+                          ? PLAINROOT_UI_COLOR_TERTIARY_CONTAINER_V3
+                          : PLAINROOT_UI_COLOR_PRIMARY_CONTAINER_V3;
+    const auto ink = node.kind == ElementKind::person
+                         ? PLAINROOT_UI_COLOR_ON_SECONDARY_CONTAINER_V3
+                     : node.kind == ElementKind::system
+                         ? PLAINROOT_UI_COLOR_ON_TERTIARY_CONTAINER_V3
+                         : PLAINROOT_UI_COLOR_ON_PRIMARY_CONTAINER_V3;
+    canvas.fill_rect(render_rect(project_rect(node.box)),
+                     color(context_, fill));
+    outline(canvas, project_rect(node.box),
+            node.id == selection_ ? primary : border,
+            node.id == selection_ ? 3.0f : 1.0f);
+    for (const auto &text : node.labels)
+      label(text, color(context_, ink));
+  }
+  for (const auto &edge : scene_.edges) {
+    const auto box = edge.label.box;
+    if (intersects(box, visible)) {
+      canvas.fill_rect(
+          render_rect(project_rect(
+              {box.x - 4, box.y - 2, box.width + 8, box.height + 4})),
+          color(context_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_HIGH_V3),
+          static_cast<float>(2 * zoom));
+      label(edge.label, edge.id == selection_ ? primary : foreground);
+    }
+    if (edge.id == selection_) {
+      const double radius = 4.0 / zoom;
+      for (const auto bend : edge.bends)
+        if (visible.contains(bend))
+          canvas.fill_ellipse(
+              render_rect(project_rect(
+                  {bend.x - radius, bend.y - radius, radius * 2, radius * 2})),
+              primary);
+    }
+  }
+  return canvas.error() == rendering::CanvasError::none;
+}
+
+plainroot_ui_result_v1 DiagramCanvas::input(void *data, plainroot_ui_widget *,
+                                            const plainroot_ui_event_v1 *event,
+                                            uint8_t *handled) {
+  auto &self = *static_cast<DiagramCanvas *>(data);
+  const Point position{event->x, event->y};
+  if (event->type == PLAINROOT_UI_EVENT_POINTER_DOWN) {
+    self.press_ = position;
+  } else if (event->type == PLAINROOT_UI_EVENT_POINTER_UP && self.press_) {
+    const auto start = *self.press_;
+    self.press_.reset();
+    if (std::hypot(start.x - position.x, start.y - position.y) <= 5 &&
+        self.viewport_.contains(position)) {
+      if (self.on_place)
+        self.on_place(self.camera_.unproject(position));
+      else if (self.on_select) {
+        const auto hit =
+            self.scene_.pick(self.camera_, position, self.selection_);
+        self.on_select(hit ? hit->id : 0);
+      }
+      *handled = PLAINROOT_UI_EVENT_HANDLED;
+    }
+  } else if (event->type == PLAINROOT_UI_EVENT_FOCUS_LOST) {
+    self.press_.reset();
+  } else if (event->type == PLAINROOT_UI_EVENT_KEY_DOWN) {
+    Point delta;
+    switch (event->key) {
+    case PLAINROOT_UI_KEY_UP:
+      delta.y = 48;
+      break;
+    case PLAINROOT_UI_KEY_DOWN:
+      delta.y = -48;
+      break;
+    case PLAINROOT_UI_KEY_LEFT:
+      delta.x = 48;
+      break;
+    case PLAINROOT_UI_KEY_RIGHT:
+      delta.x = -48;
+      break;
+    default:
+      return PLAINROOT_UI_RESULT_OK;
+    }
+    self.camera_.pan(delta);
+    *handled = PLAINROOT_UI_EVENT_HANDLED;
+  }
+  return PLAINROOT_UI_RESULT_OK;
+}
+
+plainroot_ui_result_v1 DiagramCanvas::scroll(void *data, plainroot_ui_widget *,
+                                             float x, float y,
+                                             uint8_t *handled) {
+  auto &self = *static_cast<DiagramCanvas *>(data);
+  self.camera_.pan({-x, -y});
+  *handled = PLAINROOT_UI_EVENT_HANDLED;
+  return PLAINROOT_UI_RESULT_OK;
+}
+
+} // namespace plainroot::modeler

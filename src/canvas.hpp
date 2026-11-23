@@ -1,0 +1,56 @@
+#pragma once
+
+#include "diagram.hpp"
+
+#include <plainroot/toolkit/toolkit.h>
+
+#include <functional>
+
+namespace plainroot::modeler {
+
+class DiagramCanvas {
+public:
+  DiagramCanvas(plainroot_ui_context *context,
+                const plainroot_toolkit_font_set *fonts, const char *language);
+  ~DiagramCanvas();
+  DiagramCanvas(const DiagramCanvas &) = delete;
+  DiagramCanvas &operator=(const DiagramCanvas &) = delete;
+
+  plainroot_ui_widget *widget() const { return widget_; }
+  void show(const Model &model, Id view, bool refit);
+  void select(Id id) { selection_ = id; }
+  void fit();
+  void zoom(double factor);
+  Point near_center() const { return camera_.unproject(viewport_.center()); }
+  void reveal(Id id);
+  std::function<void(Id)> on_select;
+  std::function<void(Point)> on_place;
+
+private:
+  struct Text;
+  using TextKey = std::pair<std::string, LabelRole>;
+  Text &shaped(std::string_view text, LabelRole role);
+  static int render(void *data, const plainroot_ui_rect_v1 *bounds,
+                    const plainroot_ui_theme_v1 *,
+                    plainroot_render_command_list_v2 *commands);
+  static plainroot_ui_result_v1 input(void *data, plainroot_ui_widget *,
+                                      const plainroot_ui_event_v1 *event,
+                                      uint8_t *handled);
+  static plainroot_ui_result_v1 scroll(void *data, plainroot_ui_widget *,
+                                       float x, float y, uint8_t *handled);
+  int draw(plainroot_render_command_list_v2 *commands);
+
+  plainroot_ui_context *context_;
+  plainroot_ui_widget *widget_{};
+  plainroot_render_text_context *fonts_{};
+  std::string language_;
+  std::map<TextKey, std::unique_ptr<Text>> text_;
+  Scene scene_;
+  Camera camera_;
+  Rect viewport_;
+  bool fit_pending_{true};
+  Id selection_{};
+  std::optional<Point> press_;
+};
+
+} // namespace plainroot::modeler

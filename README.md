@@ -11,19 +11,23 @@ modeler owns document edits proposed through MCP. See the
 
 ## Configure
 
-Make `plainroot-toolkit`, `plainroot-core`, and Jansson available through
-`pkg-config`, then configure and run the document tests.
+Make the Plainroot Toolkit, UI, Render, Core, and I18n libraries and Jansson
+available through `pkg-config`. Configure, test, and open the bundled fixture.
 
 ```sh
 meson setup build
 meson test -C build --print-errorlogs
+./build/plainroot-modeler fixtures/notes.model.json
 ```
 
 The document core uses a versioned JSON format, atomic local saves, and a
 bounded undo/redo history. `fixtures/notes.model.json` is the reference C4
 model for shared identity and independent view layout. The tests exercise
 round trips, rejected edits, schema migration, exact undo/redo, and save
-failure handling. The Toolkit workspace and canvas are the next milestone.
+failure handling. The native workspace displays both C4 views, with a
+shared model tree and a canvas that supports fit, zoom, panning, and selection.
+The installed launcher opens the bundled example. Editing and proposal review
+are still in development.
 
 ## License
 

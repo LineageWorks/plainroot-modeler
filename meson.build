@@ -42,3 +42,23 @@ diagram_test = executable('modeler-diagram-test', 'tests/diagram_test.cpp',
 test('C4 diagram geometry and hit testing', diagram_test,
   args: [files('fixtures/notes.model.json')],
 )
+
+ui_dep = dependency('plainroot-ui', method: 'pkg-config')
+render_dep = dependency('plainroot-render', method: 'pkg-config')
+i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
+data_path = get_option('prefix') / get_option('datadir') / 'plainroot-modeler'
+locale_path = get_option('prefix') / get_option('localedir')
+executable('plainroot-modeler',
+  ['src/main.cpp', 'src/workspace.cpp', 'src/canvas.cpp'],
+  dependencies: [diagram_dep, toolkit_dep, ui_dep, render_dep, i18n_dep],
+  cpp_args: [
+    '-DMODELER_EXAMPLE="@0@"'.format(data_path / 'notes.model.json'),
+    '-DMODELER_LOCALE_DIR="@0@"'.format(locale_path),
+  ],
+  install: true,
+)
+install_data('fixtures/notes.model.json', install_dir: data_path)
+install_data('data/org.plainroot.modeler.desktop',
+  install_dir: get_option('datadir') / 'applications',
+)
+subdir('po')

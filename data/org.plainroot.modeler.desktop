@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Plainroot Modeler
+Comment=View and edit software architecture models
+Comment[ar]=عرض نماذج معمارية البرمجيات وتحريرها
+Comment[de]=Softwarearchitekturmodelle anzeigen und bearbeiten
+Comment[he]=הצגה ועריכה של מודלים לארכיטקטורת תוכנה
+Comment[ru]=Просмотр и редактирование моделей архитектуры ПО
+Exec=plainroot-modeler
+Terminal=false
+Categories=Development;
+StartupWMClass=org.plainroot.modeler

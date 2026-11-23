@@ -1,0 +1,64 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Plainroot Modeler 0.1.0\n"
+"PO-Revision-Date: 2026-11-23 00:00+0000\n"
+"Last-Translator: Plainroot Modeler contributors\n"
+"Language-Team: Plainroot Modeler contributors\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Container"
+msgstr "Контейнер"
+
+msgid "Could not create the modeling workspace."
+msgstr "Не удалось создать рабочую область моделирования."
+
+msgid "Could not load fonts for Plainroot Modeler."
+msgstr "Не удалось загрузить шрифты для Plainroot Modeler."
+
+msgid "Could not open the model document."
+msgstr "Не удалось открыть документ модели."
+
+msgid "Diagram canvas"
+msgstr "Полотно диаграммы"
+
+msgid "Elements"
+msgstr "Элементы"
+
+msgid "Fit"
+msgstr "Вписать"
+
+msgid "Model & Views"
+msgstr "Модель и представления"
+
+msgid "No active view"
+msgstr "Нет активного представления"
+
+msgid "Person"
+msgstr "Пользователь"
+
+msgid "Plainroot Modeler"
+msgstr "Plainroot Modeler"
+
+msgid "Relationships"
+msgstr "Связи"
+
+msgid "Select a model item"
+msgstr "Выберите элемент модели"
+
+msgid "Software system"
+msgstr "Программная система"
+
+msgid "Usage: plainroot-modeler [MODEL]"
+msgstr "Вызов: plainroot-modeler [МОДЕЛЬ]"
+
+msgid "Views"
+msgstr "Представления"
+
+msgid "Zoom in"
+msgstr "Приблизить"
+
+msgid "Zoom out"
+msgstr "Отдалить"

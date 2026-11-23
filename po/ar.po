@@ -1,0 +1,64 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Plainroot Modeler 0.1.0\n"
+"PO-Revision-Date: 2026-11-23 00:00+0000\n"
+"Last-Translator: Plainroot Modeler contributors\n"
+"Language-Team: Plainroot Modeler contributors\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Container"
+msgstr "حاوية"
+
+msgid "Could not create the modeling workspace."
+msgstr "تعذّر إنشاء مساحة عمل النمذجة."
+
+msgid "Could not load fonts for Plainroot Modeler."
+msgstr "تعذّر تحميل خطوط Plainroot Modeler."
+
+msgid "Could not open the model document."
+msgstr "تعذّر فتح مستند النموذج."
+
+msgid "Diagram canvas"
+msgstr "مساحة الرسم"
+
+msgid "Elements"
+msgstr "العناصر"
+
+msgid "Fit"
+msgstr "ملاءمة"
+
+msgid "Model & Views"
+msgstr "النموذج وطرق العرض"
+
+msgid "No active view"
+msgstr "لا توجد طريقة عرض نشطة"
+
+msgid "Person"
+msgstr "شخص"
+
+msgid "Plainroot Modeler"
+msgstr "Plainroot Modeler"
+
+msgid "Relationships"
+msgstr "العلاقات"
+
+msgid "Select a model item"
+msgstr "حدّد عنصراً في النموذج"
+
+msgid "Software system"
+msgstr "نظام برمجي"
+
+msgid "Usage: plainroot-modeler [MODEL]"
+msgstr "الاستخدام: plainroot-modeler [MODEL]"
+
+msgid "Views"
+msgstr "طرق العرض"
+
+msgid "Zoom in"
+msgstr "تكبير"
+
+msgid "Zoom out"
+msgstr "تصغير"
