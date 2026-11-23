@@ -48,9 +48,23 @@ render_dep = dependency('plainroot-render', method: 'pkg-config')
 i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
 data_path = get_option('prefix') / get_option('datadir') / 'plainroot-modeler'
 locale_path = get_option('prefix') / get_option('localedir')
-executable('plainroot-modeler',
-  ['src/main.cpp', 'src/workspace.cpp', 'src/canvas.cpp'],
+workspace_library = static_library('modeler-workspace',
+  ['src/workspace.cpp', 'src/workspace_edit.cpp', 'src/workspace_form.cpp',
+   'src/workspace_files.cpp', 'src/canvas.cpp'],
   dependencies: [diagram_dep, toolkit_dep, ui_dep, render_dep, i18n_dep],
+)
+workspace_dep = declare_dependency(link_with: workspace_library,
+  dependencies: [diagram_dep, toolkit_dep, ui_dep, render_dep, i18n_dep],
+)
+workspace_test = executable('modeler-workspace-test', 'tests/workspace_test.cpp',
+  dependencies: workspace_dep,
+)
+test('C4 workspace input, layout and accessibility', workspace_test,
+  args: [files('fixtures/notes.model.json')],
+)
+executable('plainroot-modeler',
+  'src/main.cpp',
+  dependencies: workspace_dep,
   cpp_args: [
     '-DMODELER_EXAMPLE="@0@"'.format(data_path / 'notes.model.json'),
     '-DMODELER_LOCALE_DIR="@0@"'.format(locale_path),

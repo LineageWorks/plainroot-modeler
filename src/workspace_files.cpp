@@ -1,0 +1,222 @@
+#include "workspace_form.hpp"
+
+#include "model_file.hpp"
+#include "strings.hpp"
+
+#include <array>
+#include <random>
+
+namespace plainroot::modeler {
+namespace {
+
+std::string new_document_id() {
+  constexpr std::string_view digits = "0123456789abcdef";
+  std::random_device source;
+  std::uniform_int_distribution<unsigned> digit(0, 15);
+  std::string id(32, '0');
+  for (auto &character : id)
+    character = digits[digit(source)];
+  return id;
+}
+
+} // namespace
+
+void Workspace::show_file_menu() {
+  plainroot_ui_menu_set_open_v1(file_menu_, 1);
+  redraw();
+}
+
+void Workspace::confirm_discard(const char *title,
+                                std::function<void()> action) {
+  if (!document_.dirty()) {
+    action();
+    return;
+  }
+  form(title,
+       _("This model has unsaved changes. Save them first or discard them to "
+         "continue."),
+       _("Discard changes"), {}, [action = std::move(action)](Form &input) {
+         input.after = action;
+         return true;
+       });
+}
+
+int Workspace::close_requested(void *data, plainroot_toolkit_window *) {
+  auto &self = *static_cast<Workspace *>(data);
+  if (self.allow_close_ || !self.document_.dirty())
+    return 1;
+  self.confirm_discard(_("Close model"), [&self] {
+    self.allow_close_ = true;
+    plainroot_toolkit_window_request_close(self.window_);
+  });
+  return 0;
+}
+
+void Workspace::new_model() {
+  confirm_discard(_("New model"), [this] {
+    Model model;
+    model.document_id = new_document_id();
+    document_.open(std::move(model));
+    path_.clear();
+    view_ = selected_ = 0;
+    issue_.reset();
+    status(
+        _("Add a software system, then create a context or container view."));
+    refresh(true);
+  });
+}
+
+void Workspace::open_model() {
+  if (!choosing_file_)
+    confirm_discard(_("Open model"), [this] { choose_file(false); });
+}
+
+void Workspace::save_model() {
+  if (path_.empty())
+    save_model_as();
+  else
+    save(path_, true);
+}
+
+void Workspace::save_model_as() {
+  if (!choosing_file_)
+    choose_file(true);
+}
+
+void Workspace::choose_file(bool saving) {
+  if (!window_)
+    return;
+  plainroot_toolkit_file_chooser_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.mode = saving ? PLAINROOT_TOOLKIT_FILE_CHOOSER_SAVE_FILE
+                        : PLAINROOT_TOOLKIT_FILE_CHOOSER_OPEN_FILES;
+  options.title_utf8 = saving ? _("Save model as") : _("Open model");
+  options.title_length = length(options.title_utf8);
+  options.accept_label_utf8 = saving ? _("Save") : _("Open");
+  options.accept_label_length = length(options.accept_label_utf8);
+  options.suggested_name_utf8 = saving ? "model.model.json" : nullptr;
+  options.suggested_name_length =
+      saving ? length(options.suggested_name_utf8) : 0;
+  const auto completion =
+      [](void *data, plainroot_toolkit_window *,
+         plainroot_toolkit_file_chooser_result_v1 result,
+         const plainroot_toolkit_file_selection_v1 *selections, uint32_t count,
+         const char *) {
+        auto &self = *static_cast<Workspace *>(data);
+        const bool saving = self.choosing_file_.value_or(false);
+        self.choosing_file_.reset();
+        if (result == PLAINROOT_TOOLKIT_FILE_CHOOSER_ACCEPTED && count == 1 &&
+            selections[0].local_path_bytes) {
+          std::string path(selections[0].local_path_bytes,
+                           selections[0].local_path_length);
+          if (saving)
+            self.save(std::move(path), true);
+          else
+            self.load(std::move(path));
+        } else if (result != PLAINROOT_TOOLKIT_FILE_CHOOSER_CANCELLED) {
+          self.choose_path(saving);
+        }
+      };
+  choosing_file_ = saving;
+  if (plainroot_toolkit_window_show_file_chooser_v1(
+          window_, &options, completion, this) != PLAINROOT_TOOLKIT_RESULT_OK) {
+    choosing_file_.reset();
+    choose_path(saving);
+  }
+}
+
+void Workspace::choose_path(bool saving) {
+  form(saving ? _("Save to a new file") : _("Open model"),
+       _("Enter a local file path."), saving ? _("Save") : _("Open"),
+       {{_("File path"), "", 4096}}, [this, saving](Form &input) {
+         auto path = input.get(0);
+         if (path.empty())
+           return input.fail(_("Enter a local file path."));
+         const bool done =
+             saving ? save(std::move(path), false) : load(std::move(path));
+         return done ||
+                input.fail(saving ? _("Could not create the file. You can "
+                                      "choose a different path.")
+                                  : _("Could not open the model document."));
+       });
+}
+
+bool Workspace::load(std::string path) {
+  auto model = read_model(path);
+  if (!model) {
+    status(model.error().issue &&
+                   model.error().issue->problem == Problem::unsupported_version
+               ? _("This model uses a newer document format.")
+               : _("Could not open the model document."));
+    return false;
+  }
+  if (document_.open(std::move(*model)))
+    return false;
+  path_ = std::move(path);
+  view_ = selected_ = 0;
+  issue_.reset();
+  status(_("Model opened"));
+  refresh(true);
+  return true;
+}
+
+bool Workspace::save(std::string path, bool replace_existing) {
+  const auto result = write_model(path, document_.model(), replace_existing);
+  if (!result) {
+    status(_("Could not save the model."));
+    return false;
+  }
+  path_ = std::move(path);
+  document_.mark_saved();
+  status(*result == SaveOutcome::durable
+             ? _("Model saved")
+             : _("Model saved. Disk durability could not be confirmed."));
+  return true;
+}
+
+void Workspace::install_shortcuts() {
+  struct Binding {
+    const char *id;
+    const char *chord;
+    Action action;
+  };
+  static constexpr Binding bindings[]{
+      {"new", "Ctrl+N", &Workspace::new_model},
+      {"open", "Ctrl+O", &Workspace::open_model},
+      {"save", "Ctrl+S", &Workspace::save_model},
+      {"save-as", "Ctrl+Shift+S", &Workspace::save_model_as},
+      {"undo", "Ctrl+Z", &Workspace::undo},
+      {"redo", "Ctrl+Shift+Z", &Workspace::redo},
+      {"navigator", "Ctrl+1", &Workspace::toggle_model},
+      {"inspector", "Ctrl+2", &Workspace::toggle_inspector},
+      {"fit", "Ctrl+0", &Workspace::fit},
+  };
+  std::vector<plainroot_toolkit_shortcut_v1> shortcuts;
+  for (const auto &binding : bindings) {
+    plainroot_toolkit_shortcut_v1 shortcut{};
+    shortcut.struct_size = sizeof(shortcut);
+    shortcut.action_id = binding.id;
+    if (plainroot_toolkit_shortcut_parse_v1(binding.chord, &shortcut.key,
+                                            &shortcut.modifiers) !=
+        PLAINROOT_TOOLKIT_RESULT_OK)
+      continue;
+    shortcut.callback = [](void *data, plainroot_toolkit_application *,
+                           plainroot_toolkit_window *, const char *id) {
+      auto &self = *static_cast<Workspace *>(data);
+      if (self.form_ || self.choosing_file_)
+        return;
+      for (const auto &candidate : bindings) {
+        if (std::string_view(id) == candidate.id) {
+          (self.*candidate.action)();
+          break;
+        }
+      }
+    };
+    shortcut.user_data = this;
+    shortcuts.push_back(shortcut);
+  }
+  plainroot_toolkit_window_set_shortcuts_v1(window_, shortcuts.data(),
+                                            shortcuts.size());
+}
+
+} // namespace plainroot::modeler

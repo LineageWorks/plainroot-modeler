@@ -2,3 +2,6 @@ src/canvas.cpp
 src/main.cpp
 src/strings.hpp
 src/workspace.cpp
+src/workspace_edit.cpp
+src/workspace_form.cpp
+src/workspace_files.cpp

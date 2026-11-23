@@ -11,7 +11,7 @@ namespace {
 
 using namespace plainroot::modeler;
 
-int run(Model model) {
+int run(Model model, std::string path) {
   const auto *language = plainroot_i18n_language_tag_v1();
   plainroot_toolkit_font_resolver_options_v1 font_options{};
   font_options.struct_size = sizeof(font_options);
@@ -46,7 +46,8 @@ int run(Model model) {
     std::fprintf(stderr, "%s\n", _("Could not create the modeling workspace."));
     return 1;
   }
-  Workspace workspace(context.get(), fonts.get(), language, std::move(model));
+  Workspace workspace(context.get(), fonts.get(), language, std::move(model),
+                      std::move(path));
   if (!workspace.build()) {
     std::fprintf(stderr, "%s\n", _("Could not create the modeling workspace."));
     return 1;
@@ -74,9 +75,9 @@ int run(Model model) {
   options.minimum_height = 420;
   options.ui_context = context.get();
   plainroot_toolkit_window *window{};
-  if (plainroot_toolkit_window_create_v1(app.get(), &options, nullptr, nullptr,
-                                         &window, error.data(), error.size()) !=
-      PLAINROOT_TOOLKIT_RESULT_OK) {
+  if (plainroot_toolkit_window_create_v1(
+          app.get(), &options, Workspace::close_requested, &workspace, &window,
+          error.data(), error.size()) != PLAINROOT_TOOLKIT_RESULT_OK) {
     std::fprintf(stderr, "%s\n", error.data());
     return 1;
   }
@@ -126,5 +127,5 @@ int main(int argc, char **argv) {
     std::fprintf(stderr, "%s\n", _("Could not open the model document."));
     return 1;
   }
-  return run(std::move(*model));
+  return run(std::move(*model), argc == 2 ? std::string(path) : std::string{});
 }

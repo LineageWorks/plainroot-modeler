@@ -9,8 +9,41 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Add"
+msgstr "Добавить"
+
+msgid "Add a software system, then create a context or container view."
+msgstr "Добавьте программную систему, затем создайте представление контекста или контейнеров."
+
+msgid "Apply"
+msgstr "Применить"
+
+msgid "Both endpoints must exist and be visible in the view."
+msgstr "Оба конца связи должны существовать и быть видимыми в представлении."
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Changes apply in every view."
+msgstr "Изменения действуют во всех представлениях."
+
+msgid "Choose a software system for this container."
+msgstr "Выберите программную систему для этого контейнера."
+
+msgid "Close model"
+msgstr "Закрыть модель"
+
 msgid "Container"
 msgstr "Контейнер"
+
+msgid "Container view"
+msgstr "Представление контейнеров"
+
+msgid "Context view"
+msgstr "Представление контекста"
+
+msgid "Could not create the file. You can choose a different path."
+msgstr "Не удалось создать файл. Можно выбрать другой путь."
 
 msgid "Could not create the modeling workspace."
 msgstr "Не удалось создать рабочую область моделирования."
@@ -21,20 +54,92 @@ msgstr "Не удалось загрузить шрифты для Plainroot Mod
 msgid "Could not open the model document."
 msgstr "Не удалось открыть документ модели."
 
+msgid "Could not save the model."
+msgstr "Не удалось сохранить модель."
+
+msgid "Create"
+msgstr "Создать"
+
+msgid "Delete from model"
+msgstr "Удалить из модели"
+
+msgid "Description"
+msgstr "Описание"
+
 msgid "Diagram canvas"
 msgstr "Полотно диаграммы"
+
+msgid "Discard changes"
+msgstr "Отбросить изменения"
+
+msgid "Edit properties"
+msgstr "Изменить свойства"
 
 msgid "Elements"
 msgstr "Элементы"
 
+msgid "Enter a local file path."
+msgstr "Введите путь к локальному файлу."
+
+msgid "Enter a nonempty name or label within the allowed length."
+msgstr "Введите непустое имя или подпись допустимой длины."
+
+msgid "Enter finite coordinates from −1,000,000 to 1,000,000."
+msgstr "Введите конечные координаты от −1 000 000 до 1 000 000."
+
+msgid "File"
+msgstr "Файл"
+
+msgid "File path"
+msgstr "Путь к файлу"
+
 msgid "Fit"
 msgstr "Вписать"
+
+msgid "Hidden in this view"
+msgstr "Скрыто в этом представлении"
+
+msgid "Inspector"
+msgstr "Инспектор"
 
 msgid "Model & Views"
 msgstr "Модель и представления"
 
+msgid "Model opened"
+msgstr "Модель открыта"
+
+msgid "Model properties"
+msgstr "Свойства модели"
+
+msgid "Model saved"
+msgstr "Модель сохранена"
+
+msgid "Model saved. Disk durability could not be confirmed."
+msgstr "Модель сохранена. Не удалось подтвердить запись на диск."
+
+msgid "Name"
+msgstr "Имя"
+
+msgid "New model"
+msgstr "Новая модель"
+
 msgid "No active view"
 msgstr "Нет активного представления"
+
+msgid "Only this view changes."
+msgstr "Изменится только это представление."
+
+msgid "Open"
+msgstr "Открыть"
+
+msgid "Open model"
+msgstr "Открыть модель"
+
+msgid "Outside this view"
+msgstr "За пределами этого представления"
+
+msgid "Parent system"
+msgstr "Родительская система"
 
 msgid "Person"
 msgstr "Пользователь"
@@ -42,20 +147,119 @@ msgstr "Пользователь"
 msgid "Plainroot Modeler"
 msgstr "Plainroot Modeler"
 
+msgid "Problems"
+msgstr "Проблемы"
+
+msgid "Redo"
+msgstr "Повторить"
+
+msgid "Relationship"
+msgstr "Связь"
+
+msgid "Relationship label"
+msgstr "Подпись связи"
+
 msgid "Relationships"
 msgstr "Связи"
+
+msgid "Remove from view"
+msgstr "Убрать из представления"
+
+msgid "Reveal item"
+msgstr "Показать элемент"
+
+msgid "Reveal on canvas"
+msgstr "Показать на полотне"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Save as"
+msgstr "Сохранить как"
+
+msgid "Save model as"
+msgstr "Сохранить модель как"
+
+msgid "Save to a new file"
+msgstr "Сохранить в новый файл"
 
 msgid "Select a model item"
 msgstr "Выберите элемент модели"
 
+msgid "Set position"
+msgstr "Задать положение"
+
+msgid "Show in view"
+msgstr "Показать в представлении"
+
 msgid "Software system"
 msgstr "Программная система"
+
+msgid "Source"
+msgstr "Источник"
+
+msgid "Target"
+msgstr "Цель"
+
+msgid "Technology"
+msgstr "Технология"
+
+msgid "The model changed before this edit was applied."
+msgstr "Модель изменилась до применения этой правки."
+
+msgid "The model exceeds the supported document limits."
+msgstr "Модель превышает допустимые ограничения документа."
+
+msgid "The selected item no longer exists."
+msgstr "Выбранный элемент больше не существует."
+
+msgid "This edit would produce an invalid model."
+msgstr "Эта правка сделает модель недопустимой."
+
+msgid "This item is outside the scope of the selected view."
+msgstr "Этот элемент выходит за рамки выбранного представления."
+
+msgid "This model has unsaved changes. Save them first or discard them to continue."
+msgstr "В модели есть несохранённые изменения. Сохраните или отбросьте их, чтобы продолжить."
+
+msgid "This model uses a newer document format."
+msgstr "Эта модель использует более новый формат документа."
+
+msgid "This removes the element and its connections from every view. Deleting a system also removes its containers and the views scoped to it."
+msgstr "Элемент и его связи будут удалены из всех представлений. Удаление системы также удаляет её контейнеры и относящиеся к ней представления."
+
+msgid "This removes the relationship from the model and every view."
+msgstr "Связь будет удалена из модели и всех представлений."
+
+msgid "This view"
+msgstr "Это представление"
+
+msgid "Title"
+msgstr "Название"
+
+msgid "Undo"
+msgstr "Отменить"
+
+msgid "Unsaved changes"
+msgstr "Несохранённые изменения"
 
 msgid "Usage: plainroot-modeler [MODEL]"
 msgstr "Вызов: plainroot-modeler [МОДЕЛЬ]"
 
 msgid "Views"
 msgstr "Представления"
+
+msgid "Visible in this view"
+msgstr "Видно в этом представлении"
+
+msgid "Workspace actions"
+msgstr "Действия рабочей области"
+
+msgid "X coordinate"
+msgstr "Координата X"
+
+msgid "Y coordinate"
+msgstr "Координата Y"
 
 msgid "Zoom in"
 msgstr "Приблизить"

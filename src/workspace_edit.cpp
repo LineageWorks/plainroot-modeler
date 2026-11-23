@@ -1,0 +1,463 @@
+#include "workspace_form.hpp"
+
+#include "strings.hpp"
+
+#include <plainroot/ui/style.h>
+
+#include <algorithm>
+#include <array>
+#include <charconv>
+#include <cmath>
+#include <utility>
+
+namespace plainroot::modeler {
+namespace {
+
+bool add(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
+  return child && plainroot_ui_widget_add_child_v1(parent, child) ==
+                      PLAINROOT_UI_RESULT_OK;
+}
+
+void text(plainroot_ui_widget *widget, std::string_view value) {
+  plainroot_ui_widget_set_text_v1(widget, value.data(), length(value));
+}
+
+void enabled(plainroot_ui_widget *widget, bool value) {
+  plainroot_ui_widget_set_enabled_v1(widget, value);
+}
+
+const char *problem_message(Problem problem) {
+  switch (problem) {
+  case Problem::invalid_text:
+    return _("Enter a nonempty name or label within the allowed length.");
+  case Problem::invalid_scope:
+    return _("This item is outside the scope of the selected view.");
+  case Problem::missing_endpoint:
+    return _("Both endpoints must exist and be visible in the view.");
+  case Problem::invalid_parent:
+    return _("Choose a software system for this container.");
+  case Problem::invalid_position:
+    return _("Enter finite coordinates from −1,000,000 to 1,000,000.");
+  case Problem::missing_item:
+    return _("The selected item no longer exists.");
+  case Problem::size_limit:
+    return _("The model exceeds the supported document limits.");
+  case Problem::stale_revision:
+    return _("The model changed before this edit was applied.");
+  default:
+    return _("This edit would produce an invalid model.");
+  }
+}
+
+std::optional<double> coordinate(std::string_view value) {
+  double coordinate;
+  const auto result =
+      std::from_chars(value.data(), value.data() + value.size(), coordinate);
+  if (result.ec != std::errc() || result.ptr != value.data() + value.size() ||
+      !std::isfinite(coordinate))
+    return std::nullopt;
+  return coordinate;
+}
+
+std::string position_string(double value) {
+  std::array<char, 64> buffer{};
+  const auto result =
+      std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
+  return {buffer.data(), result.ptr};
+}
+
+} // namespace
+
+plainroot_ui_widget *Workspace::menu_item(plainroot_ui_widget *menu,
+                                          const char *title, Action action) {
+  auto binding = std::make_unique<ButtonBinding>(ButtonBinding{this, action});
+  auto *item = plainroot_ui_menu_item_create_v1(
+      context_, title, length(title), 0,
+      [](void *data, plainroot_ui_widget *) {
+        const auto &binding = *static_cast<ButtonBinding *>(data);
+        (binding.owner->*binding.action)();
+      },
+      binding.get());
+  if (!add(menu, item))
+    return nullptr;
+  buttons_.push_back(std::move(binding));
+  return item;
+}
+
+bool Workspace::build_tools(plainroot_ui_widget *toolbar) {
+  auto *file = button(toolbar, _("File"), &Workspace::show_file_menu);
+  if (!file)
+    return false;
+  file_menu_ = plainroot_ui_menu_create_v1(context_, file, 0);
+  if (!file_menu_ ||
+      !menu_item(file_menu_, _("New model"), &Workspace::new_model) ||
+      !menu_item(file_menu_, _("Open model"), &Workspace::open_model) ||
+      !menu_item(file_menu_, _("Save"), &Workspace::save_model) ||
+      !menu_item(file_menu_, _("Save as"), &Workspace::save_model_as))
+    return false;
+  auto *add_button = button(toolbar, _("Add"), &Workspace::show_add_menu);
+  if (!add_button ||
+      !button(toolbar, _("Model & Views"), &Workspace::toggle_model) ||
+      !button(toolbar, _("Inspector"), &Workspace::toggle_inspector))
+    return false;
+  undo_ = button(toolbar, _("Undo"), &Workspace::undo);
+  redo_ = button(toolbar, _("Redo"), &Workspace::redo);
+  problems_ = button(toolbar, _("Problems"), &Workspace::show_problem);
+  add_menu_ = plainroot_ui_menu_create_v1(context_, add_button, 0);
+  return undo_ && redo_ && problems_ && add_menu_ &&
+         menu_item(add_menu_, _("Person"), &Workspace::add_person) &&
+         menu_item(add_menu_, _("Software system"), &Workspace::add_system) &&
+         menu_item(add_menu_, _("Container"), &Workspace::add_container) &&
+         menu_item(add_menu_, _("Relationship"),
+                   &Workspace::add_relationship) &&
+         menu_item(add_menu_, _("Context view"),
+                   &Workspace::add_context_view) &&
+         menu_item(add_menu_, _("Container view"),
+                   &Workspace::add_container_view);
+}
+
+bool Workspace::build_inspector(plainroot_ui_widget *body) {
+  inspector_ = plainroot_ui_padding_create_v1(context_, 12, 8, 12, 8, 0);
+  auto *scroll =
+      plainroot_ui_vertical_scroll_area_create_v1(context_, 235, 0, 1);
+  auto *panel = box(PLAINROOT_UI_AXIS_VERTICAL, 6, 0);
+  if (!inspector_ || !scroll || !panel || !add(body, inspector_) ||
+      !add(inspector_, scroll) || !add(scroll, panel))
+    return false;
+  plainroot_ui_widget_set_minimum_size_v1(inspector_, 252, 0);
+  plainroot_ui_widget_set_surface_color_role_v1(
+      inspector_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
+  label(panel, _("Model properties"), PLAINROOT_UI_LABEL_TITLE_MEDIUM);
+  selection_ = label(panel, "", PLAINROOT_UI_LABEL_BODY_MEDIUM);
+  kind_ = label(panel, "", PLAINROOT_UI_LABEL_BODY_SMALL);
+  edit_ = button(panel, _("Edit properties"), &Workspace::edit_selection);
+  delete_ = button(panel, _("Delete from model"), &Workspace::delete_selection);
+  label(panel, _("This view"), PLAINROOT_UI_LABEL_TITLE_MEDIUM);
+  view_state_ = label(panel, "", PLAINROOT_UI_LABEL_BODY_MEDIUM);
+  place_ = button(panel, _("Show in view"), &Workspace::place_selection);
+  reveal_ = button(panel, _("Reveal on canvas"), &Workspace::reveal_selection);
+  move_ = button(panel, _("Set position"), &Workspace::move_selection);
+  remove_ = button(panel, _("Remove from view"), &Workspace::remove_selection);
+  return selection_ && kind_ && edit_ && delete_ && view_state_ && place_ &&
+         move_ && remove_ && reveal_;
+}
+
+void Workspace::update_inspector() {
+  const auto &model = document_.model();
+  const auto element = model.elements.find(selected_);
+  const auto relationship = model.relationships.find(selected_);
+  const auto view = model.views.find(view_);
+  const bool is_element = element != model.elements.end();
+  const bool is_relationship = relationship != model.relationships.end();
+  bool shown = false;
+  bool can_place = false;
+  text(selection_, _("Select a model item"));
+  text(kind_, "");
+  if (is_element) {
+    text(selection_, element->second.name);
+    text(kind_, kind_name(element->second.kind));
+    if (view != model.views.end()) {
+      shown = view->second.placements.contains(selected_);
+      can_place = in_scope(view->second, selected_, element->second);
+    }
+  }
+  if (is_relationship) {
+    text(selection_, relationship->second.label);
+    text(kind_, _("Relationship"));
+    if (view != model.views.end()) {
+      shown = view->second.routes.contains(selected_);
+      can_place =
+          view->second.placements.contains(relationship->second.source) &&
+          view->second.placements.contains(relationship->second.target);
+    }
+  }
+  text(view_state_, shown                           ? _("Visible in this view")
+                    : can_place                     ? _("Hidden in this view")
+                    : is_element || is_relationship ? _("Outside this view")
+                                                    : "");
+  enabled(edit_, is_element || is_relationship);
+  enabled(delete_, is_element || is_relationship);
+  enabled(place_, !shown && can_place);
+  enabled(reveal_, shown);
+  enabled(move_, shown && is_element);
+  enabled(remove_, shown);
+  enabled(undo_, document_.can_undo());
+  enabled(redo_, document_.can_redo());
+  enabled(problems_, issue_.has_value());
+}
+
+void Workspace::refresh(bool refit) {
+  const auto &model = document_.model();
+  if (!model.views.contains(view_)) {
+    view_ = model.views.empty() ? 0 : model.views.begin()->first;
+    refit = true;
+  }
+  if (!model.elements.contains(selected_) &&
+      !model.relationships.contains(selected_))
+    selected_ = 0;
+  set_title();
+  sync_navigator();
+  plainroot_ui_tree_set_selected_v1(tree_, selected_ ? selected_ : view_);
+  canvas_.select(selected_);
+  canvas_.show(model, view_, refit);
+  update_inspector();
+  redraw();
+}
+
+void Workspace::status(const char *message) {
+  text(status_, message);
+  if (*message)
+    plainroot_ui_context_announce_accessibility_v1(
+        context_, status_, message, length(message),
+        PLAINROOT_UI_ACCESSIBILITY_ANNOUNCEMENT_POLITE);
+  redraw();
+}
+
+bool Workspace::apply(std::span<const Command> commands) {
+  issue_ = document_.apply(commands);
+  if (issue_) {
+    status(problem_message(issue_->problem));
+    enabled(problems_, true);
+    return false;
+  }
+  status(document_.dirty() ? _("Unsaved changes") : "");
+  refresh();
+  return true;
+}
+
+void Workspace::show_add_menu() {
+  plainroot_ui_menu_set_open_v1(add_menu_, 1);
+  redraw();
+}
+
+void Workspace::show_problem() {
+  if (!issue_)
+    return;
+  const auto item = *issue_;
+  const auto *message = problem_message(item.problem);
+  form(_("Problems"), message, _("Reveal item"), {}, [this, item](Form &) {
+    if (item.view)
+      set_view(item.view);
+    select(item.item, false);
+    canvas_.reveal(item.item);
+    return true;
+  });
+}
+
+std::vector<Workspace::Choice>
+Workspace::element_choices(std::optional<ElementKind> kind) const {
+  std::vector<Choice> result;
+  for (const auto &[id, element] : document_.model().elements)
+    if (!kind || *kind == element.kind)
+      result.push_back({id, element.name + " #" + std::to_string(id)});
+  return result;
+}
+
+void Workspace::add_person() { add_element(ElementKind::person); }
+void Workspace::add_system() { add_element(ElementKind::system); }
+void Workspace::add_container() { add_element(ElementKind::container); }
+
+void Workspace::add_element(ElementKind kind) {
+  const auto create = [this, kind](Form &input) {
+    const auto parent = kind == ElementKind::container ? input.choice(2) : 0;
+    const auto id = document_.next_id();
+    Element item{kind, parent, input.get(0), input.get(1), {}};
+    std::vector<Command> commands{PutElement{id, item}};
+    const auto view = document_.model().views.find(view_);
+    if (view != document_.model().views.end() &&
+        in_scope(view->second, id, item))
+      commands.emplace_back(PlaceElement{view_, id, introduction_point()});
+    if (!apply(commands))
+      return input.fail(problem_message(issue_->problem));
+    select(id, false);
+    return true;
+  };
+  const FormField name{_("Name"), "", 512};
+  const FormField description{_("Description"), "", 4096};
+  if (kind == ElementKind::container)
+    form(kind_name(kind), {}, _("Create"),
+         {name,
+          description,
+          {_("Parent system"), "", 0, element_choices(ElementKind::system),
+           selected_}},
+         create);
+  else
+    form(kind_name(kind), {}, _("Create"), {name, description}, create);
+}
+
+void Workspace::add_context_view() { add_view(ViewKind::context); }
+void Workspace::add_container_view() { add_view(ViewKind::container); }
+
+void Workspace::add_view(ViewKind kind) {
+  form(kind == ViewKind::context ? _("Context view") : _("Container view"), {},
+       _("Create"),
+       {{_("Title"), "", 512},
+        {_("Software system"), "", 0, element_choices(ElementKind::system),
+         selected_}},
+       [this, kind](Form &input) {
+         const auto id = document_.next_id();
+         const auto system = input.choice(1);
+         View view{kind, system, input.get(0), {}, {}};
+         if (kind == ViewKind::context)
+           view.placements.emplace(system, Point{0, 0});
+         if (!apply(PutView{id, std::move(view)}))
+           return input.fail(problem_message(issue_->problem));
+         set_view(id);
+         plainroot_ui_tree_set_selected_v1(tree_, id);
+         return true;
+       });
+}
+
+void Workspace::add_relationship() {
+  const auto choices = element_choices();
+  form(_("Relationship"), {}, _("Create"),
+       {{_("Source"), "", 0, choices, selected_},
+        {_("Target"), "", 0, choices},
+        {_("Relationship label"), "", 512},
+        {_("Technology"), "", 512}},
+       [this](Form &input) {
+         const auto id = document_.next_id();
+         Relationship relationship{input.choice(0), input.choice(1),
+                                   input.get(2), input.get(3)};
+         std::vector<Command> commands{PutRelationship{id, relationship}};
+         const auto view = document_.model().views.find(view_);
+         if (view != document_.model().views.end() &&
+             view->second.placements.contains(relationship.source) &&
+             view->second.placements.contains(relationship.target))
+           commands.emplace_back(ShowRelationship{view_, id, {}});
+         if (!apply(commands))
+           return input.fail(problem_message(issue_->problem));
+         select(id, false);
+         return true;
+       });
+}
+
+void Workspace::edit_selection() {
+  const auto &model = document_.model();
+  const auto id = selected_;
+  if (const auto item = model.elements.find(id); item != model.elements.end()) {
+    auto element = item->second;
+    form(_("Model properties"), _("Changes apply in every view."), _("Apply"),
+         {{_("Name"), element.name, 512},
+          {_("Description"), element.description, 4096},
+          {_("Technology"), element.technology, 512}},
+         [this, id, element](Form &input) mutable {
+           element.name = input.get(0);
+           element.description = input.get(1);
+           element.technology = input.get(2);
+           return apply(PutElement{id, element}) ||
+                  input.fail(problem_message(issue_->problem));
+         });
+  } else if (const auto relation = model.relationships.find(id);
+             relation != model.relationships.end()) {
+    auto relationship = relation->second;
+    form(_("Model properties"), _("Changes apply in every view."), _("Apply"),
+         {{_("Relationship label"), relationship.label, 512},
+          {_("Technology"), relationship.technology, 512}},
+         [this, id, relationship](Form &input) mutable {
+           relationship.label = input.get(0);
+           relationship.technology = input.get(1);
+           return apply(PutRelationship{id, relationship}) ||
+                  input.fail(problem_message(issue_->problem));
+         });
+  }
+}
+
+void Workspace::move_selection() {
+  const auto view = document_.model().views.find(view_);
+  if (view == document_.model().views.end() ||
+      !view->second.placements.contains(selected_))
+    return;
+  const auto position = view->second.placements.at(selected_);
+  form(_("Set position"), _("Only this view changes."), _("Apply"),
+       {{_("X coordinate"), position_string(position.x), 32},
+        {_("Y coordinate"), position_string(position.y), 32}},
+       [this, view_id = view_, item = selected_](Form &input) {
+         const auto x = coordinate(input.get(0));
+         const auto y = coordinate(input.get(1));
+         if (!x || !y)
+           return input.fail(problem_message(Problem::invalid_position));
+         if (!apply(MovePlacement{view_id, item, {*x, *y}}))
+           return input.fail(problem_message(issue_->problem));
+         canvas_.reveal(item);
+         return true;
+       });
+}
+
+void Workspace::reveal_selection() {
+  if (!wide_ && inspector_visible_)
+    toggle_inspector();
+  canvas_.reveal(selected_);
+  plainroot_ui_widget_accessibility_perform_action_v1(
+      canvas_.widget(), PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  redraw();
+}
+
+Point Workspace::introduction_point() const {
+  const auto &view = document_.model().views.at(view_);
+  if (view.placements.empty())
+    return {0, 0};
+  const auto near = canvas_.near_center();
+  Point position = near;
+  while (std::ranges::any_of(view.placements, [&](const auto &placement) {
+    return std::abs(placement.second.x - position.x) < 240 &&
+           std::abs(placement.second.y - position.y) < 120;
+  })) {
+    position.y += 128;
+  }
+  if (std::abs(position.x) > 1'000'000 || std::abs(position.y) > 1'000'000)
+    return {0, 0};
+  return position;
+}
+
+void Workspace::place_selection() {
+  const auto &model = document_.model();
+  if (model.elements.contains(selected_))
+    apply(PlaceElement{view_, selected_, introduction_point()});
+  else if (model.relationships.contains(selected_))
+    apply(ShowRelationship{view_, selected_, {}});
+}
+
+void Workspace::remove_selection() {
+  const auto &model = document_.model();
+  if (model.elements.contains(selected_))
+    apply(RemovePlacement{view_, selected_});
+  else if (model.relationships.contains(selected_))
+    apply(HideRelationship{view_, selected_});
+}
+
+void Workspace::delete_selection() {
+  const auto id = selected_;
+  const bool is_element = document_.model().elements.contains(id);
+  if (!is_element && !document_.model().relationships.contains(id))
+    return;
+  form(_("Delete from model"),
+       is_element
+           ? _("This removes the element and its connections from every view. "
+               "Deleting a system also removes its containers and the views "
+               "scoped to it.")
+           : _("This removes the relationship from the model and every view."),
+       _("Delete from model"), {}, [this, id, is_element](Form &input) {
+         return apply(is_element ? Command{DeleteElement{id}}
+                                 : Command{DeleteRelationship{id}}) ||
+                input.fail(problem_message(issue_->problem));
+       });
+}
+
+void Workspace::undo() {
+  if (document_.undo()) {
+    status(document_.dirty() ? _("Unsaved changes") : "");
+    issue_.reset();
+    refresh();
+  }
+}
+
+void Workspace::redo() {
+  if (document_.redo()) {
+    status(document_.dirty() ? _("Unsaved changes") : "");
+    issue_.reset();
+    refresh();
+  }
+}
+
+} // namespace plainroot::modeler

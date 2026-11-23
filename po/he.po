@@ -9,8 +9,41 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Add"
+msgstr "הוספה"
+
+msgid "Add a software system, then create a context or container view."
+msgstr "יש להוסיף מערכת תוכנה ואז ליצור תצוגת הקשר או מכולות."
+
+msgid "Apply"
+msgstr "החלה"
+
+msgid "Both endpoints must exist and be visible in the view."
+msgstr "שני קצות הקשר חייבים להתקיים ולהופיע בתצוגה."
+
+msgid "Cancel"
+msgstr "ביטול"
+
+msgid "Changes apply in every view."
+msgstr "השינויים חלים בכל התצוגות."
+
+msgid "Choose a software system for this container."
+msgstr "יש לבחור מערכת תוכנה למכולה זו."
+
+msgid "Close model"
+msgstr "סגירת המודל"
+
 msgid "Container"
 msgstr "מכולה"
+
+msgid "Container view"
+msgstr "תצוגת מכולות"
+
+msgid "Context view"
+msgstr "תצוגת הקשר"
+
+msgid "Could not create the file. You can choose a different path."
+msgstr "לא ניתן ליצור את הקובץ. אפשר לבחור נתיב אחר."
 
 msgid "Could not create the modeling workspace."
 msgstr "לא ניתן ליצור את סביבת העבודה למידול."
@@ -21,20 +54,92 @@ msgstr "לא ניתן לטעון גופנים עבור Plainroot Modeler."
 msgid "Could not open the model document."
 msgstr "לא ניתן לפתוח את מסמך המודל."
 
+msgid "Could not save the model."
+msgstr "לא ניתן לשמור את המודל."
+
+msgid "Create"
+msgstr "יצירה"
+
+msgid "Delete from model"
+msgstr "מחיקה מהמודל"
+
+msgid "Description"
+msgstr "תיאור"
+
 msgid "Diagram canvas"
 msgstr "משטח התרשים"
+
+msgid "Discard changes"
+msgstr "ביטול השינויים"
+
+msgid "Edit properties"
+msgstr "עריכת מאפיינים"
 
 msgid "Elements"
 msgstr "רכיבים"
 
+msgid "Enter a local file path."
+msgstr "יש להזין נתיב לקובץ מקומי."
+
+msgid "Enter a nonempty name or label within the allowed length."
+msgstr "יש להזין שם או תווית שאינם ריקים ובאורך המותר."
+
+msgid "Enter finite coordinates from −1,000,000 to 1,000,000."
+msgstr "יש להזין קואורדינטות סופיות בין ‎−1,000,000 ל־1,000,000."
+
+msgid "File"
+msgstr "קובץ"
+
+msgid "File path"
+msgstr "נתיב לקובץ"
+
 msgid "Fit"
 msgstr "התאמה"
+
+msgid "Hidden in this view"
+msgstr "מוסתר בתצוגה זו"
+
+msgid "Inspector"
+msgstr "מפקח"
 
 msgid "Model & Views"
 msgstr "מודל ותצוגות"
 
+msgid "Model opened"
+msgstr "המודל נפתח"
+
+msgid "Model properties"
+msgstr "מאפייני המודל"
+
+msgid "Model saved"
+msgstr "המודל נשמר"
+
+msgid "Model saved. Disk durability could not be confirmed."
+msgstr "המודל נשמר. לא ניתן לאמת שהכתיבה לכונן הושלמה."
+
+msgid "Name"
+msgstr "שם"
+
+msgid "New model"
+msgstr "מודל חדש"
+
 msgid "No active view"
 msgstr "אין תצוגה פעילה"
+
+msgid "Only this view changes."
+msgstr "רק תצוגה זו משתנה."
+
+msgid "Open"
+msgstr "פתיחה"
+
+msgid "Open model"
+msgstr "פתיחת מודל"
+
+msgid "Outside this view"
+msgstr "מחוץ לתחום התצוגה"
+
+msgid "Parent system"
+msgstr "מערכת אב"
 
 msgid "Person"
 msgstr "אדם"
@@ -42,20 +147,119 @@ msgstr "אדם"
 msgid "Plainroot Modeler"
 msgstr "Plainroot Modeler"
 
+msgid "Problems"
+msgstr "בעיות"
+
+msgid "Redo"
+msgstr "ביצוע מחדש"
+
+msgid "Relationship"
+msgstr "קשר"
+
+msgid "Relationship label"
+msgstr "תווית הקשר"
+
 msgid "Relationships"
 msgstr "קשרים"
+
+msgid "Remove from view"
+msgstr "הסרה מהתצוגה"
+
+msgid "Reveal item"
+msgstr "הצגת הפריט"
+
+msgid "Reveal on canvas"
+msgstr "הצגה במשטח התרשים"
+
+msgid "Save"
+msgstr "שמירה"
+
+msgid "Save as"
+msgstr "שמירה בשם"
+
+msgid "Save model as"
+msgstr "שמירת המודל בשם"
+
+msgid "Save to a new file"
+msgstr "שמירה בקובץ חדש"
 
 msgid "Select a model item"
 msgstr "יש לבחור פריט במודל"
 
+msgid "Set position"
+msgstr "הגדרת מיקום"
+
+msgid "Show in view"
+msgstr "הצגה בתצוגה"
+
 msgid "Software system"
 msgstr "מערכת תוכנה"
+
+msgid "Source"
+msgstr "מקור"
+
+msgid "Target"
+msgstr "יעד"
+
+msgid "Technology"
+msgstr "טכנולוגיה"
+
+msgid "The model changed before this edit was applied."
+msgstr "המודל השתנה לפני שהעריכה הוחלה."
+
+msgid "The model exceeds the supported document limits."
+msgstr "המודל חורג ממגבלות המסמך הנתמכות."
+
+msgid "The selected item no longer exists."
+msgstr "הפריט שנבחר כבר אינו קיים."
+
+msgid "This edit would produce an invalid model."
+msgstr "עריכה זו תיצור מודל לא תקין."
+
+msgid "This item is outside the scope of the selected view."
+msgstr "פריט זה נמצא מחוץ לתחום התצוגה שנבחרה."
+
+msgid "This model has unsaved changes. Save them first or discard them to continue."
+msgstr "יש במודל שינויים שלא נשמרו. כדי להמשיך יש לשמור או לבטל אותם."
+
+msgid "This model uses a newer document format."
+msgstr "המודל משתמש בתבנית מסמך חדשה יותר."
+
+msgid "This removes the element and its connections from every view. Deleting a system also removes its containers and the views scoped to it."
+msgstr "הפעולה מסירה את הרכיב ואת קשריו מכל התצוגות. מחיקת מערכת מסירה גם את המכולות והתצוגות השייכות לה."
+
+msgid "This removes the relationship from the model and every view."
+msgstr "הפעולה מסירה את הקשר מהמודל ומכל התצוגות."
+
+msgid "This view"
+msgstr "תצוגה זו"
+
+msgid "Title"
+msgstr "כותרת"
+
+msgid "Undo"
+msgstr "ביטול פעולה"
+
+msgid "Unsaved changes"
+msgstr "שינויים שלא נשמרו"
 
 msgid "Usage: plainroot-modeler [MODEL]"
 msgstr "שימוש: plainroot-modeler [MODEL]"
 
 msgid "Views"
 msgstr "תצוגות"
+
+msgid "Visible in this view"
+msgstr "מוצג בתצוגה זו"
+
+msgid "Workspace actions"
+msgstr "פעולות בסביבת העבודה"
+
+msgid "X coordinate"
+msgstr "קואורדינטת X"
+
+msgid "Y coordinate"
+msgstr "קואורדינטת Y"
 
 msgid "Zoom in"
 msgstr "הגדלה"

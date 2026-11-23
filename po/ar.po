@@ -9,8 +9,41 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Add"
+msgstr "إضافة"
+
+msgid "Add a software system, then create a context or container view."
+msgstr "أضف نظاماً برمجياً، ثم أنشئ عرض سياق أو حاويات."
+
+msgid "Apply"
+msgstr "تطبيق"
+
+msgid "Both endpoints must exist and be visible in the view."
+msgstr "يجب أن يكون طرفا العلاقة موجودين وظاهرين في العرض."
+
+msgid "Cancel"
+msgstr "إلغاء"
+
+msgid "Changes apply in every view."
+msgstr "تُطبَّق التغييرات في كل طرق العرض."
+
+msgid "Choose a software system for this container."
+msgstr "اختر نظاماً برمجياً لهذه الحاوية."
+
+msgid "Close model"
+msgstr "إغلاق النموذج"
+
 msgid "Container"
 msgstr "حاوية"
+
+msgid "Container view"
+msgstr "عرض الحاويات"
+
+msgid "Context view"
+msgstr "عرض السياق"
+
+msgid "Could not create the file. You can choose a different path."
+msgstr "تعذّر إنشاء الملف. يمكنك اختيار مسار آخر."
 
 msgid "Could not create the modeling workspace."
 msgstr "تعذّر إنشاء مساحة عمل النمذجة."
@@ -21,20 +54,92 @@ msgstr "تعذّر تحميل خطوط Plainroot Modeler."
 msgid "Could not open the model document."
 msgstr "تعذّر فتح مستند النموذج."
 
+msgid "Could not save the model."
+msgstr "تعذّر حفظ النموذج."
+
+msgid "Create"
+msgstr "إنشاء"
+
+msgid "Delete from model"
+msgstr "حذف من النموذج"
+
+msgid "Description"
+msgstr "الوصف"
+
 msgid "Diagram canvas"
 msgstr "مساحة الرسم"
+
+msgid "Discard changes"
+msgstr "تجاهل التغييرات"
+
+msgid "Edit properties"
+msgstr "تعديل الخصائص"
 
 msgid "Elements"
 msgstr "العناصر"
 
+msgid "Enter a local file path."
+msgstr "أدخل مسار ملف محلي."
+
+msgid "Enter a nonempty name or label within the allowed length."
+msgstr "أدخل اسماً أو تسمية غير فارغة ضمن الطول المسموح."
+
+msgid "Enter finite coordinates from −1,000,000 to 1,000,000."
+msgstr "أدخل إحداثيات محدودة بين ‎−1,000,000 و‎1,000,000."
+
+msgid "File"
+msgstr "ملف"
+
+msgid "File path"
+msgstr "مسار الملف"
+
 msgid "Fit"
 msgstr "ملاءمة"
+
+msgid "Hidden in this view"
+msgstr "مخفي في هذا العرض"
+
+msgid "Inspector"
+msgstr "الفاحص"
 
 msgid "Model & Views"
 msgstr "النموذج وطرق العرض"
 
+msgid "Model opened"
+msgstr "فُتح النموذج"
+
+msgid "Model properties"
+msgstr "خصائص النموذج"
+
+msgid "Model saved"
+msgstr "حُفظ النموذج"
+
+msgid "Model saved. Disk durability could not be confirmed."
+msgstr "حُفظ النموذج، لكن تعذّر تأكيد ثباته على القرص."
+
+msgid "Name"
+msgstr "الاسم"
+
+msgid "New model"
+msgstr "نموذج جديد"
+
 msgid "No active view"
 msgstr "لا توجد طريقة عرض نشطة"
+
+msgid "Only this view changes."
+msgstr "يتغير هذا العرض وحده."
+
+msgid "Open"
+msgstr "فتح"
+
+msgid "Open model"
+msgstr "فتح نموذج"
+
+msgid "Outside this view"
+msgstr "خارج نطاق هذا العرض"
+
+msgid "Parent system"
+msgstr "النظام الحاوي"
 
 msgid "Person"
 msgstr "شخص"
@@ -42,20 +147,119 @@ msgstr "شخص"
 msgid "Plainroot Modeler"
 msgstr "Plainroot Modeler"
 
+msgid "Problems"
+msgstr "المشكلات"
+
+msgid "Redo"
+msgstr "إعادة"
+
+msgid "Relationship"
+msgstr "علاقة"
+
+msgid "Relationship label"
+msgstr "تسمية العلاقة"
+
 msgid "Relationships"
 msgstr "العلاقات"
+
+msgid "Remove from view"
+msgstr "إزالة من العرض"
+
+msgid "Reveal item"
+msgstr "إظهار العنصر"
+
+msgid "Reveal on canvas"
+msgstr "إظهار على مساحة الرسم"
+
+msgid "Save"
+msgstr "حفظ"
+
+msgid "Save as"
+msgstr "حفظ باسم"
+
+msgid "Save model as"
+msgstr "حفظ النموذج باسم"
+
+msgid "Save to a new file"
+msgstr "حفظ إلى ملف جديد"
 
 msgid "Select a model item"
 msgstr "حدّد عنصراً في النموذج"
 
+msgid "Set position"
+msgstr "تعيين الموضع"
+
+msgid "Show in view"
+msgstr "إظهار في العرض"
+
 msgid "Software system"
 msgstr "نظام برمجي"
+
+msgid "Source"
+msgstr "المصدر"
+
+msgid "Target"
+msgstr "الوجهة"
+
+msgid "Technology"
+msgstr "التقنية"
+
+msgid "The model changed before this edit was applied."
+msgstr "تغيّر النموذج قبل تطبيق هذا التعديل."
+
+msgid "The model exceeds the supported document limits."
+msgstr "يتجاوز النموذج حدود المستند المدعومة."
+
+msgid "The selected item no longer exists."
+msgstr "العنصر المحدد لم يعد موجوداً."
+
+msgid "This edit would produce an invalid model."
+msgstr "يؤدي هذا التعديل إلى نموذج غير صالح."
+
+msgid "This item is outside the scope of the selected view."
+msgstr "يقع هذا العنصر خارج نطاق العرض المحدد."
+
+msgid "This model has unsaved changes. Save them first or discard them to continue."
+msgstr "في هذا النموذج تغييرات غير محفوظة. احفظها أولاً أو تجاهلها للمتابعة."
+
+msgid "This model uses a newer document format."
+msgstr "يستخدم هذا النموذج تنسيق مستند أحدث."
+
+msgid "This removes the element and its connections from every view. Deleting a system also removes its containers and the views scoped to it."
+msgstr "يؤدي هذا إلى إزالة العنصر وارتباطاته من كل طرق العرض. ويحذف حذف النظام حاوياته وطرق العرض الخاصة به أيضاً."
+
+msgid "This removes the relationship from the model and every view."
+msgstr "يؤدي هذا إلى إزالة العلاقة من النموذج ومن كل طرق العرض."
+
+msgid "This view"
+msgstr "هذا العرض"
+
+msgid "Title"
+msgstr "العنوان"
+
+msgid "Undo"
+msgstr "تراجع"
+
+msgid "Unsaved changes"
+msgstr "تغييرات غير محفوظة"
 
 msgid "Usage: plainroot-modeler [MODEL]"
 msgstr "الاستخدام: plainroot-modeler [MODEL]"
 
 msgid "Views"
 msgstr "طرق العرض"
+
+msgid "Visible in this view"
+msgstr "ظاهر في هذا العرض"
+
+msgid "Workspace actions"
+msgstr "إجراءات مساحة العمل"
+
+msgid "X coordinate"
+msgstr "الإحداثي X"
+
+msgid "Y coordinate"
+msgstr "الإحداثي Y"
 
 msgid "Zoom in"
 msgstr "تكبير"

@@ -2,6 +2,8 @@
 
 #include "strings.hpp"
 
+#include <plainroot/ui/style.h>
+
 namespace plainroot::modeler {
 namespace {
 
@@ -17,8 +19,9 @@ void set_text(plainroot_ui_widget *widget, std::string_view value) {
 
 Workspace::Workspace(plainroot_ui_context *context,
                      const plainroot_toolkit_font_set *fonts,
-                     const char *language, Model model)
-    : context_(context), canvas_(context, fonts, language) {
+                     const char *language, Model model, std::string path)
+    : context_(context), canvas_(context, fonts, language),
+      path_(std::move(path)) {
   document_.open(std::move(model));
   if (!document_.model().views.empty())
     view_ = document_.model().views.begin()->first;
@@ -27,14 +30,17 @@ Workspace::Workspace(plainroot_ui_context *context,
 
 bool Workspace::build() {
   auto *root = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
-  auto *toolbar = box(PLAINROOT_UI_AXIS_HORIZONTAL, 4, 0);
+  const auto *tools = _("Workspace actions");
+  auto *toolbar =
+      plainroot_ui_toolbar_create_v1(context_, tools, length(tools), 0);
   auto *body = box(PLAINROOT_UI_AXIS_HORIZONTAL, 1, 1);
   navigator_ = box(PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
-  auto *surface = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
+  surface_ = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
+  auto *viewport_actions = box(PLAINROOT_UI_AXIS_HORIZONTAL, 4, 0);
   auto *footer = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
   auto *padding = plainroot_ui_padding_create_v1(context_, 12, 8, 12, 8, 0);
-  if (!root || !toolbar || !body || !navigator_ || !surface || !footer ||
-      !padding || !canvas_.widget())
+  if (!root || !toolbar || !body || !navigator_ || !surface_ ||
+      !viewport_actions || !footer || !padding || !canvas_.widget())
     return false;
 
   const auto *navigator_name = _("Model & Views");
@@ -47,35 +53,35 @@ bool Workspace::build() {
       navigator_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
   plainroot_ui_widget_set_surface_color_role_v1(
       toolbar, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_V3);
-  if (!button(toolbar, navigator_name, &Workspace::toggle_model) ||
-      !button(toolbar, _("Fit"), &Workspace::fit) ||
-      !button(toolbar, _("Zoom out"), &Workspace::zoom_out) ||
-      !button(toolbar, _("Zoom in"), &Workspace::zoom_in))
+  if (!build_tools(toolbar) ||
+      !button(viewport_actions, _("Fit"), &Workspace::fit) ||
+      !button(viewport_actions, _("Zoom out"), &Workspace::zoom_out) ||
+      !button(viewport_actions, _("Zoom in"), &Workspace::zoom_in))
     return false;
 
   title_ = label(padding, "", PLAINROOT_UI_LABEL_TITLE_MEDIUM);
-  selection_ =
-      label(footer, _("Select a model item"), PLAINROOT_UI_LABEL_BODY_MEDIUM);
-  if (!title_ || !selection_)
+  status_ = label(footer, "", PLAINROOT_UI_LABEL_BODY_MEDIUM);
+  if (!title_ || !status_)
     return false;
   const auto add = [](auto *parent, auto *child) {
     return plainroot_ui_widget_add_child_v1(parent, child) ==
            PLAINROOT_UI_RESULT_OK;
   };
   if (!add(root, toolbar) || !add(root, body) || !add(root, footer) ||
-      !add(body, navigator_) || !add(body, surface) || !add(surface, padding) ||
-      !add(surface, canvas_.widget()) || !add(navigator_, tree_) ||
+      !add(body, navigator_) || !add(body, surface_) ||
+      !add(surface_, padding) || !add(surface_, canvas_.widget()) ||
+      !add(surface_, viewport_actions) || !add(navigator_, tree_) ||
+      !build_inspector(body) ||
       plainroot_ui_context_set_root_v1(context_, root) !=
           PLAINROOT_UI_RESULT_OK)
     return false;
-  sync_navigator();
-  set_title();
-  canvas_.show(document_.model(), view_, true);
+  refresh(true);
   return true;
 }
 
 void Workspace::attach(plainroot_toolkit_window *window) {
   window_ = window;
+  install_shortcuts();
   plainroot_toolkit_window_set_resize_callback_v1(
       window,
       [](void *data, plainroot_toolkit_window *,
@@ -132,11 +138,28 @@ void Workspace::redraw() {
 
 void Workspace::toggle_model() {
   model_visible_ = !model_visible_;
-  plainroot_ui_widget_set_visible_v1(navigator_, model_visible_);
-  plainroot_ui_widget_set_visible_v1(canvas_.widget(),
-                                     !compact_ || !model_visible_);
+  if (!wide_ && model_visible_)
+    inspector_visible_ = false;
+  update_panels();
   if (model_visible_)
     plainroot_ui_tree_focus_node_v1(tree_, selected_ ? selected_ : view_);
+}
+
+void Workspace::toggle_inspector() {
+  inspector_visible_ = !inspector_visible_;
+  if (!wide_ && inspector_visible_)
+    model_visible_ = false;
+  update_panels();
+}
+
+void Workspace::update_panels() {
+  plainroot_ui_widget_set_visible_v1(navigator_, model_visible_);
+  plainroot_ui_widget_set_visible_v1(inspector_, inspector_visible_);
+  const bool show_diagram =
+      (!compact_ || !model_visible_) && (wide_ || !inspector_visible_);
+  plainroot_ui_widget_set_visible_v1(surface_, show_diagram);
+  plainroot_ui_widget_set_flex_v1(navigator_, compact_ ? 1 : 0);
+  plainroot_ui_widget_set_flex_v1(inspector_, wide_ ? 0 : 1);
   redraw();
 }
 
@@ -161,6 +184,7 @@ void Workspace::set_view(Id id) {
   view_ = id;
   set_title();
   canvas_.show(document_.model(), id, true);
+  update_inspector();
   redraw();
 }
 
@@ -174,14 +198,7 @@ void Workspace::select(Id id, bool from_navigator) {
   canvas_.select(id);
   if (!from_navigator)
     plainroot_ui_tree_set_selected_v1(tree_, id);
-  if (const auto element = model.elements.find(id);
-      element != model.elements.end())
-    set_text(selection_, element->second.name);
-  else if (const auto relationship = model.relationships.find(id);
-           relationship != model.relationships.end())
-    set_text(selection_, relationship->second.label);
-  else
-    set_text(selection_, _("Select a model item"));
+  update_inspector();
   redraw();
 }
 
@@ -194,12 +211,14 @@ void Workspace::set_title() {
 
 void Workspace::resize(std::uint32_t width) {
   const bool compact = width < 700;
-  if (compact_ == compact)
+  const bool wide = width >= 1050;
+  if (compact_ == compact && wide_ == wide)
     return;
   compact_ = compact;
+  wide_ = wide;
   model_visible_ = !compact;
-  plainroot_ui_widget_set_visible_v1(navigator_, model_visible_);
-  plainroot_ui_widget_set_visible_v1(canvas_.widget(), 1);
+  inspector_visible_ = wide;
+  update_panels();
   canvas_.fit();
 }
 

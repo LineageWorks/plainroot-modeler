@@ -5,7 +5,6 @@
 #include <plainroot/render/canvas.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <ranges>
 
@@ -62,10 +61,11 @@ void arrow(rendering::Canvas2D &canvas, const Camera &camera, const Edge &edge,
     const Point unit{(tip.x - from.x) / size, (tip.y - from.y) / size};
     const double length = std::min(11.0, size);
     const Point base{tip.x - length * unit.x, tip.y - length * unit.y};
-    const std::array points{
-        project(tip), project({base.x - 4.5 * unit.y, base.y + 4.5 * unit.x}),
-        project({base.x + 4.5 * unit.y, base.y - 4.5 * unit.x})};
-    canvas.fill_convex_polygon(points, tint);
+    rendering::Path head;
+    head.move_to(project({base.x - 4.5 * unit.y, base.y + 4.5 * unit.x}))
+        .line_to(project(tip))
+        .line_to(project({base.x + 4.5 * unit.y, base.y - 4.5 * unit.x}));
+    canvas.stroke_path(head, tint, width);
     return;
   }
 }
@@ -333,9 +333,7 @@ plainroot_ui_result_v1 DiagramCanvas::input(void *data, plainroot_ui_widget *,
     self.press_.reset();
     if (std::hypot(start.x - position.x, start.y - position.y) <= 5 &&
         self.viewport_.contains(position)) {
-      if (self.on_place)
-        self.on_place(self.camera_.unproject(position));
-      else if (self.on_select) {
+      if (self.on_select) {
         const auto hit =
             self.scene_.pick(self.camera_, position, self.selection_);
         self.on_select(hit ? hit->id : 0);

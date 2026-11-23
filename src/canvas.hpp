@@ -24,7 +24,6 @@ public:
   Point near_center() const { return camera_.unproject(viewport_.center()); }
   void reveal(Id id);
   std::function<void(Id)> on_select;
-  std::function<void(Point)> on_place;
 
 private:
   struct Text;

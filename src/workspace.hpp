@@ -4,6 +4,7 @@
 
 #include <plainroot/ui/tree.h>
 
+#include <initializer_list>
 #include <set>
 
 namespace plainroot::modeler {
@@ -12,11 +13,14 @@ class Workspace {
 public:
   Workspace(plainroot_ui_context *context,
             const plainroot_toolkit_font_set *fonts, const char *language,
-            Model model);
+            Model model, std::string path = {});
+  ~Workspace();
   bool build();
   void attach(plainroot_toolkit_window *window);
+  static int close_requested(void *data, plainroot_toolkit_window *window);
 
 private:
+  friend struct WorkspaceTest;
   using Action = void (Workspace::*)();
   struct ButtonBinding {
     Workspace *owner;
@@ -29,8 +33,67 @@ private:
                              std::uint32_t typography, float weight = 0);
   plainroot_ui_widget *button(plainroot_ui_widget *parent, const char *text,
                               Action action);
+  struct Choice {
+    Id id;
+    std::string name;
+  };
+  struct FormField {
+    const char *caption;
+    std::string initial;
+    std::uint32_t maximum;
+    std::vector<Choice> choices{};
+    Id chosen{};
+  };
+  struct Form;
+  using FormSubmit = std::function<bool(Form &)>;
+  void form(const char *title, std::string_view explanation,
+            const char *confirm, std::initializer_list<FormField> fields,
+            FormSubmit submit);
+  plainroot_ui_widget *menu_item(plainroot_ui_widget *menu, const char *text,
+                                 Action action);
+  bool build_tools(plainroot_ui_widget *toolbar);
+  bool build_inspector(plainroot_ui_widget *body);
+  void update_panels();
+  void update_inspector();
+  void refresh(bool refit = false);
+  void status(const char *message);
+  bool apply(std::span<const Command> commands);
+  bool apply(const Command &command) { return apply(std::span(&command, 1)); }
   void redraw();
   void toggle_model();
+  void toggle_inspector();
+  void show_add_menu();
+  void show_file_menu();
+  void new_model();
+  void open_model();
+  void save_model();
+  void save_model_as();
+  void choose_file(bool save);
+  void choose_path(bool save);
+  void confirm_discard(const char *title, std::function<void()> action);
+  bool load(std::string path);
+  bool save(std::string path, bool replace_existing);
+  void install_shortcuts();
+  void show_problem();
+  void add_person();
+  void add_system();
+  void add_container();
+  void add_element(ElementKind kind);
+  void add_context_view();
+  void add_container_view();
+  void add_view(ViewKind kind);
+  void add_relationship();
+  std::vector<Choice>
+  element_choices(std::optional<ElementKind> kind = std::nullopt) const;
+  void edit_selection();
+  void move_selection();
+  void reveal_selection();
+  Point introduction_point() const;
+  void place_selection();
+  void remove_selection();
+  void delete_selection();
+  void undo();
+  void redo();
   void fit();
   void zoom_in();
   void zoom_out();
@@ -49,8 +112,31 @@ private:
   Id view_{};
   Id selected_{};
   bool compact_{};
+  bool inspector_visible_{true};
+  bool wide_{true};
   bool model_visible_{true};
   plainroot_ui_widget *navigator_{};
+  plainroot_ui_widget *surface_{};
+  plainroot_ui_widget *inspector_{};
+  plainroot_ui_widget *kind_{};
+  plainroot_ui_widget *view_state_{};
+  plainroot_ui_widget *edit_{};
+  plainroot_ui_widget *place_{};
+  plainroot_ui_widget *move_{};
+  plainroot_ui_widget *remove_{};
+  plainroot_ui_widget *reveal_{};
+  plainroot_ui_widget *delete_{};
+  plainroot_ui_widget *undo_{};
+  plainroot_ui_widget *redo_{};
+  plainroot_ui_widget *add_menu_{};
+  plainroot_ui_widget *file_menu_{};
+  std::string path_;
+  bool allow_close_{};
+  std::optional<bool> choosing_file_;
+  plainroot_ui_widget *status_{};
+  plainroot_ui_widget *problems_{};
+  std::optional<Issue> issue_;
+  std::shared_ptr<Form> form_;
   plainroot_ui_widget *tree_{};
   plainroot_ui_widget *title_{};
   plainroot_ui_widget *selection_{};

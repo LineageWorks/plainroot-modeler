@@ -9,8 +9,41 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "Add a software system, then create a context or container view."
+msgstr "Fügen Sie ein Softwaresystem hinzu und erstellen Sie dann eine Kontext- oder Containeransicht."
+
+msgid "Apply"
+msgstr "Übernehmen"
+
+msgid "Both endpoints must exist and be visible in the view."
+msgstr "Beide Endpunkte müssen vorhanden und in dieser Ansicht sichtbar sein."
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Changes apply in every view."
+msgstr "Die Änderungen gelten in allen Ansichten."
+
+msgid "Choose a software system for this container."
+msgstr "Wählen Sie ein Softwaresystem für diesen Container."
+
+msgid "Close model"
+msgstr "Modell schließen"
+
 msgid "Container"
 msgstr "Container"
+
+msgid "Container view"
+msgstr "Containeransicht"
+
+msgid "Context view"
+msgstr "Kontextansicht"
+
+msgid "Could not create the file. You can choose a different path."
+msgstr "Die Datei konnte nicht erstellt werden. Sie können einen anderen Pfad auswählen."
 
 msgid "Could not create the modeling workspace."
 msgstr "Der Modellierungsarbeitsbereich konnte nicht erstellt werden."
@@ -21,20 +54,92 @@ msgstr "Die Schriften für Plainroot Modeler konnten nicht geladen werden."
 msgid "Could not open the model document."
 msgstr "Das Modelldokument konnte nicht geöffnet werden."
 
+msgid "Could not save the model."
+msgstr "Das Modell konnte nicht gespeichert werden."
+
+msgid "Create"
+msgstr "Erstellen"
+
+msgid "Delete from model"
+msgstr "Aus dem Modell löschen"
+
+msgid "Description"
+msgstr "Beschreibung"
+
 msgid "Diagram canvas"
 msgstr "Zeichenfläche"
+
+msgid "Discard changes"
+msgstr "Änderungen verwerfen"
+
+msgid "Edit properties"
+msgstr "Eigenschaften bearbeiten"
 
 msgid "Elements"
 msgstr "Elemente"
 
+msgid "Enter a local file path."
+msgstr "Geben Sie einen lokalen Dateipfad ein."
+
+msgid "Enter a nonempty name or label within the allowed length."
+msgstr "Geben Sie einen Namen oder eine Beschriftung in der zulässigen Länge ein."
+
+msgid "Enter finite coordinates from −1,000,000 to 1,000,000."
+msgstr "Geben Sie Koordinaten zwischen −1.000.000 und 1.000.000 ein."
+
+msgid "File"
+msgstr "Datei"
+
+msgid "File path"
+msgstr "Dateipfad"
+
 msgid "Fit"
 msgstr "Einpassen"
+
+msgid "Hidden in this view"
+msgstr "In dieser Ansicht ausgeblendet"
+
+msgid "Inspector"
+msgstr "Inspektor"
 
 msgid "Model & Views"
 msgstr "Modell und Ansichten"
 
+msgid "Model opened"
+msgstr "Modell geöffnet"
+
+msgid "Model properties"
+msgstr "Modelleigenschaften"
+
+msgid "Model saved"
+msgstr "Modell gespeichert"
+
+msgid "Model saved. Disk durability could not be confirmed."
+msgstr "Das Modell wurde gespeichert. Die dauerhafte Speicherung konnte nicht bestätigt werden."
+
+msgid "Name"
+msgstr "Name"
+
+msgid "New model"
+msgstr "Neues Modell"
+
 msgid "No active view"
 msgstr "Keine aktive Ansicht"
+
+msgid "Only this view changes."
+msgstr "Nur diese Ansicht wird geändert."
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Open model"
+msgstr "Modell öffnen"
+
+msgid "Outside this view"
+msgstr "Außerhalb dieser Ansicht"
+
+msgid "Parent system"
+msgstr "Übergeordnetes System"
 
 msgid "Person"
 msgstr "Person"
@@ -42,20 +147,119 @@ msgstr "Person"
 msgid "Plainroot Modeler"
 msgstr "Plainroot Modeler"
 
+msgid "Problems"
+msgstr "Probleme"
+
+msgid "Redo"
+msgstr "Wiederholen"
+
+msgid "Relationship"
+msgstr "Beziehung"
+
+msgid "Relationship label"
+msgstr "Beziehungsbeschriftung"
+
 msgid "Relationships"
 msgstr "Beziehungen"
+
+msgid "Remove from view"
+msgstr "Aus der Ansicht entfernen"
+
+msgid "Reveal item"
+msgstr "Element anzeigen"
+
+msgid "Reveal on canvas"
+msgstr "Auf der Zeichenfläche anzeigen"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Save as"
+msgstr "Speichern unter"
+
+msgid "Save model as"
+msgstr "Modell speichern unter"
+
+msgid "Save to a new file"
+msgstr "In neuer Datei speichern"
 
 msgid "Select a model item"
 msgstr "Modellelement auswählen"
 
+msgid "Set position"
+msgstr "Position festlegen"
+
+msgid "Show in view"
+msgstr "In der Ansicht anzeigen"
+
 msgid "Software system"
 msgstr "Softwaresystem"
+
+msgid "Source"
+msgstr "Quelle"
+
+msgid "Target"
+msgstr "Ziel"
+
+msgid "Technology"
+msgstr "Technologie"
+
+msgid "The model changed before this edit was applied."
+msgstr "Das Modell wurde geändert, bevor diese Bearbeitung angewendet wurde."
+
+msgid "The model exceeds the supported document limits."
+msgstr "Das Modell überschreitet die unterstützten Dokumentgrenzen."
+
+msgid "The selected item no longer exists."
+msgstr "Das ausgewählte Element existiert nicht mehr."
+
+msgid "This edit would produce an invalid model."
+msgstr "Diese Änderung würde das Modell ungültig machen."
+
+msgid "This item is outside the scope of the selected view."
+msgstr "Dieses Element liegt außerhalb des Geltungsbereichs der gewählten Ansicht."
+
+msgid "This model has unsaved changes. Save them first or discard them to continue."
+msgstr "Dieses Modell enthält ungespeicherte Änderungen. Speichern oder verwerfen Sie sie, um fortzufahren."
+
+msgid "This model uses a newer document format."
+msgstr "Dieses Modell verwendet ein neueres Dokumentformat."
+
+msgid "This removes the element and its connections from every view. Deleting a system also removes its containers and the views scoped to it."
+msgstr "Das Element und seine Verbindungen werden aus allen Ansichten entfernt. Das Löschen eines Systems entfernt auch seine Container und die zugehörigen Ansichten."
+
+msgid "This removes the relationship from the model and every view."
+msgstr "Die Beziehung wird aus dem Modell und allen Ansichten entfernt."
+
+msgid "This view"
+msgstr "Diese Ansicht"
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "Unsaved changes"
+msgstr "Ungespeicherte Änderungen"
 
 msgid "Usage: plainroot-modeler [MODEL]"
 msgstr "Aufruf: plainroot-modeler [MODELL]"
 
 msgid "Views"
 msgstr "Ansichten"
+
+msgid "Visible in this view"
+msgstr "In dieser Ansicht sichtbar"
+
+msgid "Workspace actions"
+msgstr "Aktionen im Arbeitsbereich"
+
+msgid "X coordinate"
+msgstr "X-Koordinate"
+
+msgid "Y coordinate"
+msgstr "Y-Koordinate"
 
 msgid "Zoom in"
 msgstr "Vergrößern"
