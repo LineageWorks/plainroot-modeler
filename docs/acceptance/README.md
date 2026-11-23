@@ -610,6 +610,16 @@ The qualified dependency set is the staged desktop baseline with UI
 the earlier pinned UI is represented by the corrected control sweep.
 [Exact build inputs and timing traces](evidence/camera-repaint/)
 
+### Combined accessibility review build
+
+A clean release build against UI `5af7735` and Toolkit `8d993df` passed all
+seven Modeler tests, installed localization checks, and the native MCP
+and AT-SPI workflow. One medium run on the named physical display
+measured 33.017 ms p95. Focus was lost during one of the interrupted
+runs. The five-run sweep in the separate nested session completed for
+both fixtures. Its medium p95 ranged from 16.848 to 33.425 ms.
+[Combined build and presentation evidence](evidence/combined-review/)
+
 ## Reproduce
 
 Build with installed Plainroot libraries available through `pkg-config` and

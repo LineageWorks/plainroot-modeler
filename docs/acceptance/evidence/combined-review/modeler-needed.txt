@@ -1,0 +1,11 @@
+libc.so.6
+libgcc_s.so.1
+libicuuc.so.78
+libjansson.so.4
+libm.so.6
+libplainroot-core.so.0
+libplainroot-i18n.so.0
+libplainroot-render.so.0
+libplainroot-toolkit.so.0
+libplainroot-ui.so.0
+libstdc++.so.6
