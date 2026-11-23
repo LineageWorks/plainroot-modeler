@@ -15,7 +15,7 @@ This report records local verification and the remaining participant checks.
 | MCP review | Pass locally | Proposal tests cover no mutation before approval, reject, stale revisions, identical retries, conflicting request IDs, missing IDs, invalid mixed batches, and a single exact undo of an accepted batch. The [external SDK probe](../../tests/mcp_sdk_probe.py) exercised submission, approval through the native window, reading both scopes, and undo. |
 | Scale and installation | Pass on the UI review build | Both scale fixtures preserve edits, pick stable IDs, and undo exactly. The independent release checkout passed all seven tests against installed libraries. With opt-in layout reuse, all five medium runs measured 33.008–33.034 ms p95 on the named reference. See [Camera repaint verification](#camera-repaint-verification) for the dependency revisions and large-fixture distribution. |
 | Six-person formative study | Open | Use the [participant and moderation sheet](formative-session.md). |
-| Platform screen reader | Protocol verified on the Toolkit review build | An independent AT-SPI client traversed both proposal dialogs, read their contents, verified focus restoration, and edited and undid a mixed-script model name. A real screen-reader session remains open. |
+| Platform screen reader | Protocol verified on the Toolkit review build | An independent AT-SPI client traversed both proposal dialogs, read their contents, verified focus restoration, round-tripped text coordinates, and edited and undid a mixed-script model name. A real screen-reader session remains open. |
 
 The German, Russian, Arabic, and Hebrew catalogs passed `msgfmt --check` and
 comparison against the extracted English messages. The installed binary
@@ -57,9 +57,17 @@ The same client edited a shared name through the Model properties form.
 It verified Unicode character offsets, word lookup, caret movement,
 selection, insertion, deletion, and the edit events before applying
 and undoing the change. UI tests verified that protected text is excluded
-and that a modal blocks edits in the workspace. Character geometry and
-end-to-end screen-reader operation remain unverified.
+and that a modal blocks edits in the workspace.
 [Modal and text evidence](evidence/atspi-modal-text/)
+
+UI `5af7735` and Toolkit `8d993df` added rendered character and range bounds
+and point lookup. The independent client checked the proposal review
+paragraph and all four characters in a mixed-script field, including
+parent-relative coordinates and a point outside the field. UI tests
+also cover bidirectional text, ellipsis, and viewport clipping. The
+Toolkit link entries stayed the same. A screen-reader session and
+absolute screen coordinates remain open.
+[Text geometry evidence](evidence/atspi-geometry/)
 
 To repeat the registration check in an isolated desktop session, run the
 installed Modeler with the Toolkit review library. Use `gtk4-demo` as the

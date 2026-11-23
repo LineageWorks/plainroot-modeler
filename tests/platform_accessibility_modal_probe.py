@@ -46,7 +46,16 @@ def paragraph(node):
     raise AssertionError("review explanation has no paragraph")
 
 
-def check_review(window, transcript, events):
+def character_box(text, offset, coordinates=Atspi.CoordType.WINDOW):
+    rect = text.get_character_extents(offset, coordinates)
+    assert rect.width > 0 and rect.height > 0, offset
+    assert text.get_offset_at_point(
+        rect.x + rect.width // 2, rect.y + rect.height // 2, coordinates
+    ) == offset
+    return rect
+
+
+def check_review(window, transcript, events, geometry):
     workspace, = children(window)
     workspace_id = workspace.get_accessible_id()
     button = activate(window, "Proposals")
@@ -63,6 +72,16 @@ def check_review(window, transcript, events):
     assert "Shared rename" in summary and "Position in one view" in summary
     assert "Subscriber" in summary
     assert body.get_editable_text_iface() is None
+    if geometry:
+        text = body.get_text_iface()
+        first = next(index for index, character in enumerate(summary) if not character.isspace())
+        first_box = character_box(text, first)
+        line_end = summary.find("\n", first)
+        end = len(summary) if line_end == -1 else line_end
+        line = text.get_range_extents(first, end, Atspi.CoordType.WINDOW)
+        assert line.width > first_box.width and line.height >= first_box.height
+        print("AT-SPI round-tripped a visible character and range in the review paragraph.",
+              flush=True)
     activate(review, "Accept proposal")
     wait_for(lambda: "Use Undo in Modeler." in transcript.read_text(), "MCP approval")
     restored, = children(window)
@@ -80,7 +99,7 @@ def check_review(window, transcript, events):
           flush=True)
 
 
-def check_text_edit(window, events):
+def check_text_edit(window, events, geometry):
     activate(window, "Reader", Atspi.Role.TREE_ITEM)
     activate(window, "Edit properties")
     properties = dialog(window, "Model properties")
@@ -94,6 +113,15 @@ def check_text_edit(window, events):
     assert text.get_character_count() == 4
     assert Atspi.Text.get_text(text, 1, 3) == "éא"
     assert text.get_character_at_offset(3) == ord("🙂")
+    if geometry:
+        boxes = [character_box(text, index) for index in range(4)]
+        parent_box = character_box(text, 2, Atspi.CoordType.PARENT)
+        parent = name.get_parent().get_component_iface().get_extents(Atspi.CoordType.WINDOW)
+        assert abs(parent_box.x + parent.x - boxes[2].x) <= 1
+        assert abs(parent_box.y + parent.y - boxes[2].y) <= 1
+        assert text.get_offset_at_point(-1, -1, Atspi.CoordType.WINDOW) == -1
+        print("AT-SPI round-tripped all four mixed-script characters in window coordinates "
+              "and checked the parent-coordinate form.", flush=True)
     word = text.get_string_at_offset(1, Atspi.TextGranularity.WORD)
     assert word.start_offset <= 1 < word.end_offset
     assert "é" in word.content
@@ -119,6 +147,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("modeler_pid", type=int)
     parser.add_argument("mcp_transcript", type=Path)
+    parser.add_argument("--geometry", action="store_true")
     args = parser.parse_args()
     Atspi.set_timeout(1200, 3500)
     assert Atspi.init() == 0
@@ -130,8 +159,8 @@ def main():
             assert listener.register(signal)
         app = wait_for(lambda: find_application(args.modeler_pid), "AT-SPI registration")
         window, = children(app)
-        check_review(window, args.mcp_transcript, events)
-        check_text_edit(window, events)
+        check_review(window, args.mcp_transcript, events, args.geometry)
+        check_text_edit(window, events, args.geometry)
     finally:
         for signal in signals:
             listener.deregister(signal)

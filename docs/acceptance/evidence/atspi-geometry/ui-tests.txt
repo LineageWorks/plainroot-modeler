@@ -1,0 +1,24 @@
+ 1/22 UI layout containers                               OK              0.04s
+ 2/22 UI widgets and controls                            OK              0.04s
+ 3/22 UI text area source-resolved bidi windows          OK              0.03s
+ 4/22 UI text area visual paragraph worker cancellation  OK              0.02s
+ 5/22 UI text area avoids redundant identity offset maps OK              0.04s
+ 6/22 UI dropdown menu                                   OK              0.05s
+ 7/22 UI text area uses cached paragraph summaries       OK              0.08s
+ 8/22 UI stylesheet media queries                        OK              0.03s
+ 9/22 UI stylesheet typography and motion effects        OK              0.04s
+10/22 UI input handled reporting                         OK              0.04s
+11/22 UI text area async paragraph analysis              OK              0.10s
+12/22 UI button text alignment                           OK              0.05s
+13/22 UI widget lifetime                                 OK              0.05s
+14/22 UI view switcher and tabs                          OK              0.09s
+15/22 UI calendar API guarantees                         OK              0.05s
+16/22 UI accessible text geometry                        OK              0.06s
+17/22 UI motion theme contract                           OK              0.03s
+18/22 UI RTL rich text input                             OK              0.04s
+19/22 UI deterministic transition timeline               OK              0.01s
+20/22 UI motion evaluation                               OK              0.02s
+21/22 UI presence transitions                            OK              0.03s
+22/22 UI adaptive overlays                               OK              0.14s
+Ok:                22
+Fail:              0
