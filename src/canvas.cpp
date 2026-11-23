@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <ranges>
 
 namespace plainroot::modeler {
@@ -88,6 +89,8 @@ struct DiagramCanvas::Text {
       layout{nullptr, plainroot_render_text_paragraph_layout_destroy};
   plainroot_render_text_paragraph_metrics_v1 metrics{sizeof(metrics), 0, 0, 0,
                                                      0};
+  double inline_origin{};
+  std::vector<plainroot_render_text_paragraph_fragment_v1> fragments;
   bool used{};
 };
 
@@ -148,9 +151,31 @@ DiagramCanvas::Text &DiagramCanvas::shaped(std::string_view text,
     options.language = language_.c_str();
     layout->layout.reset(plainroot_render_text_paragraph_layout_create_v1(
         fonts_, &options, &run, 1));
-    if (layout->layout)
-      plainroot_render_text_paragraph_layout_metrics_v1(layout->layout.get(),
-                                                        &layout->metrics);
+    if (layout->layout && plainroot_render_text_paragraph_layout_metrics_v1(
+                              layout->layout.get(), &layout->metrics)) {
+      double left = std::numeric_limits<double>::infinity();
+      double right = -std::numeric_limits<double>::infinity();
+      for (std::size_t i = 0; i < layout->metrics.fragment_count; ++i) {
+        plainroot_render_text_paragraph_fragment_v1 fragment{};
+        fragment.struct_size = sizeof(fragment);
+        plainroot_render_text_metrics_v1 bounds{};
+        bounds.struct_size = sizeof(bounds);
+        if (plainroot_render_text_paragraph_layout_fragment_v1(
+                layout->layout.get(), i, &fragment) &&
+            plainroot_render_text_layout_metrics_v1(fragment.layout, &bounds)) {
+          left = std::min(left, static_cast<double>(fragment.x));
+          right = std::max(right,
+                           static_cast<double>(fragment.x) + bounds.advance_x);
+          layout->fragments.push_back(fragment);
+        }
+      }
+      if (!layout->fragments.empty()) {
+        // RTL lines can start near the far edge of the wrapping width.
+        // Normalize the visual run coordinates to the measured label box.
+        layout->inline_origin = left;
+        layout->metrics.width = static_cast<float>(right - left);
+      }
+    }
     item->second = std::move(layout);
   }
   item->second->used = true;
@@ -251,15 +276,11 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands) {
     const auto transform = canvas.push_transform(
         {static_cast<float>(zoom), 0, 0, static_cast<float>(zoom),
          static_cast<float>(offset.x), static_cast<float>(offset.y)});
-    for (std::size_t i = 0; i < shape.metrics.fragment_count; ++i) {
-      plainroot_render_text_paragraph_fragment_v1 fragment{};
-      fragment.struct_size = sizeof(fragment);
-      if (plainroot_render_text_paragraph_layout_fragment_v1(shape.layout.get(),
-                                                             i, &fragment))
-        canvas.draw_text_layout(
-            fragment.layout,
-            {label.box.x + fragment.x, label.box.y + fragment.baseline}, tint);
-    }
+    for (const auto &fragment : shape.fragments)
+      canvas.draw_text_layout(fragment.layout,
+                              {label.box.x + fragment.x - shape.inline_origin,
+                               label.box.y + fragment.baseline},
+                              tint);
   };
   if (scene_.boundary && intersects(scene_.boundary->box, visible)) {
     const auto &boundary = *scene_.boundary;
