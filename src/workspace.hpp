@@ -130,7 +130,7 @@ private:
   void zoom_out();
   void set_view(Id id);
   void select(Id id, bool from_navigator);
-  void sync_navigator();
+  void sync_navigator(bool reset_tree = false);
   void previous_model_page();
   void next_model_page();
   void set_title();
@@ -186,6 +186,9 @@ private:
   std::shared_ptr<Form> form_;
   plainroot_ui_widget *tree_{};
   plainroot_ui_widget *search_{};
+  plainroot_ui_widget *view_filter_{};
+  plainroot_ui_widget *navigation_empty_{};
+  bool in_this_view_{};
   plainroot_ui_widget *pages_{};
   plainroot_ui_widget *previous_page_{};
   plainroot_ui_widget *page_label_{};
@@ -199,6 +202,7 @@ private:
   std::optional<std::string> preview_proposal_;
   plainroot_ui_widget *selection_{};
   std::set<std::uint64_t> tree_nodes_;
+  std::set<std::uint64_t> collapsed_nodes_;
   std::map<std::uint64_t, std::uint64_t> tree_parents_;
   std::vector<std::unique_ptr<ButtonBinding>> buttons_;
 };

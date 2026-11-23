@@ -123,6 +123,9 @@ msgstr "Вписать"
 msgid "Hidden in this view"
 msgstr "Скрыто в этом представлении"
 
+msgid "In this view"
+msgstr "В этом представлении"
+
 msgid "Inspector"
 msgstr "Инспектор"
 
@@ -161,6 +164,15 @@ msgstr "Далее"
 
 msgid "No active view"
 msgstr "Нет активного представления"
+
+msgid "No items in this view"
+msgstr "В этом представлении нет элементов"
+
+msgid "No matching items"
+msgstr "Совпадений нет"
+
+msgid "No model items"
+msgstr "В модели нет элементов"
 
 msgid "Only this view changes."
 msgstr "Изменится только это представление."

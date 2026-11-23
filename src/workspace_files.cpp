@@ -61,6 +61,7 @@ void Workspace::new_model() {
     path_.clear();
     view_ = selected_ = 0;
     page_index_ = 0;
+    collapsed_nodes_.clear();
     issue_.reset();
     status(
         _("Add a software system, then create a context or container view."));
@@ -158,6 +159,7 @@ bool Workspace::load(std::string path) {
   path_ = std::move(path);
   view_ = selected_ = 0;
   page_index_ = 0;
+  collapsed_nodes_.clear();
   issue_.reset();
   status(_("Model opened"));
   refresh(true);

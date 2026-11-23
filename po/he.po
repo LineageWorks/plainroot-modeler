@@ -123,6 +123,9 @@ msgstr "התאמה"
 msgid "Hidden in this view"
 msgstr "מוסתר בתצוגה זו"
 
+msgid "In this view"
+msgstr "בתצוגה זו"
+
 msgid "Inspector"
 msgstr "מפקח"
 
@@ -161,6 +164,15 @@ msgstr "הבא"
 
 msgid "No active view"
 msgstr "אין תצוגה פעילה"
+
+msgid "No items in this view"
+msgstr "אין פריטים בתצוגה זו"
+
+msgid "No matching items"
+msgstr "לא נמצאו פריטים תואמים"
+
+msgid "No model items"
+msgstr "אין פריטים במודל"
 
 msgid "Only this view changes."
 msgstr "רק תצוגה זו משתנה."

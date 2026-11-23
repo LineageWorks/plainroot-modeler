@@ -123,6 +123,9 @@ msgstr "ملاءمة"
 msgid "Hidden in this view"
 msgstr "مخفي في هذا العرض"
 
+msgid "In this view"
+msgstr "في هذا العرض"
+
 msgid "Inspector"
 msgstr "الفاحص"
 
@@ -161,6 +164,15 @@ msgstr "التالي"
 
 msgid "No active view"
 msgstr "لا توجد طريقة عرض نشطة"
+
+msgid "No items in this view"
+msgstr "لا توجد عناصر في هذا العرض"
+
+msgid "No matching items"
+msgstr "لا توجد عناصر مطابقة"
+
+msgid "No model items"
+msgstr "لا توجد عناصر في النموذج"
 
 msgid "Only this view changes."
 msgstr "يتغير هذا العرض وحده."

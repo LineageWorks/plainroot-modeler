@@ -530,6 +530,90 @@ struct WorkspaceTest {
           "undo restores the original shared model");
   }
 
+  void verify_view_filter() {
+    const auto &document = workspace.document_;
+    const auto revision = document.revision();
+    const auto baseline = encode(document.model());
+    const auto selected = [&] {
+      const auto info = semantics(workspace.view_filter_);
+      check(info.role == PLAINROOT_UI_WIDGET_CHIP &&
+                std::string_view(info.name_utf8, info.name_length) ==
+                    "In this view",
+            "the view scope has a named filter chip");
+      return (info.state & PLAINROOT_UI_WIDGET_STATE_CHECKED) != 0;
+    };
+
+    size(390, 844);
+    click(named_child(workspace.toolbar_, "Model & Views"));
+    check(!selected() && workspace.tree_nodes_.contains(9),
+          "the navigator initially includes all diagrams");
+    click(workspace.view_filter_);
+    check(selected() && workspace.tree_nodes_.contains(5) &&
+              !workspace.tree_nodes_.contains(6) &&
+              !workspace.tree_nodes_.contains(9),
+          "the context filter includes only placed items and visible routes");
+    enter(workspace.search_, "mANAGES");
+    check(workspace.tree_nodes_.size() == 2 &&
+              workspace.tree_nodes_.contains(5),
+          "find the visible relationship by verb");
+    layout();
+    click(find_role(workspace.tree_, PLAINROOT_UI_WIDGET_TREE_ITEM,
+                    "Manages notes"));
+    check(workspace.selected_ == 5 && !workspace.model_visible_ &&
+              focused(workspace.canvas_.widget()),
+          "one click reveals the relationship and focuses the compact canvas");
+
+    size(768, 1024);
+    workspace.set_view(9);
+    check(selected() && workspace.tree_nodes_.empty(),
+          "switching views keeps the filter and reapplies shared search");
+    layout();
+    const auto empty = semantics(workspace.navigation_empty_);
+    check(std::string_view(empty.name_utf8, empty.name_length) ==
+              "No matching items",
+          "an empty scoped search gives readable feedback");
+    enter(workspace.search_, "container");
+    check(workspace.tree_nodes_.contains(3) &&
+              workspace.tree_nodes_.contains(4) &&
+              !workspace.tree_nodes_.contains(2),
+          "a scoped type search finds containers without an unplaced parent");
+    enter(workspace.search_, "STORAGE");
+    check(workspace.tree_nodes_.contains(4) &&
+              workspace.tree_nodes_.contains(7),
+          "scoped search matches an element and the visible relationship to it");
+    focus_model_row(7);
+    key(PLAINROOT_UI_KEY_ENTER);
+    check(workspace.selected_ == 7 && navigator_focused(7),
+          "keyboard activation reveals a route without leaving the tablet tree");
+
+    size(1366, 768);
+    activate(workspace.view_filter_);
+    check(!selected() && workspace.tree_nodes_.contains(2) &&
+              workspace.tree_parents_.at(4) == 2,
+          "clearing the scope restores the matched container's ancestor");
+    enter(workspace.search_, "");
+    focus_model_row(2);
+    key(PLAINROOT_UI_KEY_LEFT);
+    const auto system_expanded = [&] {
+      plainroot_ui_tree_node_info_v1 node{};
+      node.struct_size = sizeof(node);
+      check(plainroot_ui_tree_get_node_info_v1(workspace.tree_, 2, &node) ==
+                PLAINROOT_UI_RESULT_OK,
+            "read system expansion state");
+      return node.expanded != 0;
+    };
+    check(!system_expanded(), "the unfiltered branch starts collapsed");
+    enter(workspace.search_, "storage");
+    check(system_expanded(), "search expands the matching item's ancestor");
+    enter(workspace.search_, "");
+    check(!system_expanded(), "clearing search restores the prior expansion");
+    focus_model_row(2);
+    key(PLAINROOT_UI_KEY_RIGHT);
+    workspace.set_view(8);
+    check(document.revision() == revision && encode(document.model()) == baseline,
+          "scoped search, selection, and reveal leave the document untouched");
+  }
+
   void verify_pane_sizes() {
     const auto revision = workspace.document_.revision();
     const auto bytes = encode(workspace.document_.model());
@@ -624,6 +708,12 @@ struct WorkspaceTest {
           "page controls fit the narrowest wide navigator");
     activate(workspace.next_page_);
     check(workspace.page_index_ == 1, "page forward after shrinking navigator");
+    activate(workspace.view_filter_);
+    check(workspace.page_index_ == 0 && workspace.page_count_ > 1,
+          "scoping a large tree starts its own paged results at the first page");
+    activate(workspace.next_page_);
+    check(workspace.page_index_ == 1,
+          "both scale fixtures retain paging in the active view filter");
   }
 
   void verify_appearance() {
@@ -739,6 +829,7 @@ struct WorkspaceTest {
     verify_delete_impact();
     verify_route_editing();
     verify_model_row_actions();
+    verify_view_filter();
     select_reader();
     activate(workspace.edit_);
     check(workspace.form_ && focused(workspace.form_->controls.at(0)),

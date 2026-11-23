@@ -286,9 +286,6 @@ void Workspace::refresh(bool refit) {
     selected_ = 0;
   set_title();
   sync_navigator();
-  const auto tree_selection = selected_ ? selected_ : view_;
-  plainroot_ui_tree_set_selected_v1(
-      tree_, tree_nodes_.contains(tree_selection) ? tree_selection : 0);
   canvas_.select(selected_);
   canvas_.show(document_.snapshot(), view_, refit);
   update_inspector();

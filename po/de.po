@@ -123,6 +123,9 @@ msgstr "Einpassen"
 msgid "Hidden in this view"
 msgstr "In dieser Ansicht ausgeblendet"
 
+msgid "In this view"
+msgstr "In dieser Ansicht"
+
 msgid "Inspector"
 msgstr "Inspektor"
 
@@ -161,6 +164,15 @@ msgstr "Weiter"
 
 msgid "No active view"
 msgstr "Keine aktive Ansicht"
+
+msgid "No items in this view"
+msgstr "Keine Elemente in dieser Ansicht"
+
+msgid "No matching items"
+msgstr "Keine Treffer"
+
+msgid "No model items"
+msgstr "Keine Modellelemente"
 
 msgid "Only this view changes."
 msgstr "Nur diese Ansicht wird geändert."

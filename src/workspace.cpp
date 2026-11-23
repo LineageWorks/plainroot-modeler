@@ -109,9 +109,23 @@ bool Workspace::build() {
         self.sync_navigator();
       },
       this);
+  auto *filters = plainroot_ui_wrap_create_v1(context_, 4, 0, 0);
+  const auto *view_filter_name = _("In this view");
+  view_filter_ = plainroot_ui_chip_create_v1(
+      context_, PLAINROOT_UI_CHIP_FILTER, view_filter_name,
+      length(view_filter_name), 0, 0,
+      [](void *data, plainroot_ui_widget *chip) {
+        auto &self = *static_cast<Workspace *>(data);
+        std::uint32_t selected{};
+        plainroot_ui_chip_get_selected_v1(chip, &selected);
+        self.in_this_view_ = selected;
+        self.page_index_ = 0;
+        self.sync_navigator(true);
+      },
+      this);
   const auto *pages = _("Model pages");
   pages_ = plainroot_ui_toolbar_create_v1(context_, pages, length(pages), 0);
-  if (!tree_ || !search_ || !pages_)
+  if (!tree_ || !search_ || !filters || !view_filter_ || !pages_)
     return false;
   previous_page_ =
       button(pages_, _("Previous"), &Workspace::previous_model_page);
@@ -157,7 +171,11 @@ bool Workspace::build() {
       !add(surface_, padding) || !add(padding, heading) ||
       !add(surface_, canvas_.widget()) || !add(surface_, viewport_actions) ||
       !add(surface_, legend_padding) || !add(legend_padding, legend_) ||
-      !add(navigator_, search_) || !add(navigator_, navigation_scroll) ||
+      !add(navigator_, search_) || !add(navigator_, filters) ||
+      !add(filters, view_filter_))
+    return false;
+  navigation_empty_ = label(navigator_, "", PLAINROOT_UI_LABEL_BODY_MEDIUM);
+  if (!navigation_empty_ || !add(navigator_, navigation_scroll) ||
       !add(navigation_scroll, tree_) || !add(navigator_, pages_) ||
       !build_inspector(body_) || !arrange_panes(true) ||
       plainroot_ui_context_set_root_v1(context_, root) !=
@@ -231,7 +249,11 @@ void Workspace::toggle_model() {
   update_panels();
   if (model_visible_) {
     const auto id = selected_ ? selected_ : view_;
-    plainroot_ui_tree_focus_node_v1(tree_, tree_nodes_.contains(id) ? id : 0);
+    if (tree_nodes_.empty())
+      plainroot_ui_widget_accessibility_perform_action_v1(
+          search_, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+    else
+      plainroot_ui_tree_focus_node_v1(tree_, tree_nodes_.contains(id) ? id : 0);
   }
 }
 
@@ -246,8 +268,9 @@ void Workspace::focus_after_delete(Id id, std::optional<Id> element_parent) {
   if (!model_visible_)
     toggle_model();
   const auto group = element_parent ? element_group : relationship_group;
-  const auto parent =
-      element_parent && *element_parent ? *element_parent : group;
+  const auto parent = !in_this_view_ && element_parent && *element_parent
+                          ? *element_parent
+                          : group;
   for (auto row = tree_parents_.upper_bound(id); row != tree_parents_.end();
        ++row) {
     if (row->second == parent &&
@@ -255,8 +278,10 @@ void Workspace::focus_after_delete(Id id, std::optional<Id> element_parent) {
             PLAINROOT_UI_RESULT_OK)
       return;
   }
-  if (plainroot_ui_tree_focus_node_v1(tree_, parent) != PLAINROOT_UI_RESULT_OK)
-    plainroot_ui_tree_focus_node_v1(tree_, group);
+  if (plainroot_ui_tree_focus_node_v1(tree_, parent) != PLAINROOT_UI_RESULT_OK &&
+      plainroot_ui_tree_focus_node_v1(tree_, group) != PLAINROOT_UI_RESULT_OK)
+    plainroot_ui_widget_accessibility_perform_action_v1(
+        search_, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
 }
 
 void Workspace::update_panels() {
@@ -343,6 +368,10 @@ void Workspace::set_view(Id id) {
   cancel_click_move();
   clear_move_preview();
   view_ = id;
+  if (in_this_view_) {
+    page_index_ = 0;
+    sync_navigator();
+  }
   set_title();
   canvas_.show(document_.snapshot(), id, false);
   update_inspector();
@@ -395,8 +424,20 @@ void Workspace::resize(std::uint32_t width) {
 void Workspace::tree_event(void *data, plainroot_ui_widget *,
                            const plainroot_ui_tree_event_v1 *event) {
   auto &self = *static_cast<Workspace *>(data);
-  if (event->node_id >= view_group ||
-      event->source == PLAINROOT_UI_TREE_SOURCE_PROGRAMMATIC)
+  if (event->source == PLAINROOT_UI_TREE_SOURCE_PROGRAMMATIC)
+    return;
+  if (event->kind == PLAINROOT_UI_TREE_EVENT_EXPANSION_CHANGED) {
+    const char *query{};
+    std::uint32_t size{};
+    plainroot_ui_text_field_get_text_v1(self.search_, &query, &size);
+    if (!size) {
+      if (event->state)
+        self.collapsed_nodes_.erase(event->node_id);
+      else
+        self.collapsed_nodes_.insert(event->node_id);
+    }
+  }
+  if (event->node_id >= view_group)
     return;
   const auto id = static_cast<Id>(event->node_id);
   if (event->kind == PLAINROOT_UI_TREE_EVENT_ACTION_ACTIVATED &&
@@ -405,23 +446,23 @@ void Workspace::tree_event(void *data, plainroot_ui_widget *,
     return;
   }
   if (event->kind == PLAINROOT_UI_TREE_EVENT_SELECTION_CHANGED &&
-      event->state) {
+      event->state && event->source != PLAINROOT_UI_TREE_SOURCE_POINTER)
     self.select(id, true);
-    if (self.compact_ && self.model_visible_ &&
-        event->source == PLAINROOT_UI_TREE_SOURCE_POINTER)
-      self.toggle_model();
-  }
   if (event->kind == PLAINROOT_UI_TREE_EVENT_NODE_ACTIVATED) {
-    self.select(id, true);
-    if (!self.document_.model().views.contains(id))
-      self.canvas_.reveal(id);
+    self.select(id, false);
     if (self.compact_ && self.model_visible_)
       self.toggle_model();
+    if (!self.document_.model().views.contains(id)) {
+      if (self.in_this_view_ && self.compact_)
+        self.reveal_selection();
+      else
+        self.canvas_.reveal(id);
+    }
     self.redraw();
   }
 }
 
-void Workspace::sync_navigator() {
+void Workspace::sync_navigator(bool reset_tree) {
   const auto &model = document_.model();
   const char *search{};
   std::uint32_t search_length{};
@@ -432,22 +473,38 @@ void Workspace::sync_navigator() {
   const auto matches = [&](std::string_view name) {
     return query.isEmpty() || case_fold(name).indexOf(query) >= 0;
   };
+  const auto active = model.views.find(view_);
+  const View *scope = active == model.views.end() ? nullptr : &active->second;
   std::vector<Id> matching;
-  for (const auto &[id, view] : model.views)
-    if (matches(view.title))
-      matching.push_back(id);
+  if (!in_this_view_)
+    for (const auto &[id, view] : model.views)
+      if (matches(view.title))
+        matching.push_back(id);
   std::set<Id> matching_elements;
   for (const auto &[id, element] : model.elements) {
-    if (matches(element.name) || matches(kind_name(element.kind))) {
+    if ((!in_this_view_ || (scope && scope->placements.contains(id))) &&
+        (matches(element.name) || matches(kind_name(element.kind)))) {
       matching_elements.insert(id);
       matching.push_back(id);
     }
   }
+  const bool matches_relationship_type = matches(_("Relationship"));
   for (const auto &[id, relationship] : model.relationships)
-    if (matches(relationship.label) ||
-        matching_elements.contains(relationship.source) ||
-        matching_elements.contains(relationship.target))
+    if ((!in_this_view_ || (scope && scope->routes.contains(id))) &&
+        (matches_relationship_type || matches(relationship.label) ||
+         matching_elements.contains(relationship.source) ||
+         matching_elements.contains(relationship.target)))
       matching.push_back(id);
+
+  plainroot_ui_widget_set_visible_v1(tree_, !matching.empty());
+  plainroot_ui_widget_set_visible_v1(navigation_empty_, matching.empty());
+  if (matching.empty()) {
+    const auto *empty = !query.isEmpty() ? _("No matching items")
+                        : !in_this_view_ ? _("No model items")
+                        : scope         ? _("No items in this view")
+                                        : _("No active view");
+    set_text(navigation_empty_, empty);
+  }
 
   page_count_ = (matching.size() + rows_per_page - 1) / rows_per_page;
   page_index_ = page_count_ ? std::min(page_index_, page_count_ - 1) : 0;
@@ -464,7 +521,8 @@ void Workspace::sync_navigator() {
     const auto id = matching[index];
     page.insert(id);
     auto element = model.elements.find(id);
-    if (element != model.elements.end() && element->second.parent)
+    if (!in_this_view_ && element != model.elements.end() &&
+        element->second.parent)
       page.insert(element->second.parent);
   }
   std::set<std::uint64_t> next_nodes;
@@ -504,30 +562,38 @@ void Workspace::sync_navigator() {
       config.action_count = 1;
     }
     config.can_have_children = expandable;
-    config.expanded = expandable;
-    if (expandable && tree_nodes_.contains(id)) {
-      plainroot_ui_tree_node_info_v1 previous{};
-      previous.struct_size = sizeof(previous);
-      if (plainroot_ui_tree_get_node_info_v1(tree_, id, &previous) ==
-          PLAINROOT_UI_RESULT_OK)
-        config.expanded = previous.expanded;
-    }
+    config.expanded = expandable &&
+                      (!query.isEmpty() || !collapsed_nodes_.contains(id));
     config.children_state = PLAINROOT_UI_TREE_CHILDREN_LOADED;
     next_nodes.insert(id);
     parents.emplace(id, parent);
     rows.push_back(config);
   };
 
-  row(view_group, 0, _("Views"), {}, true);
+  if (!in_this_view_ && !matching.empty())
+    row(view_group, 0, _("Views"), {}, true);
   for (const auto &[id, view] : model.views)
     if (page.contains(id))
       row(id, view_group, view.title, {}, false);
-  row(element_group, 0, _("Elements"), {}, true);
+  if (!matching.empty() &&
+      (!in_this_view_ || std::ranges::any_of(page, [&](Id id) {
+         return model.elements.contains(id);
+       })))
+    row(element_group, 0, _("Elements"), {}, true);
   for (const auto &[id, element] : model.elements)
-    if (page.contains(id))
-      row(id, element.parent ? element.parent : element_group, element.name,
-          kind_name(element.kind), element.kind == ElementKind::system);
-  row(relationship_group, 0, _("Relationships"), {}, true);
+    if (page.contains(id)) {
+      const auto parent = !in_this_view_ && element.parent
+                              ? element.parent
+                              : element_group;
+      row(id, parent, element.name,
+          kind_name(element.kind),
+          !in_this_view_ && element.kind == ElementKind::system);
+    }
+  if (!matching.empty() &&
+      (!in_this_view_ || std::ranges::any_of(page, [&](Id id) {
+         return model.relationships.contains(id);
+       })))
+    row(relationship_group, 0, _("Relationships"), {}, true);
   for (const auto &[id, relationship] : model.relationships) {
     if (page.contains(id)) {
       descriptions.push_back(relationship_endpoints(model, relationship));
@@ -536,21 +602,24 @@ void Workspace::sync_navigator() {
     }
   }
   std::vector<std::uint64_t> removed;
-  for (const auto id : tree_nodes_)
-    if (!next_nodes.contains(id)) {
-      const auto old = tree_parents_.find(id);
-      if (old != tree_parents_.end() && old->second &&
-          !next_nodes.contains(old->second))
-        continue;
+  for (const auto &[id, parent] : tree_parents_) {
+    if (reset_tree ? parent == 0
+                   : !next_nodes.contains(id) &&
+                         (!parent || next_nodes.contains(parent)))
       removed.push_back(id);
-    }
-  if (!removed.empty())
-    plainroot_ui_tree_remove_nodes_v1(tree_, removed.data(), removed.size());
-  if (plainroot_ui_tree_apply_nodes_v1(tree_, rows.data(), rows.size()) ==
-      PLAINROOT_UI_RESULT_OK) {
-    tree_nodes_ = std::move(next_nodes);
-    tree_parents_ = std::move(parents);
   }
+  if ((!removed.empty() && plainroot_ui_tree_remove_nodes_v1(
+                               tree_, removed.data(), removed.size()) !=
+                               PLAINROOT_UI_RESULT_OK) ||
+      (!rows.empty() && plainroot_ui_tree_apply_nodes_v1(
+                            tree_, rows.data(), rows.size()) !=
+                            PLAINROOT_UI_RESULT_OK))
+    return;
+  tree_nodes_ = std::move(next_nodes);
+  tree_parents_ = std::move(parents);
+  const auto selection = selected_ ? selected_ : view_;
+  plainroot_ui_tree_set_selected_v1(
+      tree_, tree_nodes_.contains(selection) ? selection : 0);
 }
 
 void Workspace::previous_model_page() {

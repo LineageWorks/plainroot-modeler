@@ -38,6 +38,27 @@ After model-wide deletion, pointer and keyboard tests verify focus moves to
 the next surviving sibling. At 390×844, deleting the last child opens the
 navigator with focus on the parent, and undo restores the original bytes.
 
+**In this view** limits the shared navigator search to placed elements and
+visible relationships. Search matches names, types, verbs, and relationship
+endpoints. Clear the filter to return to the model hierarchy and list of
+diagrams. Search opens a matching item's ancestors and restores the previous
+expansion when cleared.
+
+Enter or a click on a filtered result reveals it on the diagram. At 390×844
+the navigator closes and focus moves to the canvas. At larger widths focus
+stays in the tree. Workspace tests cover these interactions, the empty-search
+state, and cross-view filtering in LTR and RTL layouts. The context fixture shows
+two elements and one relationship in scope. The container fixture shows three
+elements and two relationships. Both scale fixtures retain paging in the
+filtered results. Search, scope, and reveal preserve the document revision
+and canonical bytes.
+
+All seven tests passed in the workspace and the independent release checkout.
+The installed Wayland build opened the filter by click at each reference
+size. The Arabic and German captures also show a selected relationship
+revealed on the canvas. All four catalogs passed gettext validation.
+[Arabic filter](evidence/view-filter-ar-390x844.png) · [Arabic reveal](evidence/view-filter-reveal-ar-390x844.png) · [Hebrew filter](evidence/view-filter-he-768x1024.png) · [German reveal](evidence/view-filter-de-1366x768.png)
+
 ## MCP move preview
 
 **Preview on canvas** opens the affected view and shows the proposed
