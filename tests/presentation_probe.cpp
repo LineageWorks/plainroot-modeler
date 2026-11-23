@@ -66,10 +66,14 @@ struct PresentationProbe {
     if (feedback.outcome == PLAINROOT_TOOLKIT_PRESENTATION_DISCARDED) {
       ++discarded;
       if (requested && feedback.frame_sequence > requested) {
-        std::fprintf(stderr, "discarded frame %lu after an action\n",
-                     feedback.frame_sequence);
-        failed = true;
-        plainroot_toolkit_window_request_close(window);
+        // Re-submit the same viewport state. Keep the original action
+        // timestamp so a dropped frame is reflected in user-visible latency.
+        requested = feedback.frame_sequence;
+        if (plainroot_toolkit_window_request_redraw(window) !=
+            PLAINROOT_TOOLKIT_RESULT_OK) {
+          failed = true;
+          plainroot_toolkit_window_request_close(window);
+        }
       }
       return;
     }
