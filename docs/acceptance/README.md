@@ -38,6 +38,34 @@ After model-wide deletion, pointer and keyboard tests verify focus moves to
 the next surviving sibling. At 390×844, deleting the last child opens the
 navigator with focus on the parent, and undo restores the original bytes.
 
+## Workspace pane sizing
+
+When both side panes are open in the wide layout, drag either divider or
+focus it with Tab and use the arrow keys. **Reset pane sizes** restores
+both default widths. The divider positions are remembered for the open
+session when the workspace switches to tablet or phone layout. Each side
+pane has its own scroll area.
+
+Toolkit event tests cover divider drag, keyboard adjustment, mirrored
+layout, minimum canvas size, navigation focus after resize, and reset.
+Resizing keeps the diagram's center and leaves the model revision unchanged.
+The two scale fixtures page forward and back at narrow sizes with wrapping
+page controls. All seven tests passed against the installed Plainroot
+libraries.
+
+In the installed German Wayland app, keyboard resizing exposed the full
+navigator titles and widened the inspector. The reset restored both
+original widths. The Arabic phone layout showed one pane and the Hebrew
+tablet layout showed the canvas and navigator.
+[Wide resized](evidence/panes-de-1366x768.png) · [Wide reset](evidence/panes-de-reset-1366x768.png) · [Tablet](evidence/panes-he-768x1024.png) · [Phone](evidence/panes-ar-390x844.png)
+
+At the default pane sizes, five runs of 300 actions per fixture on the
+named 60 Hz reference measured 16.19–32.47 ms p95 for the medium model.
+All five met the 33.3 ms target. The large model measured 49.38–49.42 ms
+p95 in three runs and 65.72–65.83 ms in two. Its p50 stayed within
+49.17–49.19 ms across the sweep. The timing difference is unresolved.
+[Pane layout timing traces](evidence/pane-layout-timing/)
+
 ## Model navigator actions
 
 The navigator exposes a Rename action on model items and view titles.

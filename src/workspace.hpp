@@ -109,6 +109,9 @@ private:
   void focus_next_region();
   void focus_previous_region();
   void focus_region(bool backwards);
+  static plainroot_ui_widget *focused_within(plainroot_ui_widget *widget);
+  bool arrange_panes(bool split);
+  void reset_panes();
   void reveal_selection();
   void find_selection_in_views();
   Point introduction_point() const;
@@ -124,6 +127,8 @@ private:
   void set_view(Id id);
   void select(Id id, bool from_navigator);
   void sync_navigator();
+  void previous_model_page();
+  void next_model_page();
   void set_title();
   void resize(std::uint32_t width);
   static void tree_event(void *data, plainroot_ui_widget *,
@@ -140,6 +145,12 @@ private:
   bool inspector_visible_{true};
   bool wide_{true};
   bool model_visible_{true};
+  bool panes_split_{};
+  static constexpr float inspector_minimum = 252;
+  plainroot_ui_widget *body_{};
+  plainroot_ui_widget *navigator_split_{};
+  plainroot_ui_widget *inspector_split_{};
+  plainroot_ui_widget *reset_panes_action_{};
   plainroot_ui_widget *navigator_{};
   plainroot_ui_widget *toolbar_{};
   plainroot_ui_widget *file_action_{};
@@ -172,7 +183,11 @@ private:
   plainroot_ui_widget *tree_{};
   plainroot_ui_widget *search_{};
   plainroot_ui_widget *pages_{};
+  plainroot_ui_widget *previous_page_{};
+  plainroot_ui_widget *page_label_{};
+  plainroot_ui_widget *next_page_{};
   std::size_t page_index_{};
+  std::size_t page_count_{};
   plainroot_ui_widget *legend_{};
   std::optional<std::pair<Id, Id>> click_move_;
   plainroot_ui_widget *title_{};

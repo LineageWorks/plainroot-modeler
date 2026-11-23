@@ -432,3 +432,12 @@ msgstr "Das Modell wurde geändert. Öffnen Sie dieses Dialogfeld erneut, um die
 
 msgid "Rename"
 msgstr "Umbenennen"
+
+msgid "Resize navigator"
+msgstr "Navigatorbreite ändern"
+
+msgid "Resize inspector"
+msgstr "Inspektorbreite ändern"
+
+msgid "Reset pane sizes"
+msgstr "Paneelgrößen zurücksetzen"

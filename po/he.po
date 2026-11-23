@@ -432,3 +432,12 @@ msgstr "המודל השתנה. יש לפתוח מחדש את חלון האישו
 
 msgid "Rename"
 msgstr "שינוי שם"
+
+msgid "Resize navigator"
+msgstr "שינוי רוחב חלונית הניווט"
+
+msgid "Resize inspector"
+msgstr "שינוי רוחב חלונית המפקח"
+
+msgid "Reset pane sizes"
+msgstr "איפוס גודל החלוניות"

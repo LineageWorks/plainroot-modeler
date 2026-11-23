@@ -432,3 +432,12 @@ msgstr "Модель изменилась. Снова откройте окно 
 
 msgid "Rename"
 msgstr "Переименовать"
+
+msgid "Resize navigator"
+msgstr "Изменить ширину навигатора"
+
+msgid "Resize inspector"
+msgstr "Изменить ширину инспектора"
+
+msgid "Reset pane sizes"
+msgstr "Сбросить размеры панелей"

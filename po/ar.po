@@ -432,3 +432,12 @@ msgstr "تغيّر النموذج. أعد فتح نافذة التأكيد لم�
 
 msgid "Rename"
 msgstr "إعادة التسمية"
+
+msgid "Resize navigator"
+msgstr "تغيير عرض لوحة التنقل"
+
+msgid "Resize inspector"
+msgstr "تغيير عرض الفاحص"
+
+msgid "Reset pane sizes"
+msgstr "إعادة ضبط أحجام اللوحات"

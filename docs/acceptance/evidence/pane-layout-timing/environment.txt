@@ -1,0 +1,6 @@
+Base revision 91d0fbce9d903f608d909811595d3b236f7505b9
+Tested source patch SHA-256 b6df0887da8b6b472eb3b4d3a7c4b54fcb71e2918da0ecb7bc595ed666f971c8
+Medium fixture SHA-256 1aab76f34972a12f7ef399e02fda3d3508d19b5930b639dea789d1eb3cfe4b03
+Large fixture SHA-256 e3af4689edd900337617b56fbb61ea4dce0e987cc5c22588f6ed57b45b2cc053
+Target medium p95 33.3 ms
+Reference configuration in acceptance report

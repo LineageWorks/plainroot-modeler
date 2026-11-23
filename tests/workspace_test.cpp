@@ -113,15 +113,20 @@ struct WorkspaceTest {
     layout();
   }
 
-  void click(const plainroot_ui_widget *widget) {
+  plainroot_ui_rect_v1 visual_bounds(const plainroot_ui_widget *widget) {
     check(widget != nullptr, "pointer target exists");
-    layout();
     plainroot_ui_rect_v1 item{};
     item.struct_size = sizeof(item);
     check(plainroot_ui_widget_visual_bounds_v1(widget, &item) ==
                   PLAINROOT_UI_RESULT_OK &&
               item.width > 0 && item.height > 0,
           "pointer target has bounds");
+    return item;
+  }
+
+  void click(const plainroot_ui_widget *widget) {
+    layout();
+    const auto item = visual_bounds(widget);
     const auto x = item.x + item.width / 2;
     const auto y = item.y + item.height / 2;
     event(ui, PLAINROOT_UI_EVENT_POINTER_MOVE, 0, x, y);
@@ -521,11 +526,108 @@ struct WorkspaceTest {
           "undo restores the original shared model");
   }
 
+  void verify_pane_sizes() {
+    const auto revision = workspace.document_.revision();
+    const auto bytes = encode(workspace.document_.model());
+    size(1366, 768);
+    const auto original_nav = visual_bounds(workspace.navigator_);
+    const auto original_inspector = visual_bounds(workspace.inspector_);
+    const auto surface = visual_bounds(workspace.surface_);
+    const bool rtl = original_nav.x > surface.x;
+    const auto *nav_split = workspace.navigator_split_;
+    const auto *inspector_split = workspace.inspector_split_;
+    check(std::string_view(semantics(nav_split).name_utf8) ==
+                  "Resize navigator" &&
+              std::string_view(semantics(inspector_split).name_utf8) ==
+                  "Resize inspector",
+          "both keyboard-operable dividers have semantic names");
+    const auto x = rtl ? (surface.x + surface.width + original_nav.x) / 2
+                       : (original_nav.x + original_nav.width + surface.x) / 2;
+    const auto y = surface.y + surface.height / 2;
+    const auto moved = x + (rtl ? -78.0f : 78.0f);
+    workspace.canvas_.pan({71, -23});
+    workspace.zoom_in();
+    const auto center = workspace.canvas_.near_center();
+    event(ui, PLAINROOT_UI_EVENT_POINTER_MOVE, 0, x, y);
+    event(ui, PLAINROOT_UI_EVENT_POINTER_DOWN, 0, x, y);
+    event(ui, PLAINROOT_UI_EVENT_POINTER_MOVE, 0, moved, y);
+    event(ui, PLAINROOT_UI_EVENT_POINTER_UP, 0, moved, y);
+    layout();
+    const auto expanded_nav = visual_bounds(workspace.navigator_);
+    check(expanded_nav.width > original_nav.width + 60,
+          "drag the navigator divider in either direction");
+    const auto before_key = visual_bounds(workspace.inspector_);
+    tab_to(inspector_split);
+    key(rtl ? PLAINROOT_UI_KEY_RIGHT : PLAINROOT_UI_KEY_LEFT);
+    for (int i = 0; i < 3; ++i)
+      key(rtl ? PLAINROOT_UI_KEY_RIGHT : PLAINROOT_UI_KEY_LEFT);
+    layout();
+    const auto expanded_inspector = visual_bounds(workspace.inspector_);
+    check(expanded_inspector.width > before_key.width + 18 &&
+              visual_bounds(workspace.surface_).width >= 344,
+          "keyboard resizes the inspector and preserves canvas space");
+
+    focus_model_row(1);
+    size(768, 1024);
+    check(!workspace.panes_split_ && navigator_focused(1),
+          "tablet uses a single supporting pane and retains navigator focus");
+    size(1366, 768);
+    check(workspace.panes_split_ && navigator_focused(1) &&
+              visual_bounds(workspace.navigator_).width == expanded_nav.width &&
+              visual_bounds(workspace.inspector_).width ==
+                  expanded_inspector.width,
+          "returning to wide restores divider sizes and the focused row");
+    const auto new_center = workspace.canvas_.near_center();
+    check(std::hypot(center.x - new_center.x, center.y - new_center.y) < 0.001,
+          "pane sizes and responsive layout preserve the diagram center");
+    size(390, 844);
+    check(!workspace.panes_split_ &&
+              visual_bounds(workspace.surface_).width == 390,
+          "phone opens the full-width canvas");
+    size(1366, 768);
+    activate(workspace.reset_panes_action_);
+    layout();
+    check(visual_bounds(workspace.navigator_).width == original_nav.width &&
+              visual_bounds(workspace.inspector_).width ==
+                  original_inspector.width,
+          "reset restores both original widths");
+    check(revision == workspace.document_.revision() &&
+              bytes == encode(workspace.document_.model()),
+          "workspace adjustment leaves the model and history unchanged");
+    workspace.fit();
+    layout();
+  }
+
+  void verify_scale_layouts() {
+    size(390, 844);
+    click(named_child(workspace.toolbar_, "Model & Views"));
+    check(workspace.page_count_ > 1, "scale fixtures have multiple pages");
+    activate(workspace.next_page_);
+    check(workspace.page_index_ == 1, "page forward at the phone size");
+    size(768, 1024);
+    check(workspace.page_index_ == 1, "retain the model page at tablet size");
+    activate(workspace.previous_page_);
+    check(workspace.page_index_ == 0, "page backward at the tablet size");
+    size(1050, 768);
+    check(workspace.panes_split_, "enable dividers at the wide breakpoint");
+    size(1366, 768);
+    plainroot_ui_split_pane_set_ratio_v1(workspace.navigator_split_, 0);
+    layout();
+    const auto nav = visual_bounds(workspace.navigator_);
+    const auto next = visual_bounds(workspace.next_page_);
+    check(nav.width >= 244 && next.x >= nav.x &&
+              next.x + next.width <= nav.x + nav.width + 0.01,
+          "page controls fit the narrowest wide navigator");
+    activate(workspace.next_page_);
+    check(workspace.page_index_ == 1, "page forward after shrinking navigator");
+  }
+
   void verify() {
     size(1366, 768);
     const auto &doc = workspace.document_;
     check(doc.model().views.size() == 2, "fixture has two views");
     const auto original = *encode(doc.model());
+    verify_pane_sizes();
     verify_view_navigation();
     verify_compact_delete();
     verify_delete_impact();
@@ -852,7 +954,7 @@ int main(int argc, char **argv) {
     check(workspace.build(), "build workspace");
     WorkspaceTest probe{workspace, ui.get()};
     if (argc == 3)
-      probe.size(1366, 768);
+      probe.verify_scale_layouts();
     else
       probe.verify();
   }

@@ -15,6 +15,11 @@ constexpr std::uint64_t element_group = view_group + 1;
 constexpr std::uint64_t relationship_group = view_group + 2;
 constexpr std::size_t rows_per_page = 32;
 constexpr std::uint64_t rename_action = 1;
+constexpr float navigator_ratio = 0.18f;
+constexpr float canvas_ratio = 0.77f;
+constexpr float navigator_minimum = 244;
+constexpr float canvas_minimum = 344;
+constexpr float pane_divider_width = 8;
 
 icu::UnicodeString case_fold(std::string_view text) {
   auto result =
@@ -61,20 +66,34 @@ bool Workspace::build() {
   const auto *tools = _("Workspace actions");
   auto *toolbar =
       plainroot_ui_toolbar_create_v1(context_, tools, length(tools), 0);
-  auto *body = box(PLAINROOT_UI_AXIS_HORIZONTAL, 1, 1);
+  body_ = box(PLAINROOT_UI_AXIS_HORIZONTAL, 1, 1);
+  navigator_split_ = plainroot_ui_split_pane_create_v1(
+      context_, PLAINROOT_UI_AXIS_HORIZONTAL, navigator_ratio,
+      navigator_minimum,
+      canvas_minimum + inspector_minimum + pane_divider_width,
+      pane_divider_width, 1);
+  inspector_split_ = plainroot_ui_split_pane_create_v1(
+      context_, PLAINROOT_UI_AXIS_HORIZONTAL, canvas_ratio, canvas_minimum,
+      inspector_minimum, pane_divider_width, 1);
   navigator_ = box(PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
   surface_ = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
   auto *viewport_actions = box(PLAINROOT_UI_AXIS_HORIZONTAL, 4, 0);
-  auto *navigation_scroll =
-      plainroot_ui_vertical_scroll_area_create_v1(context_, 244, 0, 1);
+  auto *navigation_scroll = plainroot_ui_vertical_scroll_area_create_v1(
+      context_, navigator_minimum, 0, 1);
   auto *footer = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
   auto *padding = plainroot_ui_padding_create_v1(context_, 12, 8, 12, 8, 0);
   toolbar_ = toolbar;
-  if (!root || !toolbar || !body || !navigator_ || !surface_ ||
-      !viewport_actions || !navigation_scroll || !footer || !padding ||
-      !canvas_.widget())
+  if (!root || !toolbar || !body_ || !navigator_split_ || !inspector_split_ ||
+      !navigator_ || !surface_ || !viewport_actions || !navigation_scroll ||
+      !footer || !padding || !canvas_.widget())
     return false;
 
+  const auto *navigator_divider = _("Resize navigator");
+  const auto *inspector_divider = _("Resize inspector");
+  plainroot_ui_widget_set_accessible_name_v1(
+      navigator_split_, navigator_divider, length(navigator_divider));
+  plainroot_ui_widget_set_accessible_name_v1(
+      inspector_split_, inspector_divider, length(inspector_divider));
   const auto *navigator_name = _("Model & Views");
   tree_ = plainroot_ui_tree_create_v1(
       context_, navigator_name, length(navigator_name), 1, tree_event, this);
@@ -87,25 +106,20 @@ bool Workspace::build() {
         self.sync_navigator();
       },
       this);
-  const auto *previous = _("Previous");
-  const auto *next = _("Next");
   const auto *pages = _("Model pages");
-  pages_ = plainroot_ui_pagination_create_v1(
-      context_, previous, length(previous), next, length(next), pages,
-      length(pages), 0,
-      [](void *data, plainroot_ui_widget *, std::uint32_t page, std::uint32_t) {
-        auto &self = *static_cast<Workspace *>(data);
-        if (self.page_index_ != page) {
-          self.page_index_ = page;
-          self.sync_navigator();
-        }
-      },
-      this);
+  pages_ = plainroot_ui_toolbar_create_v1(context_, pages, length(pages), 0);
   if (!tree_ || !search_ || !pages_)
     return false;
+  previous_page_ =
+      button(pages_, _("Previous"), &Workspace::previous_model_page);
+  page_label_ = label(pages_, "", PLAINROOT_UI_LABEL_BODY_MEDIUM);
+  next_page_ = button(pages_, _("Next"), &Workspace::next_model_page);
+  if (!previous_page_ || !page_label_ || !next_page_)
+    return false;
+  plainroot_ui_widget_set_text_direction_v1(page_label_, PLAINROOT_UI_TEXT_LTR);
   plainroot_ui_widget_set_accessible_name_v1(search_, search_name,
                                              length(search_name));
-  plainroot_ui_widget_set_minimum_size_v1(navigator_, 244, 0);
+  plainroot_ui_widget_set_minimum_size_v1(navigator_, navigator_minimum, 0);
   plainroot_ui_widget_set_surface_color_role_v1(
       navigator_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
   plainroot_ui_widget_set_surface_color_role_v1(
@@ -129,13 +143,13 @@ bool Workspace::build() {
     return plainroot_ui_widget_add_child_v1(parent, child) ==
            PLAINROOT_UI_RESULT_OK;
   };
-  if (!add(root, toolbar) || !add(root, body) || !add(root, footer) ||
-      !add(body, navigator_) || !add(body, surface_) ||
+  if (!add(root, toolbar) || !add(root, body_) || !add(root, footer) ||
+      !add(body_, navigator_) || !add(body_, surface_) ||
       !add(surface_, padding) || !add(surface_, canvas_.widget()) ||
       !add(surface_, viewport_actions) || !add(surface_, legend_padding) ||
       !add(navigator_, search_) || !add(navigator_, navigation_scroll) ||
       !add(navigation_scroll, tree_) || !add(navigator_, pages_) ||
-      !build_inspector(body) ||
+      !build_inspector(body_) || !arrange_panes(true) ||
       plainroot_ui_context_set_root_v1(context_, root) !=
           PLAINROOT_UI_RESULT_OK)
     return false;
@@ -236,13 +250,65 @@ void Workspace::focus_after_delete(Id id, std::optional<Id> element_parent) {
 }
 
 void Workspace::update_panels() {
-  plainroot_ui_widget_set_visible_v1(navigator_, model_visible_);
-  plainroot_ui_widget_set_visible_v1(inspector_, inspector_visible_);
   const bool show_diagram =
       !compact_ || (!model_visible_ && !inspector_visible_);
+  const bool split = wide_ && model_visible_ && inspector_visible_;
+  plainroot_ui_widget *focus{};
+  if (split != panes_split_) {
+    if (model_visible_)
+      focus = focused_within(navigator_);
+    if (!focus && inspector_visible_)
+      focus = focused_within(inspector_);
+    if (!focus && show_diagram)
+      focus = focused_within(surface_);
+    if (!arrange_panes(split))
+      return;
+  }
+  plainroot_ui_widget_set_visible_v1(navigator_, model_visible_);
+  plainroot_ui_widget_set_visible_v1(inspector_, inspector_visible_);
   plainroot_ui_widget_set_visible_v1(surface_, show_diagram);
+  plainroot_ui_widget_set_visible_v1(reset_panes_action_, split);
   plainroot_ui_widget_set_flex_v1(navigator_, compact_ ? 1 : 0);
   plainroot_ui_widget_set_flex_v1(inspector_, compact_ ? 1 : 0);
+  if (focus)
+    plainroot_ui_widget_accessibility_perform_action_v1(
+        focus, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  redraw();
+}
+
+bool Workspace::arrange_panes(bool split) {
+  const auto add = [](auto *parent, auto *child) {
+    return plainroot_ui_widget_add_child_v1(parent, child) ==
+           PLAINROOT_UI_RESULT_OK;
+  };
+  const auto remove = [](auto *parent, auto *child) {
+    return plainroot_ui_widget_remove_child_v1(parent, child) ==
+           PLAINROOT_UI_RESULT_OK;
+  };
+  if (split) {
+    if (!remove(body_, navigator_) || !remove(body_, surface_) ||
+        !remove(body_, inspector_) || !add(navigator_split_, navigator_) ||
+        !add(inspector_split_, surface_) ||
+        !add(inspector_split_, inspector_) ||
+        !add(navigator_split_, inspector_split_) ||
+        !add(body_, navigator_split_))
+      return false;
+  } else {
+    if (!remove(body_, navigator_split_) ||
+        !remove(navigator_split_, navigator_) ||
+        !remove(navigator_split_, inspector_split_) ||
+        !remove(inspector_split_, surface_) ||
+        !remove(inspector_split_, inspector_) || !add(body_, navigator_) ||
+        !add(body_, surface_) || !add(body_, inspector_))
+      return false;
+  }
+  panes_split_ = split;
+  return true;
+}
+
+void Workspace::reset_panes() {
+  plainroot_ui_split_pane_set_ratio_v1(navigator_split_, navigator_ratio);
+  plainroot_ui_split_pane_set_ratio_v1(inspector_split_, canvas_ratio);
   redraw();
 }
 
@@ -367,12 +433,14 @@ void Workspace::sync_navigator() {
         matching_elements.contains(relationship.target))
       matching.push_back(id);
 
-  const auto page_count = (matching.size() + rows_per_page - 1) / rows_per_page;
-  page_index_ = page_count ? std::min(page_index_, page_count - 1) : 0;
-  plainroot_ui_pagination_set_page_count_v1(pages_, page_count);
-  if (page_count)
-    plainroot_ui_pagination_set_page_v1(pages_, page_index_);
-  plainroot_ui_widget_set_visible_v1(pages_, page_count > 1);
+  page_count_ = (matching.size() + rows_per_page - 1) / rows_per_page;
+  page_index_ = page_count_ ? std::min(page_index_, page_count_ - 1) : 0;
+  plainroot_ui_widget_set_visible_v1(pages_, page_count_ > 1);
+  plainroot_ui_widget_set_enabled_v1(previous_page_, page_index_ > 0);
+  plainroot_ui_widget_set_enabled_v1(next_page_, page_index_ + 1 < page_count_);
+  if (page_count_ > 1)
+    set_text(page_label_, std::to_string(page_index_ + 1) + " / " +
+                              std::to_string(page_count_));
   std::set<Id> page;
   const auto page_start = page_index_ * rows_per_page;
   const auto page_end = std::min(matching.size(), page_start + rows_per_page);
@@ -466,6 +534,20 @@ void Workspace::sync_navigator() {
       PLAINROOT_UI_RESULT_OK) {
     tree_nodes_ = std::move(next_nodes);
     tree_parents_ = std::move(parents);
+  }
+}
+
+void Workspace::previous_model_page() {
+  if (page_index_ > 0) {
+    --page_index_;
+    sync_navigator();
+  }
+}
+
+void Workspace::next_model_page() {
+  if (page_index_ + 1 < page_count_) {
+    ++page_index_;
+    sync_navigator();
   }
 }
 

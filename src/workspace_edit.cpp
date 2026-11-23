@@ -167,8 +167,11 @@ bool Workspace::build_tools(plainroot_ui_widget *toolbar) {
   problems_ = button(toolbar, _("Problems"), &Workspace::show_problem);
   proposals_action_ =
       button(toolbar, _("Proposals"), &Workspace::show_proposals);
+  reset_panes_action_ =
+      button(toolbar, _("Reset pane sizes"), &Workspace::reset_panes);
   add_menu_ = plainroot_ui_menu_create_v1(context_, add_button, 0);
-  return undo_ && redo_ && problems_ && proposals_action_ && add_menu_ &&
+  return undo_ && redo_ && problems_ && proposals_action_ &&
+         reset_panes_action_ && add_menu_ &&
          menu_item(add_menu_, _("Person"), &Workspace::add_person) &&
          menu_item(add_menu_, _("Software system"), &Workspace::add_system) &&
          menu_item(add_menu_, _("Container"), &Workspace::add_container) &&
@@ -188,7 +191,7 @@ bool Workspace::build_inspector(plainroot_ui_widget *body) {
   if (!inspector_ || !scroll || !panel || !add(body, inspector_) ||
       !add(inspector_, scroll) || !add(scroll, panel))
     return false;
-  plainroot_ui_widget_set_minimum_size_v1(inspector_, 252, 0);
+  plainroot_ui_widget_set_minimum_size_v1(inspector_, inspector_minimum, 0);
   plainroot_ui_widget_set_surface_color_role_v1(
       inspector_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
   label(panel, _("Model properties"), PLAINROOT_UI_LABEL_TITLE_MEDIUM);
@@ -672,45 +675,52 @@ bool Workspace::cancel_click_move() {
 void Workspace::focus_next_region() { focus_region(false); }
 void Workspace::focus_previous_region() { focus_region(true); }
 
-void Workspace::focus_region(bool backwards) {
-  const auto focused_in = [](auto &&self,
-                             const plainroot_ui_widget *widget) -> bool {
-    plainroot_ui_accessibility_info_v1 information{};
-    information.struct_size = sizeof(information);
-    if (plainroot_ui_widget_accessibility_v1(widget, &information) ==
-            PLAINROOT_UI_RESULT_OK &&
-        (information.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED))
-      return true;
-    std::size_t count{};
-    plainroot_ui_widget_accessibility_child_count_v1(widget, &count);
-    for (std::size_t i = 0; i < count; ++i) {
-      const plainroot_ui_widget *child{};
-      if (plainroot_ui_widget_accessibility_child_at_v1(widget, i, &child) ==
-              PLAINROOT_UI_RESULT_OK &&
-          self(self, child))
-        return true;
+plainroot_ui_widget *Workspace::focused_within(plainroot_ui_widget *widget) {
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  if (plainroot_ui_widget_accessibility_v1(widget, &info) ==
+          PLAINROOT_UI_RESULT_OK &&
+      (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) &&
+      info.role != PLAINROOT_UI_WIDGET_TREE_ITEM &&
+      info.role != PLAINROOT_UI_WIDGET_TREE_ROW)
+    return widget;
+  std::size_t count{};
+  plainroot_ui_widget_accessibility_child_count_v1(widget, &count);
+  for (std::size_t i = 0; i < count; ++i) {
+    const plainroot_ui_widget *child{};
+    if (plainroot_ui_widget_accessibility_child_at_v1(widget, i, &child) ==
+        PLAINROOT_UI_RESULT_OK) {
+      if (auto *focus =
+              focused_within(const_cast<plainroot_ui_widget *>(child)))
+        return focus;
     }
-    return false;
-  };
+  }
+  return nullptr;
+}
+
+void Workspace::focus_region(bool backwards) {
   struct Region {
     plainroot_ui_widget *root;
     plainroot_ui_widget *entry;
   };
   const std::array regions{
       Region{toolbar_, file_action_}, Region{navigator_, search_},
-      Region{canvas_.widget(), canvas_.widget()}, Region{inspector_, edit_}};
+      Region{surface_, canvas_.widget()}, Region{inspector_, edit_}};
   std::size_t index = backwards ? 0 : regions.size() - 1;
   for (std::size_t i = 0; i < regions.size(); ++i) {
-    if (focused_in(focused_in, regions[i].root)) {
+    if (focused_within(regions[i].root)) {
       index = i;
       break;
     }
   }
   for (std::size_t attempt = 0; attempt < regions.size(); ++attempt) {
     index = (index + (backwards ? regions.size() - 1 : 1)) % regions.size();
-    if (plainroot_ui_widget_accessibility_perform_action_v1(
+    std::uint8_t visible{};
+    plainroot_ui_widget_get_visible_v1(regions[index].root, &visible);
+    if (visible &&
+        plainroot_ui_widget_accessibility_perform_action_v1(
             regions[index].entry, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
-        PLAINROOT_UI_RESULT_OK)
+            PLAINROOT_UI_RESULT_OK)
       return;
   }
 }
