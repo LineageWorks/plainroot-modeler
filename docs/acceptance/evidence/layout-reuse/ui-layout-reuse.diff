@@ -1,0 +1,14 @@
+--- a/src/widget_layout.cpp
++++ b/src/widget_layout.cpp
+@@ -855,0 +856,5 @@
++  const auto& previous = context->cached_layout_bounds;
++  if (context->laid_out && previous.x == bounds->x &&
++      previous.y == bounds->y && previous.width == bounds->width &&
++      previous.height == bounds->height)
++    return PLAINROOT_UI_RESULT_OK;
+@@ -1268,0 +1274 @@
++    context->cached_layout_bounds = *bounds;
+--- a/src/widgets_internal.hpp
++++ b/src/widgets_internal.hpp
+@@ -569,0 +570 @@
++  plainroot_ui_rect_v1 cached_layout_bounds{};

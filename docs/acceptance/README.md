@@ -485,6 +485,41 @@ PLAINROOT_PROFILE_RENDER=1 PLAINROOT_PROFILE_RENDER_STAGES=1 \
 python tests/presentation_phases.py samples.csv profile.log > phases.csv
 ```
 
+## Layout reuse experiment
+
+Toolkit runs UI layout before emitting commands for an explicit redraw. To
+measure the cost of that pass, an isolated build of UI `704ab1e` reused
+layout when the context reported it current and the viewport rectangle
+matched the previous one. The release Modeler and its other libraries used
+the same binaries in both groups. The 59.977 Hz reference output ran five
+interleaved medium trials per group with profiling disabled and 300 measured
+pan and zoom actions per trial.
+
+| UI build | Warm p50 | Warm p95 | Runs at or below 33.3 ms p95 |
+| --- | ---: | ---: | ---: |
+| Staged control | 32.76–32.87 ms | 48.64–64.94 ms | 0 of 5 |
+| Isolated layout reuse | 32.10–32.79 ms | 32.98–48.81 ms | 4 of 5 |
+
+In the separately profiled pair, all 600 samples matched frames queued
+after the measured action. Median time from action to the first queued
+job fell from 7.20 ms to 0.60 ms. Median Vulkan command recording took
+0.57 ms in the control and 0.60 ms in the prototype. The prototype's
+median time from the Vulkan present call to presentation was 30.96 ms.
+
+The 21 UI tests and seven Modeler tests passed with the prototype loaded.
+A focused deferred-keyboard regression still failed. A callback hid the
+first button and deferred redraw. The second button's top edge stayed at
+42 logical pixels on the later layout call with the prototype. The
+control moved it to zero. The UI's deferred input path restores the flag
+the prototype used to decide that layout was current.
+
+The camera benchmark requests redraw directly. Modeler's real canvas key
+and scroll handlers use the existing custom-input result that also
+invalidates layout. The prototype stays out of the installed build. A
+production change needs to retain geometry invalidation through deferred
+input and exercise keyboard and scroll in the measured workload.
+[Results, profile logs, and reproduction](evidence/layout-reuse/)
+
 ## Reproduce
 
 Build with installed Plainroot libraries available through `pkg-config` and

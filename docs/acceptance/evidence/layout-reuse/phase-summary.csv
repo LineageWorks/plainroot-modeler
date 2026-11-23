@@ -1,0 +1,3 @@
+run,count,median_action_to_first_queue_ms,median_worker_queue_ms,median_record_ms,median_post_present_call_ms
+control,300,7.202,0.050,0.573,25.161
+candidate,300,0.597,0.051,0.598,30.957
