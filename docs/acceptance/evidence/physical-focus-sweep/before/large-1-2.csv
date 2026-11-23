@@ -1,0 +1,8 @@
+cold_ms=273.400 private_kib=119392 width=1910 height=922 scale=1.00 refresh_ns=16673058
+sample,action,frame,action_to_present_ms,action_ns,frame_watermark
+0,pan-scroll,33,33.518,116480548190573,32
+1,zoom,34,33.545,116480581517632,33
+2,pan-key,35,50.283,116480614799004,34
+3,zoom,37,66.054,116480665711417,36
+4,pan-scroll,38,49.636,116480732155762,37
+5,zoom,39,66.052,116480782426637,38
