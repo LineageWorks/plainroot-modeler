@@ -1022,6 +1022,94 @@ struct WorkspaceTest {
           "undo updates warnings to match the restored document");
   }
 
+  void verify_view_labels() {
+    const auto &doc = workspace.document_;
+    const auto baseline = encode(doc.model());
+    const auto text = [](const plainroot_ui_widget *widget) {
+      const auto info = semantics(widget);
+      return std::string_view(info.name_utf8, info.name_length);
+    };
+    const auto visible = [](const plainroot_ui_widget *widget) {
+      std::uint8_t flag{};
+      check(plainroot_ui_widget_get_visible_v1(widget, &flag) ==
+                PLAINROOT_UI_RESULT_OK,
+            "read legend visibility");
+      return flag != 0;
+    };
+    const auto &nodes = workspace.node_legend_;
+    workspace.set_view(8);
+    check(text(workspace.view_scope_) == "System context view · Notes service" &&
+              visible(nodes[0]) && visible(nodes[1]) && !visible(nodes[2]) &&
+              !visible(workspace.boundary_legend_) &&
+              visible(workspace.relationship_legend_),
+          "context scope and legend identify the visible symbols");
+    workspace.set_view(9);
+    check(text(workspace.view_scope_) == "Container view · Notes service" &&
+              visible(nodes[0]) && !visible(nodes[1]) && visible(nodes[2]) &&
+              visible(workspace.boundary_legend_) &&
+              visible(workspace.relationship_legend_),
+          "a container view distinguishes a system boundary from a system node");
+
+    auto changed = doc.model().views.at(9);
+    changed.title = "Storage path";
+    const auto external = doc.next_id();
+    const std::array<Command, 3> add_external{
+        PutElement{external,
+                   {ElementKind::system, 0, "Identity service",
+                    "Authenticates Reader", {}}},
+        PutView{9, std::move(changed)}, PlaceElement{9, external, {600, 70}}};
+    check(workspace.apply(add_external), "place an external system in the container view");
+    check(text(workspace.title_) == "Storage path" &&
+              text(workspace.view_scope_) == "Container view · Notes service" &&
+              visible(nodes[1]),
+          "the scope survives a custom title and the legend adds the external system");
+    const auto check_legend_bounds = [&](int width, int height) {
+      size(width, height);
+      for (const auto *entry : {nodes[0], nodes[1], nodes[2],
+                                workspace.boundary_legend_,
+                                workspace.relationship_legend_}) {
+        const auto bounds = visual_bounds(entry);
+        check(bounds.x >= 0 && bounds.x + bounds.width <= width &&
+                  bounds.y + bounds.height <= height,
+              "all five legend entries fit at each reference size");
+      }
+    };
+    check_legend_bounds(390, 844);
+    check_legend_bounds(768, 1024);
+    check_legend_bounds(1366, 768);
+    plainroot_ui_theme_v5 theme{};
+    theme.struct_size = sizeof(theme);
+    check(plainroot_ui_theme_default_v5(PLAINROOT_UI_THEME_LIGHT, &theme) ==
+              PLAINROOT_UI_RESULT_OK,
+          "load default theme for the legend measurements");
+    auto enlarged = theme;
+    enlarged.base.base.base.base.font_size = 24;
+    check(plainroot_ui_context_set_theme_v5(ui, &enlarged) ==
+              PLAINROOT_UI_RESULT_OK,
+          "apply enlarged text to the legend");
+    check_legend_bounds(390, 844);
+    check(plainroot_ui_context_set_theme_v5(ui, &theme) == PLAINROOT_UI_RESULT_OK,
+          "restore the default text size");
+
+    const std::array<Command, 3> remove_items{RemovePlacement{9, 1},
+                                              RemovePlacement{9, 3},
+                                              RemovePlacement{9, 4}};
+    check(workspace.apply(remove_items) && visible(nodes[1]) &&
+              !visible(nodes[0]) && !visible(nodes[2]) &&
+              !visible(workspace.boundary_legend_) &&
+              !visible(workspace.relationship_legend_),
+          "removing placements drops unused node, boundary, and arrow entries");
+    check(workspace.apply(RemovePlacement{9, external}) &&
+              !visible(workspace.legend_) && visible(workspace.view_scope_),
+          "an empty active diagram still has a scope but no legend");
+    for (int i = 0; i < 3; ++i)
+      activate(workspace.undo_);
+    check(encode(doc.model()) == baseline && visible(workspace.legend_) &&
+              visible(workspace.boundary_legend_),
+          "undo restores both the view and its legend");
+    workspace.set_view(8);
+  }
+
   void verify_document_bar() {
     const auto name_of = [](const plainroot_ui_widget *widget) {
       const auto info = semantics(widget);
@@ -1465,6 +1553,7 @@ struct WorkspaceTest {
               visible,
           "compact navigator reachable");
     verify_authoring_warnings();
+    verify_view_labels();
     verify_document_bar();
   }
 };

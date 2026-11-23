@@ -21,6 +21,8 @@ constexpr float canvas_ratio = 0.77f;
 constexpr float navigator_minimum = 244;
 constexpr float canvas_minimum = 344;
 constexpr float pane_divider_width = 8;
+constexpr std::array node_kinds{ElementKind::person, ElementKind::system,
+                                ElementKind::container};
 
 icu::UnicodeString case_fold(std::string_view text) {
   auto result =
@@ -159,16 +161,14 @@ bool Workspace::build() {
   if (!heading)
     return false;
   title_ = label(heading, "", PLAINROOT_UI_LABEL_TITLE_MEDIUM);
+  view_scope_ = label(heading, "", PLAINROOT_UI_LABEL_BODY_SMALL);
   preview_banner_ = label(heading, _("Proposed move preview"),
                           PLAINROOT_UI_LABEL_BODY_MEDIUM);
   if (!preview_banner_)
     return false;
   plainroot_ui_widget_set_visible_v1(preview_banner_, 0);
   status_ = label(footer, "", PLAINROOT_UI_LABEL_BODY_MEDIUM);
-  auto *legend_padding =
-      plainroot_ui_padding_create_v1(context_, 12, 0, 12, 8, 0);
-  legend_ = plainroot_ui_rich_text_create_v1(context_, 0, 0);
-  if (!title_ || !status_ || !legend_)
+  if (!title_ || !view_scope_ || !status_)
     return false;
   const auto add = [](auto *parent, auto *child) {
     return plainroot_ui_widget_add_child_v1(parent, child) ==
@@ -180,7 +180,7 @@ bool Workspace::build() {
       !add(body_, navigator_) || !add(body_, surface_) ||
       !add(surface_, padding) || !add(padding, heading) ||
       !add(surface_, canvas_.widget()) || !add(surface_, viewport_actions) ||
-      !add(surface_, legend_padding) || !add(legend_padding, legend_) ||
+      !build_legend(surface_) ||
       !add(navigator_, search_) || !add(navigator_, filters) ||
       !add(filters, view_filter_))
     return false;
@@ -193,6 +193,57 @@ bool Workspace::build() {
     return false;
   refresh(true);
   return true;
+}
+
+bool Workspace::build_legend(plainroot_ui_widget *parent) {
+  const auto add = [](auto *parent, auto *child) {
+    return child && plainroot_ui_widget_add_child_v1(parent, child) ==
+                        PLAINROOT_UI_RESULT_OK;
+  };
+  legend_ = plainroot_ui_padding_create_v1(context_, 12, 0, 12, 8, 0);
+  auto *entries = plainroot_ui_wrap_create_v1(context_, 14, 4, 0);
+  if (!legend_ || !add(parent, legend_) || !add(legend_, entries))
+    return false;
+  const auto *name = _("Diagram legend");
+  plainroot_ui_widget_set_accessible_name_v1(entries, name, length(name));
+
+  const auto entry = [&](const char *caption,
+                         std::optional<std::uint32_t> fill_role)
+      -> plainroot_ui_widget * {
+    auto *item = box(PLAINROOT_UI_AXIS_HORIZONTAL, 5, 0);
+    if (!add(entries, item))
+      return nullptr;
+    if (fill_role) {
+      auto *align = plainroot_ui_alignment_create_v1(
+          context_, PLAINROOT_UI_ALIGN_CENTER, PLAINROOT_UI_ALIGN_CENTER, 0);
+      auto *stroke = plainroot_ui_padding_create_v1(context_, 1, 1, 1, 1, 0);
+      auto *fill = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
+      if (!add(item, align) || !add(align, stroke) || !add(stroke, fill))
+        return nullptr;
+      plainroot_ui_widget_set_minimum_size_v1(fill, 18, 11);
+      plainroot_ui_widget_set_surface_color_role_v1(
+          stroke, PLAINROOT_UI_COLOR_OUTLINE_V3);
+      plainroot_ui_widget_set_surface_color_role_v1(fill, *fill_role);
+    } else {
+      auto *arrow = plainroot_ui_icon_create_v2(
+          context_, PLAINROOT_UI_ICON_ARROW_FORWARD, 20,
+          PLAINROOT_UI_COLOR_ON_SURFACE_V3, nullptr, 0, 1, 0);
+      if (!add(item, arrow))
+        return nullptr;
+    }
+    return label(item, caption, PLAINROOT_UI_LABEL_BODY_SMALL) ? item : nullptr;
+  };
+  for (std::size_t index = 0; index < node_kinds.size(); ++index) {
+    const auto kind = node_kinds[index];
+    node_legend_[index] =
+        entry(kind_name(kind), DiagramCanvas::node_fill_role(kind));
+    if (!node_legend_[index])
+      return false;
+  }
+  boundary_legend_ =
+      entry(_("System boundary"), DiagramCanvas::boundary_fill_role);
+  relationship_legend_ = entry(_("Directed relationship"), std::nullopt);
+  return boundary_legend_ && relationship_legend_;
 }
 
 void Workspace::attach(plainroot_toolkit_window *window) {
@@ -382,8 +433,8 @@ void Workspace::set_view(Id id) {
     page_index_ = 0;
     sync_navigator();
   }
-  set_title();
   canvas_.show(document_.snapshot(), id, false);
+  update_view_labels();
   update_inspector();
   redraw();
 }
@@ -402,21 +453,31 @@ void Workspace::select(Id id, bool from_navigator) {
   redraw();
 }
 
-void Workspace::set_title() {
+void Workspace::update_view_labels() {
   const auto &model = document_.model();
   const auto view = model.views.find(view_);
-  set_text(title_, view == model.views.end() ? _("No active view")
-                                             : view->second.title);
-  plainroot_ui_rich_text_clear_v1(legend_);
-  if (view != model.views.end()) {
-    const auto *legend =
-        view->second.kind == ViewKind::container
-            ? _("Person · Container · Directed relationship")
-            : _("Person · Software system · Directed relationship");
-    plainroot_ui_rich_text_append_v1(legend_, legend, length(legend),
-                                     PLAINROOT_UI_COLOR_TEXT_PRIMARY, 0,
-                                     nullptr, 0, nullptr, nullptr);
+  const bool active = view != model.views.end();
+  set_text(title_, active ? view->second.title : _("No active view"));
+  plainroot_ui_widget_set_visible_v1(view_scope_, active);
+  if (active) {
+    const auto *level = view->second.kind == ViewKind::container
+                            ? _("Container view")
+                            : _("System context view");
+    set_text(view_scope_, std::string(level) + " · " +
+                              model.elements.at(view->second.system).name);
   }
+
+  const auto &scene = canvas_.scene();
+  for (std::size_t index = 0; index < node_kinds.size(); ++index) {
+    const auto kind = node_kinds[index];
+    const bool present = std::ranges::any_of(
+        scene.nodes, [kind](const Node &node) { return node.kind == kind; });
+    plainroot_ui_widget_set_visible_v1(node_legend_[index], present);
+  }
+  plainroot_ui_widget_set_visible_v1(boundary_legend_, scene.boundary.has_value());
+  plainroot_ui_widget_set_visible_v1(relationship_legend_, !scene.edges.empty());
+  plainroot_ui_widget_set_visible_v1(
+      legend_, !scene.nodes.empty() || scene.boundary || !scene.edges.empty());
 }
 
 void Workspace::resize(std::uint32_t width) {

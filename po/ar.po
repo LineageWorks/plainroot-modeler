@@ -99,8 +99,14 @@ msgstr "الوصف"
 msgid "Diagram canvas"
 msgstr "مساحة الرسم"
 
+msgid "Diagram legend"
+msgstr "مفتاح الرسم"
+
 msgid "Dialog actions"
 msgstr "إجراءات مربع الحوار"
+
+msgid "Directed relationship"
+msgstr "علاقة موجّهة"
 
 msgid "Discard changes"
 msgstr "تجاهل التغييرات"
@@ -210,12 +216,6 @@ msgstr "النظام الحاوي"
 msgid "Person"
 msgstr "شخص"
 
-msgid "Person · Container · Directed relationship"
-msgstr "شخص · حاوية · علاقة موجّهة"
-
-msgid "Person · Software system · Directed relationship"
-msgstr "شخص · نظام برمجي · علاقة موجّهة"
-
 msgid "Plainroot Modeler"
 msgstr "Plainroot Modeler"
 
@@ -317,6 +317,12 @@ msgstr "تحديد التقنية"
 
 msgid "Stale"
 msgstr "قديم"
+
+msgid "System boundary"
+msgstr "حدود النظام"
+
+msgid "System context view"
+msgstr "عرض سياق النظام"
 
 msgid "Target"
 msgstr "الوجهة"

@@ -99,8 +99,14 @@ msgstr "תיאור"
 msgid "Diagram canvas"
 msgstr "משטח התרשים"
 
+msgid "Diagram legend"
+msgstr "מקרא תרשים"
+
 msgid "Dialog actions"
 msgstr "פעולות בחלון הדו־שיח"
+
+msgid "Directed relationship"
+msgstr "קשר מכוון"
 
 msgid "Discard changes"
 msgstr "ביטול השינויים"
@@ -210,12 +216,6 @@ msgstr "מערכת אב"
 msgid "Person"
 msgstr "אדם"
 
-msgid "Person · Container · Directed relationship"
-msgstr "אדם · מכולה · קשר מכוון"
-
-msgid "Person · Software system · Directed relationship"
-msgstr "אדם · מערכת תוכנה · קשר מכוון"
-
 msgid "Plainroot Modeler"
 msgstr "Plainroot Modeler"
 
@@ -317,6 +317,12 @@ msgstr "ציון טכנולוגיה"
 
 msgid "Stale"
 msgstr "לא עדכנית"
+
+msgid "System boundary"
+msgstr "גבול המערכת"
+
+msgid "System context view"
+msgstr "תצוגת הקשר המערכת"
 
 msgid "Target"
 msgstr "יעד"

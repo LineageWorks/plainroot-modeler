@@ -5,6 +5,7 @@
 
 #include <plainroot/ui/tree.h>
 
+#include <array>
 #include <initializer_list>
 #include <set>
 
@@ -68,6 +69,7 @@ private:
   bool build_document_bar(plainroot_ui_widget *bar);
   void update_document_bar();
   bool build_inspector(plainroot_ui_widget *body);
+  bool build_legend(plainroot_ui_widget *parent);
   void update_panels();
   void update_inspector();
   void refresh(bool refit = false);
@@ -139,7 +141,7 @@ private:
   void sync_navigator(bool reset_tree = false);
   void previous_model_page();
   void next_model_page();
-  void set_title();
+  void update_view_labels();
   void resize(std::uint32_t width);
   static void tree_event(void *data, plainroot_ui_widget *,
                          const plainroot_ui_tree_event_v1 *event);
@@ -209,8 +211,12 @@ private:
   std::size_t page_index_{};
   std::size_t page_count_{};
   plainroot_ui_widget *legend_{};
+  std::array<plainroot_ui_widget *, 3> node_legend_{};
+  plainroot_ui_widget *boundary_legend_{};
+  plainroot_ui_widget *relationship_legend_{};
   std::optional<std::pair<Id, Id>> click_move_;
   plainroot_ui_widget *title_{};
+  plainroot_ui_widget *view_scope_{};
   plainroot_ui_widget *preview_banner_{};
   std::optional<std::string> preview_proposal_;
   plainroot_ui_widget *selection_{};

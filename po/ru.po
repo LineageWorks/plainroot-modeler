@@ -99,8 +99,14 @@ msgstr "Описание"
 msgid "Diagram canvas"
 msgstr "Полотно диаграммы"
 
+msgid "Diagram legend"
+msgstr "Легенда диаграммы"
+
 msgid "Dialog actions"
 msgstr "Действия диалога"
+
+msgid "Directed relationship"
+msgstr "Направленная связь"
 
 msgid "Discard changes"
 msgstr "Отбросить изменения"
@@ -210,12 +216,6 @@ msgstr "Родительская система"
 msgid "Person"
 msgstr "Пользователь"
 
-msgid "Person · Container · Directed relationship"
-msgstr "Пользователь · Контейнер · Направленная связь"
-
-msgid "Person · Software system · Directed relationship"
-msgstr "Пользователь · Программная система · Направленная связь"
-
 msgid "Plainroot Modeler"
 msgstr "Plainroot Modeler"
 
@@ -317,6 +317,12 @@ msgstr "Указать технологию"
 
 msgid "Stale"
 msgstr "Устарело"
+
+msgid "System boundary"
+msgstr "Граница системы"
+
+msgid "System context view"
+msgstr "Представление контекста системы"
 
 msgid "Target"
 msgstr "Цель"

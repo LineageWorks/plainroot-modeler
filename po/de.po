@@ -99,8 +99,14 @@ msgstr "Beschreibung"
 msgid "Diagram canvas"
 msgstr "Zeichenfläche"
 
+msgid "Diagram legend"
+msgstr "Diagrammlegende"
+
 msgid "Dialog actions"
 msgstr "Dialogaktionen"
+
+msgid "Directed relationship"
+msgstr "Gerichtete Beziehung"
 
 msgid "Discard changes"
 msgstr "Änderungen verwerfen"
@@ -210,12 +216,6 @@ msgstr "Übergeordnetes System"
 msgid "Person"
 msgstr "Person"
 
-msgid "Person · Container · Directed relationship"
-msgstr "Person · Container · Gerichtete Beziehung"
-
-msgid "Person · Software system · Directed relationship"
-msgstr "Person · Softwaresystem · Gerichtete Beziehung"
-
 msgid "Plainroot Modeler"
 msgstr "Plainroot Modeler"
 
@@ -317,6 +317,12 @@ msgstr "Technologie angeben"
 
 msgid "Stale"
 msgstr "Veraltet"
+
+msgid "System boundary"
+msgstr "Systemgrenze"
+
+msgid "System context view"
+msgstr "Systemkontextansicht"
 
 msgid "Target"
 msgstr "Ziel"

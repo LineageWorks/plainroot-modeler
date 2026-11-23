@@ -294,10 +294,10 @@ void Workspace::refresh(bool refit) {
   if (!model.elements.contains(selected_) &&
       !model.relationships.contains(selected_))
     selected_ = 0;
-  set_title();
   sync_navigator();
   canvas_.select(selected_);
   canvas_.show(document_.snapshot(), view_, refit);
+  update_view_labels();
   update_inspector();
   redraw();
 }

@@ -17,6 +17,10 @@ public:
   DiagramCanvas &operator=(const DiagramCanvas &) = delete;
 
   plainroot_ui_widget *widget() const { return widget_; }
+  const Scene &scene() const { return scene_; }
+  static std::uint32_t node_fill_role(ElementKind kind);
+  static constexpr auto boundary_fill_role =
+      PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3;
   void show(std::shared_ptr<const Model> model, Id view, bool refit);
   void reset_cameras();
   void select(Id id) { selection_ = id; }

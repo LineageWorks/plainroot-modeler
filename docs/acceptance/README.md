@@ -155,6 +155,26 @@ preset still displays low-contrast blue labels on some shared controls.
 Five medium-fixture runs on the named 60 Hz reference measured 16.27–16.41 ms
 p95 over 300 actions per run. [Appearance timing traces](evidence/appearance-timing/)
 
+## Diagram scope and legend
+
+The diagram header shows the C4 level and scoped system below the user’s
+view title. The legend follows the rendered scene. Its labeled swatches
+share the canvas colors and distinguish software system cards from grouping
+boundaries. The directed arrow entry appears when the view has a route.
+[C4 notation guidance](https://c4model.com/diagrams/notation)
+
+Workspace tests verify adding an external system, removing the last node or
+route of each kind, hiding the legend in an empty view, and restoring it on
+undo. All five entries fit at the three reference sizes in both layout
+directions. They also fit at 390×844 with a 24-unit font.
+
+The installed captures use the container view in the mixed-script fixture,
+titled *Storage path*, with *Identity service* added as an external system at
+(230, −98). The five legend entries wrap at 390×844. Dense canvas text is
+small at Fit on that window size. All seven tests passed in the workspace
+and independent release checkout. All four catalogs passed gettext checks.
+[Arabic at 390×844](evidence/c4-legend-ar-390x844.png) · [Hebrew at 768×1024](evidence/c4-legend-he-768x1024.png) · [German at 1366×768](evidence/c4-legend-de-1366x768.png)
+
 ## Workspace pane sizing
 
 When both side panes are open in the wide layout, drag either divider or

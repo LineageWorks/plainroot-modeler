@@ -254,6 +254,18 @@ void DiagramCanvas::rebuild_scene() {
   std::erase_if(text_, [](const auto &item) { return !item.second->used; });
 }
 
+std::uint32_t DiagramCanvas::node_fill_role(ElementKind kind) {
+  switch (kind) {
+  case ElementKind::person:
+    return PLAINROOT_UI_COLOR_SECONDARY_CONTAINER_V3;
+  case ElementKind::system:
+    return PLAINROOT_UI_COLOR_TERTIARY_CONTAINER_V3;
+  case ElementKind::container:
+    return PLAINROOT_UI_COLOR_PRIMARY_CONTAINER_V3;
+  }
+  return PLAINROOT_UI_COLOR_SURFACE_V3;
+}
+
 void DiagramCanvas::reset_cameras() {
   view_cameras_.clear();
   view_ = 0;
@@ -396,8 +408,7 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands,
   const auto border = color(context_, PLAINROOT_UI_COLOR_OUTLINE_V3);
   const auto foreground = color(context_, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   const auto primary = color(context_, PLAINROOT_UI_COLOR_PRIMARY_V3);
-  const auto boundary_fill =
-      color(context_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
+  const auto boundary_fill = color(context_, boundary_fill_role);
   const auto label_fill =
       color(context_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_HIGH_V3);
   const bool accent_stroke = has_contrast(primary, surface, 3) &&
@@ -417,12 +428,12 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands,
     return CardColors{background, color(context_, ink),
                       use_accent ? primary : border};
   };
-  const auto person = card_colors(PLAINROOT_UI_COLOR_SECONDARY_CONTAINER_V3,
+  const auto person = card_colors(node_fill_role(ElementKind::person),
                                   PLAINROOT_UI_COLOR_ON_SECONDARY_CONTAINER_V3);
-  const auto system = card_colors(PLAINROOT_UI_COLOR_TERTIARY_CONTAINER_V3,
+  const auto system = card_colors(node_fill_role(ElementKind::system),
                                   PLAINROOT_UI_COLOR_ON_TERTIARY_CONTAINER_V3);
   const auto container =
-      card_colors(PLAINROOT_UI_COLOR_PRIMARY_CONTAINER_V3,
+      card_colors(node_fill_role(ElementKind::container),
                   PLAINROOT_UI_COLOR_ON_PRIMARY_CONTAINER_V3);
   rendering::Canvas2D canvas(commands, render_rect(viewport_));
   canvas.fill_rect(render_rect(viewport_), surface);
