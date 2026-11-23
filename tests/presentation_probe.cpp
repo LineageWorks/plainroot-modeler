@@ -57,11 +57,29 @@ struct PresentationProbe {
   unsigned index{};
   unsigned discarded{};
   unsigned ignored_feedback{};
+  unsigned canvas_focus_requests{};
   std::vector<double> samples{};
   std::vector<double> pan{};
   std::vector<double> zoom{};
   bool complete{};
   bool failed{};
+
+  bool focus_canvas() {
+    auto *widget = workspace.canvas_.widget();
+    plainroot_ui_accessibility_info_v1 info{};
+    info.struct_size = sizeof(info);
+    if (plainroot_ui_widget_accessibility_v1(widget, &info) !=
+        PLAINROOT_UI_RESULT_OK)
+      return false;
+    if (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED)
+      return true;
+    if (plainroot_ui_widget_accessibility_perform_action_v1(
+            widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) !=
+        PLAINROOT_UI_RESULT_OK)
+      return false;
+    ++canvas_focus_requests;
+    return true;
+  }
 
   bool pan_with_input() {
     auto &canvas = workspace.canvas_;
@@ -116,15 +134,11 @@ struct PresentationProbe {
       return;
     }
     if (!frame_watermark) {
-      if (dispatch_canvas_input) {
-        const auto focus = plainroot_ui_widget_accessibility_perform_action_v1(
-            workspace.canvas_.widget(), PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
-        if (focus != PLAINROOT_UI_RESULT_OK) {
-          std::fprintf(stderr, "could not focus the canvas for input dispatch\n");
-          failed = true;
-          plainroot_toolkit_window_request_close(window);
-          return;
-        }
+      if (dispatch_canvas_input && !focus_canvas()) {
+        std::fprintf(stderr, "could not focus the canvas for input dispatch\n");
+        failed = true;
+        plainroot_toolkit_window_request_close(window);
+        return;
       }
       const auto cold_ms = milliseconds(cold);
       plainroot_toolkit_window_state_v1 state{};
@@ -167,11 +181,22 @@ struct PresentationProbe {
       std::printf(
           "warm_count=%zu discarded=%u ignored_feedback=%u private_kib=%lu "
           "p50=%.3f p95=%.3f "
-          "pan_p50=%.3f pan_p95=%.3f zoom_p50=%.3f zoom_p95=%.3f\n",
+          "pan_p50=%.3f pan_p95=%.3f zoom_p50=%.3f zoom_p95=%.3f "
+          "canvas_focus_requests=%u\n",
           samples.size(), discarded, ignored_feedback, private_kib(),
           quantile(samples, 0.5), quantile(samples, 0.95), quantile(pan, 0.5),
-          quantile(pan, 0.95), quantile(zoom, 0.5), quantile(zoom, 0.95));
+          quantile(pan, 0.95), quantile(zoom, 0.5), quantile(zoom, 0.95),
+          canvas_focus_requests);
       complete = true;
+      plainroot_toolkit_window_request_close(window);
+      return;
+    }
+
+    // This probe dispatches synthetic input into its own UI context. Prepare
+    // the keyboard target before timing because the compositor can clear it.
+    if (dispatch_canvas_input && index % 4 == 0 && !focus_canvas()) {
+      std::fprintf(stderr, "could not focus the canvas for a keyboard pan\n");
+      failed = true;
       plainroot_toolkit_window_request_close(window);
       return;
     }
