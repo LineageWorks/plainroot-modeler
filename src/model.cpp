@@ -53,12 +53,6 @@ std::optional<Issue> put(Model &model, Map &map, Id id, Value value) {
   return std::nullopt;
 }
 
-void remove_relationship(Model &model, Id id) {
-  model.relationships.erase(id);
-  for (auto &[view_id, view] : model.views)
-    view.routes.erase(id);
-}
-
 void remove_placement(const Model &model, View &view, Id id) {
   view.placements.erase(id);
   std::erase_if(view.routes, [&](const auto &entry) {
@@ -69,24 +63,23 @@ void remove_placement(const Model &model, View &view, Id id) {
   });
 }
 
-void remove_element(Model &model, Id id) {
-  std::set<Id> removed{id};
-  for (const auto &[element_id, element] : model.elements) {
-    if (element.parent == id)
-      removed.insert(element_id);
+void remove_model_item(Model &model, Id id) {
+  const auto impact = deletion_impact(model, id);
+  for (const Id view_id : impact.changed_views) {
+    auto &view = model.views.at(view_id);
+    std::erase_if(view.placements, [&](const auto &entry) {
+      return impact.elements.contains(entry.first);
+    });
+    std::erase_if(view.routes, [&](const auto &entry) {
+      return impact.relationships.contains(entry.first);
+    });
   }
-  std::erase_if(model.views, [&](const auto &entry) {
-    return removed.contains(entry.second.system);
-  });
-  for (Id removed_id : removed) {
-    for (auto &[view_id, view] : model.views)
-      remove_placement(model, view, removed_id);
-    model.elements.erase(removed_id);
-  }
-  std::erase_if(model.relationships, [&](const auto &entry) {
-    return removed.contains(entry.second.source) ||
-           removed.contains(entry.second.target);
-  });
+  for (const Id view : impact.removed_views)
+    model.views.erase(view);
+  for (const Id relationship : impact.relationships)
+    model.relationships.erase(relationship);
+  for (const Id element : impact.elements)
+    model.elements.erase(element);
 }
 
 struct ApplyCommand {
@@ -105,7 +98,7 @@ struct ApplyCommand {
   std::optional<Issue> operator()(const DeleteElement &command) const {
     if (!model.elements.contains(command.id))
       return Issue{Problem::missing_item, command.id};
-    remove_element(model, command.id);
+    remove_model_item(model, command.id);
     return std::nullopt;
   }
   std::optional<Issue> operator()(const PutRelationship &command) const {
@@ -114,7 +107,7 @@ struct ApplyCommand {
   std::optional<Issue> operator()(const DeleteRelationship &command) const {
     if (!model.relationships.contains(command.id))
       return Issue{Problem::missing_item, command.id};
-    remove_relationship(model, command.id);
+    remove_model_item(model, command.id);
     return std::nullopt;
   }
   std::optional<Issue> operator()(const PutView &command) const {
@@ -168,6 +161,38 @@ struct ApplyCommand {
 };
 
 } // namespace
+
+DeletionImpact deletion_impact(const Model &model, Id id) {
+  DeletionImpact impact;
+  if (model.elements.contains(id)) {
+    impact.elements.insert(id);
+    for (const auto &[element_id, element] : model.elements)
+      if (element.parent == id)
+        impact.elements.insert(element_id);
+    for (const auto &[relationship_id, relationship] : model.relationships)
+      if (impact.elements.contains(relationship.source) ||
+          impact.elements.contains(relationship.target))
+        impact.relationships.insert(relationship_id);
+  } else if (model.relationships.contains(id)) {
+    impact.relationships.insert(id);
+  } else {
+    return impact;
+  }
+
+  const auto references = [](const auto &entries, const auto &ids) {
+    return !ids.empty() && std::ranges::any_of(entries, [&](const auto &entry) {
+      return ids.contains(entry.first);
+    });
+  };
+  for (const auto &[view_id, view] : model.views) {
+    if (impact.elements.contains(view.system))
+      impact.removed_views.insert(view_id);
+    else if (references(view.placements, impact.elements) ||
+             references(view.routes, impact.relationships))
+      impact.changed_views.insert(view_id);
+  }
+  return impact;
+}
 
 bool in_scope(const View &view, Id id, const Element &element) {
   if (view.kind == ViewKind::context)

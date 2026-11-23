@@ -56,6 +56,23 @@ const plainroot_ui_widget *named_child(const plainroot_ui_widget *parent,
   return nullptr;
 }
 
+const plainroot_ui_widget *find_role(const plainroot_ui_widget *widget,
+                                     std::uint32_t role) {
+  if (semantics(widget).role == role)
+    return widget;
+  std::size_t count{};
+  plainroot_ui_widget_accessibility_child_count_v1(widget, &count);
+  for (std::size_t i = 0; i < count; ++i) {
+    const plainroot_ui_widget *child{};
+    if (plainroot_ui_widget_accessibility_child_at_v1(widget, i, &child) ==
+        PLAINROOT_UI_RESULT_OK) {
+      if (const auto *found = find_role(child, role))
+        return found;
+    }
+  }
+  return nullptr;
+}
+
 } // namespace
 
 struct WorkspaceTest {
@@ -259,6 +276,78 @@ struct WorkspaceTest {
     size(1366, 768);
   }
 
+  std::string_view impact_text() {
+    check(workspace.form_ != nullptr, "deletion opens confirmation");
+    const auto *body =
+        find_role(workspace.form_->root, PLAINROOT_UI_WIDGET_RICH_TEXT);
+    check(body != nullptr, "the impact is exposed in the semantic tree");
+    const auto info = semantics(body);
+    return {info.name_utf8, info.name_length};
+  }
+
+  void verify_delete_impact() {
+    const auto &doc = workspace.document_;
+    const auto baseline = encode(doc.model());
+    const auto revision = doc.revision();
+    size(768, 1024);
+    workspace.select(2, false);
+    activate(named_child(workspace.toolbar_, "Inspector"));
+    activate(workspace.delete_);
+    const auto preview = impact_text();
+    check(
+        preview.find("Elements to delete (3)") != std::string_view::npos &&
+            preview.find("Notes service #2") != std::string_view::npos &&
+            preview.find("Note storage #4") != std::string_view::npos &&
+            preview.find("Relationships to delete (3)") !=
+                std::string_view::npos &&
+            preview.find("Views to delete (2)") != std::string_view::npos &&
+            preview.find("Notes service containers #9") !=
+                std::string_view::npos &&
+            preview.find("Views to update") == std::string_view::npos,
+        "a system deletion names containers, relationships and removed views");
+    check(doc.revision() == revision && encode(doc.model()) == baseline,
+          "opening the confirmation does not edit the model");
+    key(PLAINROOT_UI_KEY_ESCAPE);
+    check(!workspace.form_ && focused(workspace.delete_),
+          "cancel returns focus to the deletion action");
+    activate(workspace.delete_);
+    check(workspace.apply(RenameElement{1, "Edited in the meantime"}),
+          "simulate an edit after the impact was read");
+    const auto changed = encode(doc.model());
+    activate(workspace.form_->confirmation);
+    check(workspace.form_ && encode(doc.model()) == changed &&
+              doc.model().elements.contains(2),
+          "confirmation stops if the reviewed revision has changed");
+    key(PLAINROOT_UI_KEY_ESCAPE);
+    activate(workspace.undo_);
+    check(encode(doc.model()) == baseline,
+          "the intervening change remains independently undoable");
+    std::string long_name = "Storage";
+    for (int i = 0; i < 28; ++i)
+      long_name += " associated data";
+    check(workspace.apply(RenameElement{4, std::move(long_name)}),
+          "use a long model name in the impact report");
+    size(390, 844);
+    activate(named_child(workspace.toolbar_, "Inspector"));
+    activate(workspace.delete_);
+    const auto *summary =
+        find_role(workspace.form_->root, PLAINROOT_UI_WIDGET_RICH_TEXT);
+    const auto *scroll =
+        find_role(workspace.form_->root, PLAINROOT_UI_WIDGET_SCROLL_AREA);
+    check(summary && scroll, "long confirmation uses a scrollable report");
+    tab_to(summary);
+    key(PLAINROOT_UI_KEY_PAGE_DOWN);
+    float x{}, y{};
+    check(plainroot_ui_scroll_area_get_offset_v1(scroll, &x, &y) ==
+                  PLAINROOT_UI_RESULT_OK &&
+              y > 0,
+          "read lower impact sections using the keyboard");
+    key(PLAINROOT_UI_KEY_ESCAPE);
+    activate(workspace.undo_);
+    check(encode(doc.model()) == baseline, "restore the original fixture");
+    size(1366, 768);
+  }
+
   void verify_route_editing() {
     const auto &doc = workspace.document_;
     const auto baseline = encode(doc.model());
@@ -366,6 +455,7 @@ struct WorkspaceTest {
     const auto original = *encode(doc.model());
     verify_view_navigation();
     verify_compact_delete();
+    verify_delete_impact();
     verify_route_editing();
     select_reader();
     activate(workspace.edit_);
@@ -418,6 +508,15 @@ struct WorkspaceTest {
     click(workspace.delete_);
     check(workspace.form_ && doc.model().elements.contains(1),
           "delete needs explicit confirmation");
+    const auto impact = impact_text();
+    check(impact.find("Relationships to delete (2)") !=
+                  std::string_view::npos &&
+              impact.find("Manages notes #5") != std::string_view::npos &&
+              impact.find("Edits notes #6") != std::string_view::npos &&
+              impact.find("Views to update (2)") != std::string_view::npos &&
+              impact.find("Views to delete") == std::string_view::npos,
+          "the shared reader confirmation lists both incident arrows and "
+          "changed views");
     click(workspace.form_->confirmation);
     check(!doc.model().elements.contains(1), "delete affects model");
     check(navigator_focused(2),

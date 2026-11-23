@@ -324,12 +324,6 @@ msgstr "Dieses Modell enthält ungespeicherte Änderungen. Speichern oder verwer
 msgid "This model uses a newer document format."
 msgstr "Dieses Modell verwendet ein neueres Dokumentformat."
 
-msgid "This removes the element and its connections from every view. Deleting a system also removes its containers and the views scoped to it."
-msgstr "Das Element und seine Verbindungen werden aus allen Ansichten entfernt. Das Löschen eines Systems entfernt auch seine Container und die zugehörigen Ansichten."
-
-msgid "This removes the relationship from the model and every view."
-msgstr "Die Beziehung wird aus dem Modell und allen Ansichten entfernt."
-
 msgid "This view"
 msgstr "Diese Ansicht"
 
@@ -414,3 +408,24 @@ msgstr "Vertikaler Versatz"
 
 msgid "Offset from the default label position in this view."
 msgstr "Abstand von der Standardposition der Beschriftung in dieser Ansicht."
+
+msgid "This deletes items from the shared model. Undo restores them."
+msgstr "Dadurch werden Einträge aus dem gemeinsamen Modell gelöscht. Sie können dies rückgängig machen."
+
+msgid "Elements to delete"
+msgstr "Zu löschende Elemente"
+
+msgid "Relationships to delete"
+msgstr "Zu löschende Beziehungen"
+
+msgid "Views to delete"
+msgstr "Zu löschende Ansichten"
+
+msgid "Views to update"
+msgstr "Zu ändernde Ansichten"
+
+msgid "Additional items are included in the total above."
+msgstr "Weitere Einträge sind in der obigen Gesamtzahl enthalten."
+
+msgid "The model changed. Reopen this confirmation to review the affected items."
+msgstr "Das Modell wurde geändert. Öffnen Sie dieses Dialogfeld erneut, um die betroffenen Einträge zu prüfen."

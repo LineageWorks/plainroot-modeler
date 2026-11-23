@@ -87,6 +87,12 @@ void test_shared_identity_and_history(const Model &model) {
   require(document.undo() && encode(document.model()) == baseline,
           "restore the hidden placement and its route");
 
+  const auto reader = deletion_impact(document.model(), 1);
+  require(reader.elements == std::set<Id>{1} &&
+              reader.relationships == std::set<Id>{5, 6} &&
+              reader.removed_views.empty() &&
+              reader.changed_views == std::set<Id>{8, 9},
+          "describe the reader cascade before mutating");
   require(!document.apply(DeleteElement{1}), "delete the shared element");
   require(document.model().relationships.size() == 1 &&
               !document.model().views.at(8).placements.contains(1) &&
@@ -98,6 +104,12 @@ void test_shared_identity_and_history(const Model &model) {
               encode(document.model()) == baseline,
           "repeat delete and restoration");
 
+  const auto system = deletion_impact(document.model(), 2);
+  require(system.elements == std::set<Id>{2, 3, 4} &&
+              system.relationships == std::set<Id>{5, 6, 7} &&
+              system.removed_views == std::set<Id>{8, 9} &&
+              system.changed_views.empty(),
+          "describe the system cascade with entire views removed");
   require(!document.apply(DeleteElement{2}), "delete a software system");
   require(document.model().elements.size() == 1 &&
               document.model().views.empty() &&
@@ -105,6 +117,18 @@ void test_shared_identity_and_history(const Model &model) {
           "cascade through contained elements and scoped views");
   require(document.undo() && encode(document.model()) == baseline,
           "undo all effects of deleting the system");
+
+  const auto link = deletion_impact(document.model(), 7);
+  require(link.elements.empty() && link.relationships == std::set<Id>{7} &&
+              link.removed_views.empty() &&
+              link.changed_views == std::set<Id>{9},
+          "describe the effect of deleting one relationship");
+  require(!document.apply(DeleteRelationship{7}) &&
+              document.model().views.at(8) == model.views.at(8) &&
+              !document.model().views.at(9).routes.contains(7),
+          "delete exactly the relationship and its displayed route");
+  require(document.undo() && encode(document.model()) == baseline,
+          "undo the relationship deletion byte for byte");
 }
 
 void test_invalid_mutations(const Model &model) {

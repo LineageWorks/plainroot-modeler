@@ -324,12 +324,6 @@ msgstr "في هذا النموذج تغييرات غير محفوظة. احفظ�
 msgid "This model uses a newer document format."
 msgstr "يستخدم هذا النموذج تنسيق مستند أحدث."
 
-msgid "This removes the element and its connections from every view. Deleting a system also removes its containers and the views scoped to it."
-msgstr "يؤدي هذا إلى إزالة العنصر وارتباطاته من كل طرق العرض. ويحذف حذف النظام حاوياته وطرق العرض الخاصة به أيضاً."
-
-msgid "This removes the relationship from the model and every view."
-msgstr "يؤدي هذا إلى إزالة العلاقة من النموذج ومن كل طرق العرض."
-
 msgid "This view"
 msgstr "هذا العرض"
 
@@ -414,3 +408,24 @@ msgstr "الإزاحة الرأسية"
 
 msgid "Offset from the default label position in this view."
 msgstr "الإزاحة عن الموضع الافتراضي للتسمية في هذا العرض."
+
+msgid "This deletes items from the shared model. Undo restores them."
+msgstr "يؤدي هذا إلى حذف عناصر من النموذج المشترك. ويمكن استعادتها بالتراجع."
+
+msgid "Elements to delete"
+msgstr "العناصر التي ستُحذف"
+
+msgid "Relationships to delete"
+msgstr "العلاقات التي ستُحذف"
+
+msgid "Views to delete"
+msgstr "طرق العرض التي ستُحذف"
+
+msgid "Views to update"
+msgstr "طرق العرض التي ستتغير"
+
+msgid "Additional items are included in the total above."
+msgstr "يشمل العدد أعلاه عناصر إضافية."
+
+msgid "The model changed. Reopen this confirmation to review the affected items."
+msgstr "تغيّر النموذج. أعد فتح نافذة التأكيد لمراجعة العناصر المتأثرة."

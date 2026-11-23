@@ -38,6 +38,21 @@ After model-wide deletion, pointer and keyboard tests verify focus moves to
 the next surviving sibling. At 390×844, deleting the last child opens the
 navigator with focus on the parent, and undo restores the original bytes.
 
+## Model-wide deletion confirmation
+
+The confirmation names the target and its affected elements, relationships,
+and views. It distinguishes diagrams that will disappear from diagrams that
+will lose placements or routes. Each section shows its exact total and up to
+six names. The document uses the same cascade calculation for the preview
+and the confirmed edit. A changed revision requires reopening the summary.
+
+Document tests cover Reader, software system, and relationship cascades.
+Workspace event tests check the semantic text, keyboard scrolling of a long
+report, cancel and focus restoration, stale confirmation, and exact undo.
+All seven tests passed in the workspace and the independent release checkout.
+The installed Wayland captures show the three different deletion scopes.
+[Reader in Arabic at 390×844](evidence/delete-ar-390x844.png) · [Relationship in Hebrew at 768×1024](evidence/delete-he-768x1024.png) · [System in German at 1366×768](evidence/delete-de-1366x768.png)
+
 ## Manual relationship routing
 
 Select a relationship visible in the active view and choose **Edit route**

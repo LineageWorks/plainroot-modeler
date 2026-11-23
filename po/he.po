@@ -324,12 +324,6 @@ msgstr "יש במודל שינויים שלא נשמרו. כדי להמשיך י
 msgid "This model uses a newer document format."
 msgstr "המודל משתמש בתבנית מסמך חדשה יותר."
 
-msgid "This removes the element and its connections from every view. Deleting a system also removes its containers and the views scoped to it."
-msgstr "הפעולה מסירה את הרכיב ואת קשריו מכל התצוגות. מחיקת מערכת מסירה גם את המכולות והתצוגות השייכות לה."
-
-msgid "This removes the relationship from the model and every view."
-msgstr "הפעולה מסירה את הקשר מהמודל ומכל התצוגות."
-
 msgid "This view"
 msgstr "תצוגה זו"
 
@@ -414,3 +408,24 @@ msgstr "היסט אנכי"
 
 msgid "Offset from the default label position in this view."
 msgstr "היסט ממיקום ברירת המחדל של התווית בתצוגה זו."
+
+msgid "This deletes items from the shared model. Undo restores them."
+msgstr "הפעולה מוחקת פריטים מהמודל המשותף. אפשר לשחזר אותם באמצעות ביטול הפעולה."
+
+msgid "Elements to delete"
+msgstr "רכיבים למחיקה"
+
+msgid "Relationships to delete"
+msgstr "קשרים למחיקה"
+
+msgid "Views to delete"
+msgstr "תצוגות למחיקה"
+
+msgid "Views to update"
+msgstr "תצוגות לעדכון"
+
+msgid "Additional items are included in the total above."
+msgstr "הסכום שלמעלה כולל פריטים נוספים."
+
+msgid "The model changed. Reopen this confirmation to review the affected items."
+msgstr "המודל השתנה. יש לפתוח מחדש את חלון האישור כדי לבדוק אילו פריטים יושפעו."

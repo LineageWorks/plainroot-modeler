@@ -82,6 +82,51 @@ const Route *find_route(const Model &model, Id view_id, Id relationship) {
   return route == view->second.routes.end() ? nullptr : &route->second;
 }
 
+std::string describe_deletion(const Model &model, Id id) {
+  const auto impact = deletion_impact(model, id);
+  std::string report =
+      _("This deletes items from the shared model. Undo restores them.");
+  const auto section = [&](const char *heading, const std::set<Id> &ids,
+                           const auto &items, auto label) {
+    if (ids.empty())
+      return;
+    constexpr std::size_t visible_names = 6;
+    report += "\n\n";
+    report += heading;
+    report += " (" + std::to_string(ids.size()) + ")";
+    std::size_t listed = 0;
+    const auto append = [&](Id item) {
+      auto name = items.at(item).*label;
+      std::ranges::replace_if(
+          name, [](char c) { return c == '\n' || c == '\r' || c == '\t'; },
+          ' ');
+      report += "\n• " + name + " #" + std::to_string(item);
+      ++listed;
+    };
+    if (ids.contains(id))
+      append(id);
+    for (const Id item : ids) {
+      if (listed == visible_names)
+        break;
+      if (item != id)
+        append(item);
+    }
+    if (ids.size() > visible_names) {
+      report += "\n";
+      report += _("Additional items are included in the total above.");
+    }
+  };
+  section(_("Elements to delete"), impact.elements, model.elements,
+          &Element::name);
+  section(_("Relationships to delete"), impact.relationships,
+          model.relationships, &Relationship::label);
+  section(_("Views to delete"), impact.removed_views, model.views,
+          &View::title);
+  section(_("Views to update"), impact.changed_views, model.views,
+          &View::title);
+  return report;
+}
+
 } // namespace
 
 plainroot_ui_widget *Workspace::menu_item(plainroot_ui_widget *menu,
@@ -690,19 +735,20 @@ void Workspace::delete_selection() {
                           : std::optional<Id>{element->second.parent};
   if (!parent && !model.relationships.contains(id))
     return;
-  form(_("Delete from model"),
-       parent
-           ? _("This removes the element and its connections from every view. "
-               "Deleting a system also removes its containers and the views "
-               "scoped to it.")
-           : _("This removes the relationship from the model and every view."),
-       _("Delete from model"), {}, [this, id, parent](Form &input) {
-         if (!apply(parent ? Command{DeleteElement{id}}
-                           : Command{DeleteRelationship{id}}))
-           return input.fail(problem_message(issue_->problem));
-         input.after = [this, id, parent] { focus_after_delete(id, parent); };
-         return true;
-       });
+  form(
+      _("Delete from model"), describe_deletion(model, id),
+      _("Delete from model"), {},
+      [this, id, parent, revision = document_.revision()](Form &input) {
+        if (revision != document_.revision())
+          return input.fail(_("The model changed. Reopen this confirmation "
+                              "to review the affected items."));
+        if (!apply(parent ? Command{DeleteElement{id}}
+                          : Command{DeleteRelationship{id}}))
+          return input.fail(problem_message(issue_->problem));
+        input.after = [this, id, parent] { focus_after_delete(id, parent); };
+        return true;
+      },
+      std::nullopt, true);
 }
 
 void Workspace::undo() {

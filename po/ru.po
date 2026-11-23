@@ -324,12 +324,6 @@ msgstr "В модели есть несохранённые изменения. 
 msgid "This model uses a newer document format."
 msgstr "Эта модель использует более новый формат документа."
 
-msgid "This removes the element and its connections from every view. Deleting a system also removes its containers and the views scoped to it."
-msgstr "Элемент и его связи будут удалены из всех представлений. Удаление системы также удаляет её контейнеры и относящиеся к ней представления."
-
-msgid "This removes the relationship from the model and every view."
-msgstr "Связь будет удалена из модели и всех представлений."
-
 msgid "This view"
 msgstr "Это представление"
 
@@ -414,3 +408,24 @@ msgstr "Смещение по вертикали"
 
 msgid "Offset from the default label position in this view."
 msgstr "Смещение относительно стандартного положения подписи в этом представлении."
+
+msgid "This deletes items from the shared model. Undo restores them."
+msgstr "Объекты будут удалены из общей модели. Удаление можно отменить."
+
+msgid "Elements to delete"
+msgstr "Удаляемые элементы"
+
+msgid "Relationships to delete"
+msgstr "Удаляемые связи"
+
+msgid "Views to delete"
+msgstr "Удаляемые представления"
+
+msgid "Views to update"
+msgstr "Изменяемые представления"
+
+msgid "Additional items are included in the total above."
+msgstr "В указанное выше число входят и другие объекты."
+
+msgid "The model changed. Reopen this confirmation to review the affected items."
+msgstr "Модель изменилась. Снова откройте окно подтверждения, чтобы проверить затронутые объекты."

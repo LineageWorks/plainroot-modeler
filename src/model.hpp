@@ -4,6 +4,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <variant>
@@ -97,8 +98,16 @@ struct Issue {
   bool operator==(const Issue &) const = default;
 };
 
+struct DeletionImpact {
+  std::set<Id> elements;
+  std::set<Id> relationships;
+  std::set<Id> removed_views;
+  std::set<Id> changed_views;
+};
+
 std::optional<Issue> validate(const Model &model);
 bool in_scope(const View &view, Id id, const Element &element);
+DeletionImpact deletion_impact(const Model &model, Id id);
 
 struct PutElement {
   Id id;
