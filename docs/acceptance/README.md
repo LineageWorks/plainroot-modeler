@@ -38,6 +38,41 @@ After model-wide deletion, pointer and keyboard tests verify focus moves to
 the next surviving sibling. At 390×844, deleting the last child opens the
 navigator with focus on the parent, and undo restores the original bytes.
 
+## Canvas appearance
+
+Diagram labels follow the Toolkit font size. A text-size change rebuilds
+label bounds and route anchors with the same model and camera. Fit and zoom
+controls and the legend wrap at reduced widths. A visible perimeter marks
+keyboard focus. When the accent fails the canvas contrast threshold,
+selected connectors, captions, and outlines use a stronger theme role.
+
+The table reports contrast from emitted commands for the selected connector
+against the canvas and boundary, the focus outline against the canvas,
+and the selected caption against its label surface. The connector column
+uses the lower of the two ratios. [W3C non-text contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
+
+| Toolkit preset | Selected connector | Focus outline | Selected caption |
+| --- | ---: | ---: | ---: |
+| Light | 7.03:1 | 7.03:1 | 6.72:1 |
+| Dark | 6.97:1 | 7.64:1 | 5.10:1 |
+| High contrast | 21.00:1 | 21.00:1 | 11.71:1 |
+
+Before the change, the high-contrast accent gave the selected connector
+2.97:1 and its caption 1.66:1.
+
+The automated appearance test applies a 24-unit font in both directions at
+the three reference sizes. It checks that diagram text geometry grows and
+the appearance changes leave the document bytes and revision intact. All
+seven tests passed in the independent release checkout.
+
+The Wayland captures use the mixed-script fixture with the Toolkit preset
+and font size applied by a temporary test launcher. The high-contrast
+preset still displays low-contrast blue labels on some shared controls.
+[Light in German at 390×844](evidence/theme-light-de-390x844.png) · [Dark in Hebrew at 768×1024](evidence/theme-dark-he-768x1024.png) · [High contrast in Arabic at 1366×768](evidence/theme-high-contrast-ar-1366x768.png)
+
+Five medium-fixture runs on the named 60 Hz reference measured 16.27–16.41 ms
+p95 over 300 actions per run. [Appearance timing traces](evidence/appearance-timing/)
+
 ## Workspace pane sizing
 
 When both side panes are open in the wide layout, drag either divider or

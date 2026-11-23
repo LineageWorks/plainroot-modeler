@@ -2,6 +2,7 @@
 
 #include "strings.hpp"
 
+#include <plainroot/ui/content.h>
 #include <plainroot/ui/style.h>
 #include <unicode/unistr.h>
 
@@ -77,7 +78,7 @@ bool Workspace::build() {
       inspector_minimum, pane_divider_width, 1);
   navigator_ = box(PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
   surface_ = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
-  auto *viewport_actions = box(PLAINROOT_UI_AXIS_HORIZONTAL, 4, 0);
+  auto *viewport_actions = plainroot_ui_wrap_create_v1(context_, 4, 4, 0);
   auto *navigation_scroll = plainroot_ui_vertical_scroll_area_create_v1(
       context_, navigator_minimum, 0, 1);
   auto *footer = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
@@ -134,9 +135,7 @@ bool Workspace::build() {
   status_ = label(footer, "", PLAINROOT_UI_LABEL_BODY_MEDIUM);
   auto *legend_padding =
       plainroot_ui_padding_create_v1(context_, 12, 0, 12, 8, 0);
-  legend_ = legend_padding
-                ? label(legend_padding, "", PLAINROOT_UI_LABEL_BODY_SMALL)
-                : nullptr;
+  legend_ = plainroot_ui_rich_text_create_v1(context_, 0, 0);
   if (!title_ || !status_ || !legend_)
     return false;
   const auto add = [](auto *parent, auto *child) {
@@ -147,9 +146,10 @@ bool Workspace::build() {
       !add(body_, navigator_) || !add(body_, surface_) ||
       !add(surface_, padding) || !add(surface_, canvas_.widget()) ||
       !add(surface_, viewport_actions) || !add(surface_, legend_padding) ||
-      !add(navigator_, search_) || !add(navigator_, navigation_scroll) ||
-      !add(navigation_scroll, tree_) || !add(navigator_, pages_) ||
-      !build_inspector(body_) || !arrange_panes(true) ||
+      !add(legend_padding, legend_) || !add(navigator_, search_) ||
+      !add(navigator_, navigation_scroll) || !add(navigation_scroll, tree_) ||
+      !add(navigator_, pages_) || !build_inspector(body_) ||
+      !arrange_panes(true) ||
       plainroot_ui_context_set_root_v1(context_, root) !=
           PLAINROOT_UI_RESULT_OK)
     return false;
@@ -333,7 +333,7 @@ void Workspace::set_view(Id id) {
   cancel_click_move();
   view_ = id;
   set_title();
-  canvas_.show(document_.model(), id, false);
+  canvas_.show(document_.snapshot(), id, false);
   update_inspector();
   redraw();
 }
@@ -357,11 +357,16 @@ void Workspace::set_title() {
   const auto view = model.views.find(view_);
   set_text(title_, view == model.views.end() ? _("No active view")
                                              : view->second.title);
-  set_text(legend_,
-           view == model.views.end() ? ""
-           : view->second.kind == ViewKind::container
-               ? _("Person · Container · Directed relationship")
-               : _("Person · Software system · Directed relationship"));
+  plainroot_ui_rich_text_clear_v1(legend_);
+  if (view != model.views.end()) {
+    const auto *legend =
+        view->second.kind == ViewKind::container
+            ? _("Person · Container · Directed relationship")
+            : _("Person · Software system · Directed relationship");
+    plainroot_ui_rich_text_append_v1(legend_, legend, length(legend),
+                                     PLAINROOT_UI_COLOR_TEXT_PRIMARY, 0,
+                                     nullptr, 0, nullptr, nullptr);
+  }
 }
 
 void Workspace::resize(std::uint32_t width) {

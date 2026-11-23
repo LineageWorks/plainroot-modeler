@@ -2,6 +2,7 @@
 #include "model_file.hpp"
 #include "workspace_form.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdlib>
@@ -91,8 +92,11 @@ struct WorkspaceTest {
   plainroot_ui_rect_v1 bounds{sizeof(bounds), 0, 0, 1366, 768};
 
   void layout() {
-    check(plainroot_ui_context_layout_v1(ui, &bounds) == PLAINROOT_UI_RESULT_OK,
-          "layout workspace");
+    const auto laid_out = plainroot_ui_context_layout_v1(ui, &bounds);
+    if (laid_out != PLAINROOT_UI_RESULT_OK)
+      std::cerr << "layout result " << laid_out << " at " << bounds.width << "×"
+                << bounds.height << '\n';
+    check(laid_out == PLAINROOT_UI_RESULT_OK, "layout workspace");
     const std::unique_ptr<plainroot_render_command_list_v2,
                           decltype(&plainroot_render_command_list_v2_destroy)>
         commands(plainroot_render_command_list_v2_create(),
@@ -622,11 +626,113 @@ struct WorkspaceTest {
     check(workspace.page_index_ == 1, "page forward after shrinking navigator");
   }
 
+  void verify_appearance() {
+    auto &canvas = workspace.canvas_;
+    const auto &document = workspace.document_;
+    const auto baseline = encode(document.model());
+    const auto original_revision = document.revision();
+    using Color = std::array<float, 4>;
+    const auto luminance = [](const Color &color) {
+      const auto linear = [](double component) {
+        return component <= 0.04045
+                   ? component / 12.92
+                   : std::pow((component + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * linear(color[0]) + 0.7152 * linear(color[1]) +
+             0.0722 * linear(color[2]);
+    };
+    const auto ratio = [&](const Color &a, const Color &b) {
+      return (std::max(luminance(a), luminance(b)) + 0.05) /
+             (std::min(luminance(a), luminance(b)) + 0.05);
+    };
+    size(1366, 768);
+    const auto original_height =
+        canvas.scene_.nodes.front().labels.front().box.height;
+    for (const auto preset : {PLAINROOT_UI_THEME_LIGHT, PLAINROOT_UI_THEME_DARK,
+                              PLAINROOT_UI_THEME_HIGH_CONTRAST}) {
+      plainroot_ui_theme_v5 theme{};
+      theme.struct_size = sizeof(theme);
+      check(plainroot_ui_theme_default_v5(preset, &theme) ==
+                PLAINROOT_UI_RESULT_OK,
+            "load a Toolkit preset");
+      auto &metrics = theme.base.base.base.base;
+      metrics.font_size = 24;
+      const auto color = [&](std::uint32_t role) {
+        Color color{};
+        check(plainroot_ui_theme_color_v5(&theme, role, color.data()) ==
+                  PLAINROOT_UI_RESULT_OK,
+              "resolve a semantic theme role");
+        return color;
+      };
+      check(plainroot_ui_context_set_theme_v5(ui, &theme) ==
+                PLAINROOT_UI_RESULT_OK,
+            "apply enlarged text and semantic colors");
+      workspace.select(5, false);
+      size(390, 844);
+      size(768, 1024);
+      size(1366, 768);
+      check(canvas.scene_.nodes.front().labels.front().box.height >
+                original_height * 1.4,
+            "rebuild diagram label geometry when the UI font grows");
+      tab_to(canvas.widget());
+      const std::unique_ptr<plainroot_render_command_list_v2,
+                            decltype(&plainroot_render_command_list_v2_destroy)>
+          commands(plainroot_render_command_list_v2_create(),
+                   plainroot_render_command_list_v2_destroy);
+      check(commands && canvas.draw(commands.get(), metrics.focus_width),
+            "draw the themed canvas and its keyboard focus");
+      Color relationship{}, caption{}, focus{};
+      const auto count = plainroot_render_command_list_v2_count(commands.get());
+      for (std::size_t i = 0; i < count; ++i) {
+        plainroot_render_command_v2 command{};
+        command.struct_size = sizeof(command);
+        check(plainroot_render_command_list_v2_get(commands.get(), i, &command),
+              "inspect painted diagram commands");
+        if (command.base.type == PLAINROOT_RENDER_COMMAND_POLYLINE)
+          std::copy_n(command.base.spectrum + 2, 4, relationship.begin());
+        if (command.base.type == PLAINROOT_RENDER_COMMAND_TEXT_LAYOUT)
+          std::copy_n(command.base.color, 4, caption.begin());
+        if (i == count - 1 &&
+            command.base.type == PLAINROOT_RENDER_COMMAND_RECTANGLE)
+          std::copy_n(command.base.color, 4, focus.begin());
+      }
+      const auto surface = color(PLAINROOT_UI_COLOR_SURFACE_V3);
+      const auto boundary = color(PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
+      const auto label = color(PLAINROOT_UI_COLOR_SURFACE_CONTAINER_HIGH_V3);
+      const auto selected_ratio =
+          std::min(ratio(relationship, surface), ratio(relationship, boundary));
+      const auto focus_ratio = ratio(focus, surface);
+      const auto label_ratio = ratio(caption, label);
+      check(relationship[3] > 0 && selected_ratio >= 3,
+            "selected connectors meet 3:1 on both diagram surfaces");
+      check(focus[3] > 0 && focus_ratio >= 3,
+            "canvas keyboard focus meets 3:1 on the diagram surface");
+      check(caption[3] > 0 && label_ratio >= 4.5,
+            "selected connector captions meet 4.5:1 on their label surface");
+      std::cout << "appearance " << preset << " connector=" << selected_ratio
+                << " focus=" << focus_ratio << " caption=" << label_ratio
+                << '\n';
+    }
+    plainroot_ui_theme_v5 normal{};
+    normal.struct_size = sizeof(normal);
+    check(plainroot_ui_theme_default_v5(PLAINROOT_UI_THEME_LIGHT, &normal) ==
+                  PLAINROOT_UI_RESULT_OK &&
+              plainroot_ui_context_set_theme_v5(ui, &normal) ==
+                  PLAINROOT_UI_RESULT_OK,
+          "restore default layout appearance");
+    workspace.fit();
+    layout();
+    check(document.revision() == original_revision &&
+              encode(document.model()) == baseline,
+          "appearance changes leave model bytes and revision unchanged");
+  }
+
   void verify() {
     size(1366, 768);
     const auto &doc = workspace.document_;
     check(doc.model().views.size() == 2, "fixture has two views");
     const auto original = *encode(doc.model());
+    verify_appearance();
     verify_pane_sizes();
     verify_view_navigation();
     verify_compact_delete();

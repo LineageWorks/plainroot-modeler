@@ -22,6 +22,24 @@ rendering::Color color(plainroot_ui_context *context, std::uint32_t role) {
   return {values[0], values[1], values[2], values[3]};
 }
 
+double luminance(rendering::Color color) {
+  const auto linear = [](double channel) {
+    return channel <= 0.04045 ? channel / 12.92
+                              : std::pow((channel + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * linear(color.red) + 0.7152 * linear(color.green) +
+         0.0722 * linear(color.blue);
+}
+
+bool has_contrast(rendering::Color ink, rendering::Color background,
+                  double target) {
+  const auto ink_light = luminance(ink);
+  const auto background_light = luminance(background);
+  return (std::max(ink_light, background_light) + 0.05) /
+             (std::min(ink_light, background_light) + 0.05) >=
+         target;
+}
+
 bool intersects(Rect a, Rect b) {
   return a.x <= b.x + b.width && b.x <= a.x + a.width &&
          a.y <= b.y + b.height && b.y <= a.y + a.height;
@@ -153,7 +171,8 @@ DiagramCanvas::Text &DiagramCanvas::shaped(std::string_view text,
     plainroot_render_text_paragraph_options_v1 options{};
     options.struct_size = sizeof(options);
     options.max_width = role == LabelRole::relationship ? 156.0f : 210.0f;
-    options.font_size = role == LabelRole::title ? 16.0f : 12.0f;
+    options.font_size =
+        (role == LabelRole::title ? 16.0f : 12.0f) * text_scale_;
     options.line_spacing = 1;
     const auto direction =
         plainroot_i18n_get_layout_direction_for_tag_v1(language_.c_str());
@@ -194,12 +213,13 @@ DiagramCanvas::Text &DiagramCanvas::shaped(std::string_view text,
   return *item->second;
 }
 
-void DiagramCanvas::show(const Model &model, Id view, bool refit) {
+void DiagramCanvas::show(std::shared_ptr<const Model> model, Id view,
+                         bool refit) {
   std::erase_if(view_cameras_, [&](const auto &entry) {
-    return !model.views.contains(entry.first);
+    return !model->views.contains(entry.first);
   });
   if (view != view_) {
-    if (!fit_pending_ && model.views.contains(view_))
+    if (!fit_pending_ && model->views.contains(view_))
       view_cameras_.insert_or_assign(
           view_, ViewportCamera{camera_, viewport_.center()});
     view_ = view;
@@ -215,18 +235,23 @@ void DiagramCanvas::show(const Model &model, Id view, bool refit) {
       fit_pending_ = false;
     }
   }
+  model_ = std::move(model);
+  rebuild_scene();
+  if (refit)
+    fit();
+}
+
+void DiagramCanvas::rebuild_scene() {
   for (auto &[key, layout] : text_)
     layout->used = false;
   scene_ = make_scene(
-      model, view,
+      *model_, view_,
       [this](std::string_view text, LabelRole role) {
         const auto &shape = shaped(text, role);
         return Point{shape.metrics.width, shape.metrics.height};
       },
       kind_name);
   std::erase_if(text_, [](const auto &item) { return !item.second->used; });
-  if (refit)
-    fit();
 }
 
 void DiagramCanvas::reset_cameras() {
@@ -289,10 +314,16 @@ void DiagramCanvas::reveal(Id id) {
 }
 
 int DiagramCanvas::render(void *data, const plainroot_ui_rect_v1 *bounds,
-                          const plainroot_ui_theme_v1 *,
+                          const plainroot_ui_theme_v1 *theme,
                           plainroot_render_command_list_v2 *commands) {
   auto &self = *static_cast<DiagramCanvas *>(data);
   try {
+    const float scale = theme->font_size / 16.0f;
+    if (scale != self.text_scale_ && self.model_) {
+      self.text_scale_ = scale;
+      self.text_.clear();
+      self.rebuild_scene();
+    }
     if (self.viewport_.width != bounds->width ||
         self.viewport_.height != bounds->height) {
       const auto previous = self.viewport_.center();
@@ -315,17 +346,46 @@ int DiagramCanvas::render(void *data, const plainroot_ui_rect_v1 *bounds,
       self.reveal_pending_ = 0;
       self.reveal(id);
     }
-    return self.draw(commands);
+    return self.draw(commands, theme->focus_width);
   } catch (...) {
     return 0;
   }
 }
 
-int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands) {
+int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands,
+                        float focus_width) {
   const auto surface = color(context_, PLAINROOT_UI_COLOR_SURFACE_V3);
   const auto border = color(context_, PLAINROOT_UI_COLOR_OUTLINE_V3);
   const auto foreground = color(context_, PLAINROOT_UI_COLOR_ON_SURFACE_V3);
   const auto primary = color(context_, PLAINROOT_UI_COLOR_PRIMARY_V3);
+  const auto boundary_fill =
+      color(context_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
+  const auto label_fill =
+      color(context_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_HIGH_V3);
+  const bool accent_stroke = has_contrast(primary, surface, 3) &&
+                             has_contrast(primary, boundary_fill, 3);
+  const auto selected_stroke = accent_stroke ? primary : foreground;
+  const auto selected_caption =
+      has_contrast(primary, label_fill, 4.5) ? primary : foreground;
+  struct CardColors {
+    rendering::Color fill;
+    rendering::Color ink;
+    rendering::Color selection;
+  };
+  const auto card_colors = [&](std::uint32_t fill, std::uint32_t ink) {
+    const auto background = color(context_, fill);
+    const bool use_accent =
+        accent_stroke && has_contrast(primary, background, 3);
+    return CardColors{background, color(context_, ink),
+                      use_accent ? primary : border};
+  };
+  const auto person = card_colors(PLAINROOT_UI_COLOR_SECONDARY_CONTAINER_V3,
+                                  PLAINROOT_UI_COLOR_ON_SECONDARY_CONTAINER_V3);
+  const auto system = card_colors(PLAINROOT_UI_COLOR_TERTIARY_CONTAINER_V3,
+                                  PLAINROOT_UI_COLOR_ON_TERTIARY_CONTAINER_V3);
+  const auto container =
+      card_colors(PLAINROOT_UI_COLOR_PRIMARY_CONTAINER_V3,
+                  PLAINROOT_UI_COLOR_ON_PRIMARY_CONTAINER_V3);
   rendering::Canvas2D canvas(commands, render_rect(viewport_));
   canvas.fill_rect(render_rect(viewport_), surface);
   const auto top_left = camera_.unproject({viewport_.x, viewport_.y});
@@ -355,14 +415,13 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands) {
   };
   if (scene_.boundary && intersects(scene_.boundary->box, visible)) {
     const auto &boundary = *scene_.boundary;
-    card(canvas, project_rect(boundary.box),
-         color(context_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3), border,
-         1);
+    card(canvas, project_rect(boundary.box), boundary_fill, border, 1);
     label(boundary.label, foreground);
   }
   const auto draw_edge = [&](const Edge &edge) {
     if (visible_edge(edge, visible))
-      arrow(canvas, camera_, edge, edge.id == selection_ ? primary : foreground,
+      arrow(canvas, camera_, edge,
+            edge.id == selection_ ? selected_stroke : foreground,
             edge.id == selection_ ? 2.8f : 1.6f);
   };
   for (const auto &edge : scene_.edges)
@@ -370,21 +429,14 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands) {
   for (const auto &node : scene_.nodes) {
     if (!intersects(node.box, visible))
       continue;
-    const auto fill = node.kind == ElementKind::person
-                          ? PLAINROOT_UI_COLOR_SECONDARY_CONTAINER_V3
-                      : node.kind == ElementKind::system
-                          ? PLAINROOT_UI_COLOR_TERTIARY_CONTAINER_V3
-                          : PLAINROOT_UI_COLOR_PRIMARY_CONTAINER_V3;
-    const auto ink = node.kind == ElementKind::person
-                         ? PLAINROOT_UI_COLOR_ON_SECONDARY_CONTAINER_V3
-                     : node.kind == ElementKind::system
-                         ? PLAINROOT_UI_COLOR_ON_TERTIARY_CONTAINER_V3
-                         : PLAINROOT_UI_COLOR_ON_PRIMARY_CONTAINER_V3;
-    card(canvas, project_rect(node.box), color(context_, fill),
-         node.id == selection_ ? primary : border,
+    const auto &colors = node.kind == ElementKind::person   ? person
+                         : node.kind == ElementKind::system ? system
+                                                            : container;
+    card(canvas, project_rect(node.box), colors.fill,
+         node.id == selection_ ? colors.selection : border,
          node.id == selection_ ? 3.0f : 1.0f);
     for (const auto &text : node.labels)
-      label(text, color(context_, ink));
+      label(text, colors.ink);
   }
   for (const auto &edge : scene_.edges) {
     const auto box = edge.label.box;
@@ -392,9 +444,8 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands) {
       canvas.fill_rect(
           render_rect(project_rect(
               {box.x - 4, box.y - 2, box.width + 8, box.height + 4})),
-          color(context_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_HIGH_V3),
-          static_cast<float>(2 * zoom));
-      label(edge.label, edge.id == selection_ ? primary : foreground);
+          label_fill, static_cast<float>(2 * zoom));
+      label(edge.label, edge.id == selection_ ? selected_caption : foreground);
     }
     if (edge.id == selection_) {
       const double radius = 4.0 / zoom;
@@ -403,8 +454,24 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands) {
           canvas.fill_ellipse(
               render_rect(project_rect(
                   {bend.x - radius, bend.y - radius, radius * 2, radius * 2})),
-              primary);
+              selected_stroke);
     }
+  }
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  if (plainroot_ui_widget_accessibility_v1(widget_, &info) ==
+          PLAINROOT_UI_RESULT_OK &&
+      (info.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED)) {
+    const auto [x, y, width, height] = viewport_;
+    const auto stroke =
+        std::min({static_cast<double>(std::max(2.0f, focus_width)), width / 2,
+                  height / 2});
+    for (const Rect edge :
+         {Rect{x, y, width, stroke},
+          Rect{x, y + height - stroke, width, stroke},
+          Rect{x, y + stroke, stroke, height - 2 * stroke},
+          Rect{x + width - stroke, y + stroke, stroke, height - 2 * stroke}})
+      canvas.fill_rect(render_rect(edge), selected_stroke);
   }
   return canvas.error() == rendering::CanvasError::none;
 }

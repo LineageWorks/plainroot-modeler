@@ -17,7 +17,7 @@ public:
   DiagramCanvas &operator=(const DiagramCanvas &) = delete;
 
   plainroot_ui_widget *widget() const { return widget_; }
-  void show(const Model &model, Id view, bool refit);
+  void show(std::shared_ptr<const Model> model, Id view, bool refit);
   void reset_cameras();
   void select(Id id) { selection_ = id; }
   void fit();
@@ -33,6 +33,7 @@ public:
   std::function<bool()> on_cancel;
 
 private:
+  friend struct WorkspaceTest;
   struct Text;
   struct ViewportCamera {
     Camera camera;
@@ -48,12 +49,15 @@ private:
                                       uint8_t *handled);
   static plainroot_ui_result_v1 scroll(void *data, plainroot_ui_widget *,
                                        float x, float y, uint8_t *handled);
-  int draw(plainroot_render_command_list_v2 *commands);
+  void rebuild_scene();
+  int draw(plainroot_render_command_list_v2 *commands, float focus_width);
 
   plainroot_ui_context *context_;
   plainroot_ui_widget *widget_{};
   plainroot_render_text_context *fonts_{};
   std::string language_;
+  std::shared_ptr<const Model> model_;
+  float text_scale_{1};
   std::map<TextKey, std::unique_ptr<Text>> text_;
   Scene scene_;
   Camera camera_;

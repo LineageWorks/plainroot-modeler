@@ -289,7 +289,7 @@ void Workspace::refresh(bool refit) {
   plainroot_ui_tree_set_selected_v1(
       tree_, tree_nodes_.contains(tree_selection) ? tree_selection : 0);
   canvas_.select(selected_);
-  canvas_.show(model, view_, refit);
+  canvas_.show(document_.snapshot(), view_, refit);
   update_inspector();
   redraw();
 }
