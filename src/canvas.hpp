@@ -24,6 +24,7 @@ public:
   void pan(Point logical_delta) { camera_.pan(logical_delta); }
   Point near_center() const { return camera_.unproject(viewport_.center()); }
   void reveal(Id id);
+  std::function<bool()> pointer_blocked;
   std::function<void(Id)> on_select;
   std::function<bool(Point)> on_place;
   std::function<bool(Point)> on_nudge;

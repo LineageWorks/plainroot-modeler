@@ -24,11 +24,35 @@ void event(plainroot_ui_context *ui, std::uint32_t type, std::uint32_t key,
         "event dispatch");
 }
 
-void focus(plainroot_ui_widget *widget) {
-  check(plainroot_ui_widget_accessibility_perform_action_v1(
-            widget, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
+plainroot_ui_accessibility_info_v1
+semantics(const plainroot_ui_widget *widget) {
+  plainroot_ui_accessibility_info_v1 info{};
+  info.struct_size = sizeof(info);
+  check(plainroot_ui_widget_accessibility_v1(widget, &info) ==
             PLAINROOT_UI_RESULT_OK,
-        "focus widget");
+        "read widget semantics");
+  return info;
+}
+
+bool focused(const plainroot_ui_widget *widget) {
+  return (semantics(widget).state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) != 0;
+}
+
+const plainroot_ui_widget *named_child(const plainroot_ui_widget *parent,
+                                       std::string_view name) {
+  std::size_t count{};
+  plainroot_ui_widget_accessibility_child_count_v1(parent, &count);
+  for (std::size_t i = 0; i < count; ++i) {
+    const plainroot_ui_widget *child{};
+    if (plainroot_ui_widget_accessibility_child_at_v1(parent, i, &child) !=
+        PLAINROOT_UI_RESULT_OK)
+      continue;
+    const auto info = semantics(child);
+    if (info.name_utf8 &&
+        std::string_view(info.name_utf8, info.name_length) == name)
+      return child;
+  }
+  return nullptr;
 }
 
 } // namespace
@@ -61,7 +85,8 @@ struct WorkspaceTest {
     layout();
   }
 
-  void click(plainroot_ui_widget *widget) {
+  void click(const plainroot_ui_widget *widget) {
+    check(widget != nullptr, "pointer target exists");
     layout();
     plainroot_ui_rect_v1 item{};
     item.struct_size = sizeof(item);
@@ -71,6 +96,7 @@ struct WorkspaceTest {
           "pointer target has bounds");
     const auto x = item.x + item.width / 2;
     const auto y = item.y + item.height / 2;
+    event(ui, PLAINROOT_UI_EVENT_POINTER_MOVE, 0, x, y);
     event(ui, PLAINROOT_UI_EVENT_POINTER_DOWN, 0, x, y);
     event(ui, PLAINROOT_UI_EVENT_POINTER_UP, 0, x, y);
   }
@@ -80,14 +106,57 @@ struct WorkspaceTest {
     event(ui, PLAINROOT_UI_EVENT_KEY_UP, id);
   }
 
-  void activate(plainroot_ui_widget *widget) {
-    layout();
-    focus(widget);
+  void activate(const plainroot_ui_widget *widget) {
+    tab_to(widget);
     key(PLAINROOT_UI_KEY_ENTER);
   }
 
+  void tab_to(const plainroot_ui_widget *widget) {
+    check(widget != nullptr, "keyboard target exists");
+    layout();
+    for (int attempt = 0; attempt < 64 && !focused(widget); ++attempt)
+      key(PLAINROOT_UI_KEY_TAB);
+    check(focused(widget), "keyboard reaches target by Tab");
+  }
+
+  void select_reader() {
+    tab_to(workspace.tree_);
+    key(PLAINROOT_UI_KEY_HOME);
+    plainroot_ui_tree_node_info_v1 reader{};
+    reader.struct_size = sizeof(reader);
+    for (int attempt = 0; attempt < 16; ++attempt) {
+      check(plainroot_ui_tree_get_node_info_v1(workspace.tree_, 1, &reader) ==
+                PLAINROOT_UI_RESULT_OK,
+            "Reader row exists in the navigator");
+      if (reader.focused)
+        break;
+      key(PLAINROOT_UI_KEY_DOWN);
+    }
+    check(reader.focused, "keyboard navigation focuses Reader");
+    key(PLAINROOT_UI_KEY_ENTER);
+    check(workspace.selected_ == 1, "keyboard selected Reader from model tree");
+  }
+
+  void add_from_keyboard(int menu_steps) {
+    activate(named_child(workspace.toolbar_, "Add"));
+    key(PLAINROOT_UI_KEY_HOME);
+    for (int i = 0; i < menu_steps; ++i)
+      key(PLAINROOT_UI_KEY_DOWN);
+    key(PLAINROOT_UI_KEY_ENTER);
+  }
+
+  void add_from_pointer(std::string_view name) {
+    click(named_child(workspace.toolbar_, "Add"));
+    std::uint32_t open{};
+    check(plainroot_ui_menu_get_open_v1(workspace.add_menu_, &open) ==
+                  PLAINROOT_UI_RESULT_OK &&
+              open,
+          "click opens the Add menu");
+    click(named_child(workspace.add_menu_, name));
+  }
+
   void enter(plainroot_ui_widget *widget, std::string_view value) {
-    focus(widget);
+    tab_to(widget);
     key(PLAINROOT_UI_KEY_SELECT_ALL);
     if (value.empty()) {
       key(PLAINROOT_UI_KEY_BACKSPACE);
@@ -103,11 +172,13 @@ struct WorkspaceTest {
     const auto &doc = workspace.document_;
     check(doc.model().views.size() == 2, "fixture has two views");
     const auto original = *encode(doc.model());
-    check(plainroot_ui_tree_focus_node_v1(workspace.tree_, 1) ==
-              PLAINROOT_UI_RESULT_OK,
-          "focus Reader row");
-    key(PLAINROOT_UI_KEY_ENTER);
-    check(workspace.selected_ == 1, "keyboard selected Reader from model tree");
+    select_reader();
+    activate(workspace.edit_);
+    check(workspace.form_ && focused(workspace.form_->controls.at(0)),
+          "the properties form focuses its name field");
+    key(PLAINROOT_UI_KEY_ESCAPE);
+    check(!workspace.form_ && focused(workspace.edit_),
+          "Escape restores focus to the properties invoker");
     activate(workspace.edit_);
     check(workspace.form_ && workspace.form_->controls.size() == 3,
           "properties form");
@@ -118,6 +189,7 @@ struct WorkspaceTest {
     size(1366, 768);
     check(workspace.form_->get(0) == "Study participant",
           "editing across responsive size changes");
+    check(focused(name), "field focus survives responsive size changes");
     activate(workspace.form_->confirmation);
     check(doc.model().elements.at(1).name == "Study participant",
           "keyboard edits shared name");
@@ -145,6 +217,9 @@ struct WorkspaceTest {
     click(workspace.place_);
     check(doc.model().views.at(8).placements.contains(1),
           "show restores placement");
+    click(workspace.reveal_);
+    check(focused(workspace.canvas_.widget()),
+          "clicking Reveal focuses the canvas");
     click(workspace.delete_);
     check(workspace.form_ && doc.model().elements.contains(1),
           "delete needs explicit confirmation");
@@ -156,7 +231,7 @@ struct WorkspaceTest {
     check(encode(doc.model()) == original,
           "GUI undo restores canonical original");
 
-    workspace.add_person();
+    add_from_keyboard(0);
     check(workspace.form_ && workspace.form_->controls.size() == 2,
           "new person form");
     enter(workspace.form_->controls[0], "Test visitor");
@@ -167,17 +242,17 @@ struct WorkspaceTest {
           "new person appears in the active view");
     plainroot_ui_context_dismiss_modal_immediately_v1(ui);
 
-    workspace.add_relationship();
+    add_from_keyboard(3);
     check(workspace.form_ && workspace.form_->controls.size() == 4,
           "relationship form");
     auto *target = workspace.form_->controls[1];
-    focus(target);
+    tab_to(target);
     key(PLAINROOT_UI_KEY_ENTER);
     key(PLAINROOT_UI_KEY_HOME);
     key(PLAINROOT_UI_KEY_ENTER);
     check(workspace.form_->choice(1) == 1, "choose a target with keyboard");
     enter(workspace.form_->controls[2], "Asks for access");
-    click(workspace.form_->confirmation);
+    activate(workspace.form_->confirmation);
     const auto connection = workspace.selected_;
     check(doc.model().relationships.at(connection).source == visitor &&
               doc.model().relationships.at(connection).target == 1 &&
@@ -188,6 +263,77 @@ struct WorkspaceTest {
     activate(workspace.undo_);
     check(encode(doc.model()) == original, "undo creation and connection");
 
+    size(390, 844);
+    add_from_pointer("Person");
+    check(workspace.form_ && workspace.form_->controls.size() == 2,
+          "open the new person form with a click in the compact layout");
+    auto *visitor_name = workspace.form_->controls.front();
+    click(visitor_name);
+    enter(visitor_name, "Pointer visitor");
+    click(workspace.form_->confirmation);
+    const auto pointer_visitor = workspace.selected_;
+    check(doc.model().elements.at(pointer_visitor).name == "Pointer visitor",
+          "create a person without dragging");
+    check(!workspace.form_, "creating a person dismisses the form");
+
+    add_from_pointer("Relationship");
+    check(workspace.form_ && workspace.form_->controls.size() == 4,
+          "open the relationship form with a click in the compact layout");
+    auto *pointer_target = workspace.form_->controls[1];
+    click(pointer_target);
+    click(named_child(pointer_target, "Reader #1"));
+    check(workspace.form_->choice(1) == 1,
+          "choose a relationship target without dragging");
+    auto *pointer_label = workspace.form_->controls[2];
+    click(pointer_label);
+    enter(pointer_label, "Asks for access");
+    click(workspace.form_->confirmation);
+    const auto pointer_connection = workspace.selected_;
+    check(doc.model().relationships.at(pointer_connection).source ==
+                  pointer_visitor &&
+              doc.model().relationships.at(pointer_connection).target == 1 &&
+              doc.model().views.at(8).routes.contains(pointer_connection),
+          "connect and label a relationship without dragging");
+    click(workspace.undo_);
+    click(workspace.undo_);
+    check(encode(doc.model()) == original,
+          "pointer undo restores the model after connecting");
+
+    size(1366, 768);
+    select_reader();
+    click(workspace.edit_);
+    check(workspace.form_ && workspace.form_->controls.size() == 3,
+          "click opens shared properties");
+    auto *click_name = workspace.form_->controls.front();
+    click(click_name);
+    enter(click_name, "Pointer reader");
+    click(workspace.form_->confirmation);
+    check(doc.model().elements.at(1).name == "Pointer reader",
+          "rename the shared element using the properties buttons");
+    click(workspace.undo_);
+
+    select_reader();
+    activate(workspace.remove_);
+    check(!doc.model().views.at(8).placements.contains(1) &&
+              doc.model().views.at(9).placements.contains(1),
+          "keyboard removal affects one view");
+    activate(workspace.place_);
+    check(doc.model().views.at(8).placements.contains(1),
+          "keyboard restores a placement");
+    activate(workspace.reveal_);
+    check(focused(workspace.canvas_.widget()),
+          "keyboard Reveal focuses the canvas");
+    activate(workspace.delete_);
+    check(workspace.form_ && doc.model().elements.contains(1),
+          "keyboard deletion opens a confirmation");
+    activate(workspace.form_->confirmation);
+    check(!doc.model().elements.contains(1),
+          "keyboard confirms deletion from the shared model");
+    for (int i = 0; i < 3; ++i)
+      activate(workspace.undo_);
+    check(encode(doc.model()) == original,
+          "keyboard undo restores the layout and model");
+
     enter(workspace.search_, "reaDER");
     check(workspace.tree_nodes_.contains(1) &&
               !workspace.tree_nodes_.contains(4),
@@ -196,8 +342,7 @@ struct WorkspaceTest {
     check(workspace.tree_nodes_.contains(1) &&
               workspace.tree_nodes_.contains(4),
           "clearing search restores the model rows and hierarchy");
-    plainroot_ui_tree_focus_node_v1(workspace.tree_, 1);
-    key(PLAINROOT_UI_KEY_ENTER);
+    select_reader();
     click(workspace.move_click_);
     check(workspace.click_move_.has_value(), "click placement armed");
     click(workspace.canvas_.widget());
@@ -206,7 +351,7 @@ struct WorkspaceTest {
               doc.model().views.at(9).placements.at(1) == Point{28, 160},
           "click-only movement edits one view");
     activate(workspace.undo_);
-    focus(workspace.canvas_.widget());
+    tab_to(workspace.canvas_.widget());
     key(PLAINROOT_UI_KEY_RIGHT);
     check(doc.model().views.at(8).placements.at(1) == Point{60, 110},
           "canvas arrows nudge the selected placement");
@@ -214,12 +359,13 @@ struct WorkspaceTest {
     check(encode(doc.model()) == original,
           "undo both pointer and keyboard movement");
 
+    tab_to(workspace.file_action_);
     workspace.focus_next_region();
-    plainroot_ui_accessibility_info_v1 focused{};
-    focused.struct_size = sizeof(focused);
-    plainroot_ui_widget_accessibility_v1(workspace.file_action_, &focused);
-    check((focused.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) == 0,
-          "region navigation leaves the toolbar after an undo action");
+    check(focused(workspace.search_),
+          "region navigation moves from the toolbar to the navigator");
+    workspace.focus_previous_region();
+    check(focused(workspace.file_action_),
+          "reverse region navigation returns to the toolbar");
     click(workspace.move_);
     enter(workspace.form_->controls[0], "9999999");
     click(workspace.form_->confirmation);

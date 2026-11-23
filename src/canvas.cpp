@@ -342,6 +342,13 @@ plainroot_ui_result_v1 DiagramCanvas::input(void *data, plainroot_ui_widget *,
                                             const plainroot_ui_event_v1 *event,
                                             uint8_t *handled) {
   auto &self = *static_cast<DiagramCanvas *>(data);
+  const bool pointer_event = event->type == PLAINROOT_UI_EVENT_POINTER_DOWN ||
+                             event->type == PLAINROOT_UI_EVENT_POINTER_UP ||
+                             event->type == PLAINROOT_UI_EVENT_POINTER_MOVE;
+  if (pointer_event && self.pointer_blocked && self.pointer_blocked()) {
+    self.press_.reset();
+    return PLAINROOT_UI_RESULT_OK;
+  }
   const Point position{event->x, event->y};
   if (event->type == PLAINROOT_UI_EVENT_POINTER_DOWN) {
     self.press_ = position;

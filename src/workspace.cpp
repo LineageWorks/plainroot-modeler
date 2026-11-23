@@ -35,6 +35,18 @@ Workspace::Workspace(plainroot_ui_context *context,
   document_.open(std::move(model));
   if (!document_.model().views.empty())
     view_ = document_.model().views.begin()->first;
+  // Give Modeler's popup menus precedence over custom canvas input.
+  canvas_.pointer_blocked = [this] {
+    for (auto *menu : {file_menu_, add_menu_}) {
+      std::uint32_t open{};
+      if (menu &&
+          plainroot_ui_menu_get_open_v1(menu, &open) ==
+              PLAINROOT_UI_RESULT_OK &&
+          open)
+        return true;
+    }
+    return false;
+  };
   canvas_.on_select = [this](Id id) { select(id, false); };
   canvas_.on_place = [this](Point position) {
     return commit_click_move(position);
