@@ -148,7 +148,7 @@ msgid "Model saved. Disk durability could not be confirmed."
 msgstr "Das Modell wurde gespeichert. Die dauerhafte Speicherung konnte nicht bestätigt werden."
 
 msgid "Move here"
-msgstr "An neue Position verschieben"
+msgstr "Hierhin verschieben"
 
 msgid "Name"
 msgstr "Name"
@@ -238,7 +238,7 @@ msgid "Reveal item"
 msgstr "Element anzeigen"
 
 msgid "Reveal on canvas"
-msgstr "Auf der Zeichenfläche anzeigen"
+msgstr "Im Diagramm zeigen"
 
 msgid "Review"
 msgstr "Prüfen"
@@ -377,3 +377,40 @@ msgstr "Ansicht"
 
 msgid "The selected item is no longer in this view."
 msgstr "Das ausgewählte Element befindet sich nicht mehr in dieser Ansicht."
+
+msgid "Edit route"
+msgstr "Linienführung bearbeiten"
+
+#, c-format
+msgid "Bend %u"
+msgstr "Knickpunkt %u"
+
+msgid "Add bend"
+msgstr "Knickpunkt hinzufügen"
+
+msgid "Label offset"
+msgstr "Beschriftungsversatz"
+
+msgid "Continue"
+msgstr "Weiter"
+
+msgid "Route position"
+msgstr "Position auf der Linie"
+
+msgid "Choose a route position."
+msgstr "Wählen Sie eine Position auf der Linie."
+
+msgid "Remove bend"
+msgstr "Knickpunkt entfernen"
+
+msgid "Move bend"
+msgstr "Knickpunkt verschieben"
+
+msgid "Horizontal offset"
+msgstr "Horizontaler Versatz"
+
+msgid "Vertical offset"
+msgstr "Vertikaler Versatz"
+
+msgid "Offset from the default label position in this view."
+msgstr "Abstand von der Standardposition der Beschriftung in dieser Ansicht."

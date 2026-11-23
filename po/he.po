@@ -377,3 +377,40 @@ msgstr "תצוגה"
 
 msgid "The selected item is no longer in this view."
 msgstr "הפריט שנבחר כבר אינו מופיע בתצוגה הזאת."
+
+msgid "Edit route"
+msgstr "עריכת נתיב הקשר"
+
+#, c-format
+msgid "Bend %u"
+msgstr "נקודת כיפוף %u"
+
+msgid "Add bend"
+msgstr "הוספת נקודת כיפוף"
+
+msgid "Label offset"
+msgstr "היסט התווית"
+
+msgid "Continue"
+msgstr "המשך"
+
+msgid "Route position"
+msgstr "מיקום בנתיב"
+
+msgid "Choose a route position."
+msgstr "יש לבחור מיקום בנתיב."
+
+msgid "Remove bend"
+msgstr "הסרת נקודת כיפוף"
+
+msgid "Move bend"
+msgstr "הזזת נקודת כיפוף"
+
+msgid "Horizontal offset"
+msgstr "היסט אופקי"
+
+msgid "Vertical offset"
+msgstr "היסט אנכי"
+
+msgid "Offset from the default label position in this view."
+msgstr "היסט ממיקום ברירת המחדל של התווית בתצוגה זו."

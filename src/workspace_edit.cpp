@@ -8,10 +8,14 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstdio>
 #include <utility>
 
 namespace plainroot::modeler {
 namespace {
+
+constexpr Id add_bend = maximum_bends + 1;
+constexpr Id label_offset = add_bend + 1;
 
 bool add(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
   return child && plainroot_ui_widget_add_child_v1(parent, child) ==
@@ -68,6 +72,14 @@ std::string position_string(double value) {
 
 bool shows_item(const View &view, Id id) {
   return view.placements.contains(id) || view.routes.contains(id);
+}
+
+const Route *find_route(const Model &model, Id view_id, Id relationship) {
+  const auto view = model.views.find(view_id);
+  if (view == model.views.end())
+    return nullptr;
+  const auto route = view->second.routes.find(relationship);
+  return route == view->second.routes.end() ? nullptr : &route->second;
 }
 
 } // namespace
@@ -146,9 +158,10 @@ bool Workspace::build_inspector(plainroot_ui_widget *body) {
                           &Workspace::find_selection_in_views);
   move_ = button(panel, _("Set position"), &Workspace::move_selection);
   move_click_ = button(panel, _("Move here"), &Workspace::move_by_click);
+  route_ = button(panel, _("Edit route"), &Workspace::edit_route);
   remove_ = button(panel, _("Remove from view"), &Workspace::remove_selection);
   return selection_ && kind_ && edit_ && delete_ && view_state_ && place_ &&
-         move_ && move_click_ && remove_ && reveal_ && find_in_views_;
+         move_ && move_click_ && route_ && remove_ && reveal_ && find_in_views_;
 }
 
 void Workspace::update_inspector() {
@@ -194,8 +207,11 @@ void Workspace::update_inspector() {
           std::ranges::any_of(model.views, [this](const auto &entry) {
             return shows_item(entry.second, selected_);
           }));
-  enabled(move_, shown && is_element);
-  enabled(move_click_, shown && is_element);
+  for (auto *action : {move_, move_click_}) {
+    plainroot_ui_widget_set_visible_v1(action, !is_relationship);
+    enabled(action, shown && is_element);
+  }
+  plainroot_ui_widget_set_visible_v1(route_, shown && is_relationship);
   enabled(remove_, shown);
   enabled(undo_, document_.can_undo());
   enabled(redo_, document_.can_redo());
@@ -379,6 +395,110 @@ void Workspace::edit_selection() {
   }
 }
 
+void Workspace::edit_route() {
+  const auto *route = find_route(document_.model(), view_, selected_);
+  if (!route)
+    return;
+  std::vector<Choice> parts;
+  for (Id index = 1; index <= route->bends.size(); ++index) {
+    std::array<char, 96> name{};
+    std::snprintf(name.data(), name.size(), _("Bend %u"),
+                  static_cast<unsigned>(index));
+    parts.push_back({index, name.data()});
+  }
+  if (route->bends.size() < maximum_bends)
+    parts.push_back({add_bend, _("Add bend")});
+  parts.push_back({label_offset, _("Label offset")});
+  const auto first = parts.front().id;
+  form(_("Edit route"), _("Only this view changes."), _("Continue"),
+       {{_("Route position"), "", 0, std::move(parts), first}},
+       [this, view = view_, relationship = selected_](Form &input) {
+         const auto part = input.choice(0);
+         if (!part)
+           return input.fail(_("Choose a route position."));
+         input.after = [this, view, relationship, part] {
+           edit_route_position(view, relationship, part);
+         };
+         return true;
+       });
+}
+
+void Workspace::edit_route_position(Id view, Id relationship, Id part) {
+  const auto &model = document_.model();
+  const auto *route = find_route(model, view, relationship);
+  if (!route)
+    return;
+  const bool adding = part == add_bend;
+  const bool offset = part == label_offset;
+  const auto index = static_cast<std::ptrdiff_t>(part) - 1;
+  const auto count = std::ssize(route->bends);
+  if ((adding && route->bends.size() >= maximum_bends) ||
+      (!adding && !offset && (index < 0 || index >= count)))
+    return;
+  Point initial;
+  if (offset) {
+    initial = route->label_offset;
+  } else if (adding) {
+    const auto point = canvas_.bend_insertion_point(relationship);
+    if (!point)
+      return;
+    initial = *point;
+  } else {
+    initial = route->bends.at(index);
+  }
+  const auto save = [this, view, relationship, before = *route](Form &input,
+                                                                Route updated) {
+    const auto *current = find_route(document_.model(), view, relationship);
+    if (!current)
+      return input.fail(problem_message(Problem::missing_item));
+    if (*current != before)
+      return input.fail(problem_message(Problem::stale_revision));
+    if (!apply(ShowRelationship{view, relationship, std::move(updated)}))
+      return input.fail(problem_message(issue_->problem));
+    return true;
+  };
+  std::optional<AlternateAction> remove;
+  if (!adding && !offset) {
+    remove = AlternateAction{
+        _("Remove bend"), [save, route = *route, index](Form &input) {
+          auto updated = route;
+          updated.bends.erase(updated.bends.begin() + index);
+          return save(input, std::move(updated));
+        }};
+  }
+  form(
+      offset   ? _("Label offset")
+      : adding ? _("Add bend")
+               : _("Move bend"),
+      offset ? _("Offset from the default label position in this view.")
+             : _("Only this view changes."),
+      _("Apply"),
+      {{.caption = offset ? _("Horizontal offset") : _("X coordinate"),
+        .initial = position_string(initial.x),
+        .maximum = 32,
+        .coordinate = true},
+       {.caption = offset ? _("Vertical offset") : _("Y coordinate"),
+        .initial = position_string(initial.y),
+        .maximum = 32,
+        .coordinate = true}},
+      [save, route = *route, adding, offset, index](Form &input) {
+        const auto x = coordinate(input.get(0));
+        const auto y = coordinate(input.get(1));
+        if (!x || !y)
+          return input.fail(problem_message(Problem::invalid_position));
+        auto updated = route;
+        const Point position{*x, *y};
+        if (offset)
+          updated.label_offset = position;
+        else if (adding)
+          updated.bends.push_back(position);
+        else
+          updated.bends.at(index) = position;
+        return save(input, std::move(updated));
+      },
+      std::move(remove));
+}
+
 void Workspace::move_selection() {
   const auto view = document_.model().views.find(view_);
   if (view == document_.model().views.end() ||
@@ -386,8 +506,14 @@ void Workspace::move_selection() {
     return;
   const auto position = view->second.placements.at(selected_);
   form(_("Set position"), _("Only this view changes."), _("Apply"),
-       {{_("X coordinate"), position_string(position.x), 32},
-        {_("Y coordinate"), position_string(position.y), 32}},
+       {{.caption = _("X coordinate"),
+         .initial = position_string(position.x),
+         .maximum = 32,
+         .coordinate = true},
+        {.caption = _("Y coordinate"),
+         .initial = position_string(position.y),
+         .maximum = 32,
+         .coordinate = true}},
        [this, view_id = view_, item = selected_](Form &input) {
          const auto x = coordinate(input.get(0));
          const auto y = coordinate(input.get(1));

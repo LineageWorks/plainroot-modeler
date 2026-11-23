@@ -102,9 +102,11 @@ void Workspace::form(const char *title, std::string_view explanation,
         context_, field.caption, length(field.caption), nullptr, 0, 3, 0);
     plainroot_ui_widget *control;
     if (field.maximum) {
+      const std::string_view initial =
+          field.coordinate ? std::string_view{} : field.initial;
       control = plainroot_ui_text_field_create_v1(
-          context_, field.initial.data(), length(field.initial), nullptr, 0,
-          field.maximum, 0, nullptr, nullptr);
+          context_, initial.data(), length(initial), nullptr, 0, field.maximum,
+          0, nullptr, nullptr);
     } else {
       control = plainroot_ui_dropdown_create_v1(
           context_, field.caption, length(field.caption), 0, nullptr, nullptr);
@@ -124,6 +126,16 @@ void Workspace::form(const char *title, std::string_view explanation,
       }
     }
     if (!add(stack, group) || !add(group, control)) {
+      discard();
+      return;
+    }
+    // Shape initial numbers in the same direction as later edits.
+    if (field.coordinate &&
+        (plainroot_ui_widget_set_text_direction_v1(
+             control, PLAINROOT_UI_TEXT_LTR) != PLAINROOT_UI_RESULT_OK ||
+         plainroot_ui_widget_set_text_v1(control, field.initial.data(),
+                                         length(field.initial)) !=
+             PLAINROOT_UI_RESULT_OK)) {
       discard();
       return;
     }

@@ -46,6 +46,7 @@ private:
     std::uint32_t maximum;
     std::vector<Choice> choices{};
     Id chosen{};
+    bool coordinate{};
   };
   struct Form;
   using FormSubmit = std::function<bool(Form &)>;
@@ -97,6 +98,8 @@ private:
   std::vector<Choice>
   element_choices(std::optional<ElementKind> kind = std::nullopt) const;
   void edit_selection();
+  void edit_route();
+  void edit_route_position(Id view, Id relationship, Id part);
   void move_selection();
   void move_by_click();
   bool commit_click_move(Point position);
@@ -147,6 +150,7 @@ private:
   plainroot_ui_widget *place_{};
   plainroot_ui_widget *move_{};
   plainroot_ui_widget *move_click_{};
+  plainroot_ui_widget *route_{};
   plainroot_ui_widget *remove_{};
   plainroot_ui_widget *reveal_{};
   plainroot_ui_widget *find_in_views_{};

@@ -102,9 +102,9 @@ struct WorkspaceTest {
     event(ui, PLAINROOT_UI_EVENT_POINTER_UP, 0, x, y);
   }
 
-  void key(std::uint32_t id) {
-    event(ui, PLAINROOT_UI_EVENT_KEY_DOWN, id);
-    event(ui, PLAINROOT_UI_EVENT_KEY_UP, id);
+  void key(std::uint32_t id, std::uint32_t modifiers = 0) {
+    event(ui, PLAINROOT_UI_EVENT_KEY_DOWN, id, 0, 0, modifiers);
+    event(ui, PLAINROOT_UI_EVENT_KEY_UP, id, 0, 0, modifiers);
   }
 
   void activate(const plainroot_ui_widget *widget) {
@@ -259,6 +259,106 @@ struct WorkspaceTest {
     size(1366, 768);
   }
 
+  void verify_route_editing() {
+    const auto &doc = workspace.document_;
+    const auto baseline = encode(doc.model());
+    const auto other_view = doc.next_id();
+    auto comparison = doc.model().views.at(8);
+    comparison.title = "Comparison context";
+    check(workspace.apply(PutView{other_view, comparison}),
+          "use one relationship in two views");
+    const auto before = encode(doc.model());
+    const auto active_route = [&]() -> const Route & {
+      return doc.model().views.at(8).routes.at(5);
+    };
+    const auto original_route = active_route();
+    const auto original_relationship = doc.model().relationships.at(5);
+    workspace.select(5, false);
+
+    size(390, 844);
+    click(named_child(workspace.toolbar_, "Inspector"));
+    click(workspace.route_);
+    check(workspace.form_ && workspace.form_->choices[0].size() == 2 &&
+              workspace.form_->choices[0][0].name == "Add bend",
+          "click the route action for an automatic connector");
+    click(workspace.form_->confirmation);
+    check(workspace.form_ && workspace.form_->controls.size() == 2,
+          "open bend coordinates without dragging");
+    check(std::stod(workspace.form_->get(0)) > 212 &&
+              std::stod(workspace.form_->get(0)) < 320 &&
+              std::stod(workspace.form_->get(1)) > 110,
+          "the default bend lies on the visible connector between cards");
+    enter(workspace.form_->controls[0], "2000000");
+    enter(workspace.form_->controls[1], "-19.5");
+    const auto revision = doc.revision();
+    click(workspace.form_->confirmation);
+    check(workspace.form_ && workspace.issue_ &&
+              workspace.issue_->problem == Problem::invalid_position &&
+              doc.revision() == revision && encode(doc.model()) == before,
+          "reject an out-of-range bend before altering the route or history");
+    enter(workspace.form_->controls[0], "140.25");
+    click(workspace.form_->confirmation);
+    check(!workspace.form_ && focused(workspace.route_) &&
+              active_route().bends == std::vector<Point>{{140.25, -19.5}},
+          "add one bend by coordinates and restore focus to the route action");
+
+    size(768, 1024);
+    activate(named_child(workspace.toolbar_, "Inspector"));
+    activate(workspace.route_);
+    check(workspace.form_ && workspace.form_->choice(0) == 1,
+          "keyboard opens the editor at the first bend");
+    activate(workspace.form_->confirmation);
+    check(workspace.form_ && workspace.form_->get(0) == "140.25",
+          "edit an existing bend using its current coordinate");
+    enter(workspace.form_->controls[0], "171");
+    activate(workspace.form_->confirmation);
+    check(active_route().bends == std::vector<Point>{{171, -19.5}},
+          "keyboard moves the selected bend");
+
+    size(1366, 768);
+    click(workspace.route_);
+    check(workspace.form_ && workspace.form_->controls.size() == 1,
+          "route chooser is visible at the wide size");
+    auto *positions = workspace.form_->controls[0];
+    click(positions);
+    click(named_child(positions, "Label offset"));
+    click(workspace.form_->confirmation);
+    check(workspace.form_ && workspace.form_->get(1) == "-14",
+          "label offset opens with the saved values");
+    enter(workspace.form_->controls[0], "12");
+    enter(workspace.form_->controls[1], "24");
+    click(workspace.form_->confirmation);
+    const auto edited = encode(doc.model());
+    check(active_route().label_offset == Point{12, 24} && edited &&
+              decode(*edited) == doc.model(),
+          "save label offsets and bends in the native format");
+    check(doc.model().views.at(other_view) == comparison &&
+              doc.model().relationships.at(5) == original_relationship,
+          "route edits preserve the shared relationship and the other view");
+
+    activate(workspace.route_);
+    activate(workspace.form_->confirmation);
+    check(workspace.form_ && workspace.form_->alternate,
+          "editing a bend offers removal");
+    tab_to(workspace.form_->confirmation);
+    key(PLAINROOT_UI_KEY_TAB, PLAINROOT_UI_MODIFIER_SHIFT);
+    key(PLAINROOT_UI_KEY_ENTER);
+    check(!workspace.form_ && active_route().bends.empty() &&
+              active_route().label_offset == Point{12, 24},
+          "remove a bend by keyboard while retaining its label offset");
+    activate(workspace.undo_);
+    check(encode(doc.model()) == edited, "undo restores the removed bend");
+    activate(workspace.redo_);
+    check(active_route().bends.empty(), "redo removes the bend again");
+    for (int i = 0; i < 4; ++i)
+      activate(workspace.undo_);
+    check(active_route() == original_route && encode(doc.model()) == before,
+          "all four route edits have independent undo steps");
+    activate(workspace.undo_);
+    check(encode(doc.model()) == baseline,
+          "undo comparison-view setup and restore the original fixture");
+  }
+
   void verify() {
     size(1366, 768);
     const auto &doc = workspace.document_;
@@ -266,6 +366,7 @@ struct WorkspaceTest {
     const auto original = *encode(doc.model());
     verify_view_navigation();
     verify_compact_delete();
+    verify_route_editing();
     select_reader();
     activate(workspace.edit_);
     check(workspace.form_ && focused(workspace.form_->controls.at(0)),

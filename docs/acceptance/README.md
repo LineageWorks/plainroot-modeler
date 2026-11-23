@@ -38,6 +38,25 @@ After model-wide deletion, pointer and keyboard tests verify focus moves to
 the next surviving sibling. At 390×844, deleting the last child opens the
 navigator with focus on the parent, and undo restores the original bytes.
 
+## Manual relationship routing
+
+Select a relationship visible in the active view and choose **Edit route**
+in the inspector. Add or move a bend with X and Y fields, remove an existing
+bend, or set horizontal and vertical label offsets. A new bend is appended
+before the target. Its suggested position comes from the visible connector
+and is rounded to two decimal places. Each change is one undo step.
+
+Toolkit event tests at 390×844, 768×1024, and 1366×768 exercise the route
+controls in both layout directions. They reject an out-of-range coordinate
+without a document change, preserve the shared relationship and its route
+in a second view, verify native JSON round trips, and check undo and redo.
+
+The independent release checkout passed all seven tests against installed
+Plainroot libraries. All four catalogs passed gettext validation. Native
+Wayland screenshots show the bend handle after a click-only edit in Arabic,
+the signed offset in Hebrew, and the bend form in German.
+[Arabic at 390×844](evidence/route-ar-390x844.png) · [Hebrew at 768×1024](evidence/route-he-768x1024.png) · [German at 1366×768](evidence/route-de-1366x768.png)
+
 ## Installed screenshots
 
 - Compact Arabic context view at 390×844 with the title, localized legend,

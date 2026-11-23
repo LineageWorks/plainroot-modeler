@@ -8,6 +8,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <numeric>
 #include <ranges>
 
 namespace plainroot::modeler {
@@ -241,6 +242,27 @@ void DiagramCanvas::fit() {
 
 void DiagramCanvas::zoom(double factor) {
   camera_.zoom_at(viewport_.center(), factor);
+}
+
+std::optional<Point> DiagramCanvas::bend_insertion_point(Id id) const {
+  const auto edge = std::ranges::find(scene_.edges, id, &Edge::id);
+  if (edge == scene_.edges.end())
+    return std::nullopt;
+  const auto &path = edge->path;
+  const auto previous = path[path.size() - 2];
+  const auto last = path.back();
+  // Preserve the lane when a parallel connector gets its first manual bend.
+  const auto point = edge->bends.empty() && path.size() == 3
+                         ? previous
+                         : Point{std::midpoint(previous.x, last.x),
+                                 std::midpoint(previous.y, last.y)};
+  const auto round_coordinate = [](double value) {
+    return std::round(
+               std::clamp(value, -maximum_coordinate, maximum_coordinate) *
+               100) /
+           100;
+  };
+  return Point{round_coordinate(point.x), round_coordinate(point.y)};
 }
 
 void DiagramCanvas::reveal(Id id) {

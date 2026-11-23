@@ -377,3 +377,40 @@ msgstr "Схема"
 
 msgid "The selected item is no longer in this view."
 msgstr "Выбранного элемента больше нет на этой схеме."
+
+msgid "Edit route"
+msgstr "Изменить маршрут"
+
+#, c-format
+msgid "Bend %u"
+msgstr "Точка изгиба %u"
+
+msgid "Add bend"
+msgstr "Добавить точку изгиба"
+
+msgid "Label offset"
+msgstr "Смещение подписи"
+
+msgid "Continue"
+msgstr "Продолжить"
+
+msgid "Route position"
+msgstr "Точка маршрута"
+
+msgid "Choose a route position."
+msgstr "Выберите точку маршрута."
+
+msgid "Remove bend"
+msgstr "Удалить точку изгиба"
+
+msgid "Move bend"
+msgstr "Переместить точку изгиба"
+
+msgid "Horizontal offset"
+msgstr "Смещение по горизонтали"
+
+msgid "Vertical offset"
+msgstr "Смещение по вертикали"
+
+msgid "Offset from the default label position in this view."
+msgstr "Смещение относительно стандартного положения подписи в этом представлении."

@@ -19,6 +19,7 @@ inline constexpr std::size_t maximum_elements = 4096;
 inline constexpr std::size_t maximum_relationships = 8192;
 inline constexpr std::size_t maximum_views = 128;
 inline constexpr std::size_t maximum_bends = 64;
+inline constexpr double maximum_coordinate = 1'000'000.0;
 
 enum class ElementKind { person, system, container };
 enum class ViewKind { context, container };

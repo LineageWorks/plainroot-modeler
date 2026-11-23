@@ -31,7 +31,6 @@ bool valid_text(const std::string &text, std::size_t limit, bool required) {
 }
 
 bool valid_point(Point point) {
-  constexpr double maximum_coordinate = 1'000'000.0;
   return std::isfinite(point.x) && std::isfinite(point.y) &&
          std::abs(point.x) <= maximum_coordinate &&
          std::abs(point.y) <= maximum_coordinate;

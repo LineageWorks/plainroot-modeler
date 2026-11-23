@@ -377,3 +377,40 @@ msgstr "طريقة العرض"
 
 msgid "The selected item is no longer in this view."
 msgstr "لم يعد العنصر المحدد موجودًا في طريقة العرض هذه."
+
+msgid "Edit route"
+msgstr "تعديل مسار العلاقة"
+
+#, c-format
+msgid "Bend %u"
+msgstr "نقطة الانعطاف %u"
+
+msgid "Add bend"
+msgstr "إضافة نقطة انعطاف"
+
+msgid "Label offset"
+msgstr "إزاحة التسمية"
+
+msgid "Continue"
+msgstr "متابعة"
+
+msgid "Route position"
+msgstr "موضع في المسار"
+
+msgid "Choose a route position."
+msgstr "اختر موضعًا في المسار."
+
+msgid "Remove bend"
+msgstr "إزالة نقطة الانعطاف"
+
+msgid "Move bend"
+msgstr "نقل نقطة الانعطاف"
+
+msgid "Horizontal offset"
+msgstr "الإزاحة الأفقية"
+
+msgid "Vertical offset"
+msgstr "الإزاحة الرأسية"
+
+msgid "Offset from the default label position in this view."
+msgstr "الإزاحة عن الموضع الافتراضي للتسمية في هذا العرض."
