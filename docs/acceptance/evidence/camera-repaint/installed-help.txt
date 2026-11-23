@@ -1,0 +1,15 @@
+en_US.utf8
+Usage: plainroot-modeler [--agent-socket PATH] [MODEL]
+       plainroot-modeler --mcp-stdio PATH
+de_DE.utf8
+Aufruf: plainroot-modeler [--agent-socket PFAD] [MODELL]
+       plainroot-modeler --mcp-stdio PFAD
+ru_RU.utf8
+Вызов: plainroot-modeler [--agent-socket ПУТЬ] [МОДЕЛЬ]
+       plainroot-modeler --mcp-stdio ПУТЬ
+ar_EG.utf8
+الاستخدام: plainroot-modeler [--agent-socket PATH] [MODEL]
+       plainroot-modeler --mcp-stdio PATH
+he_IL.utf8
+שימוש: plainroot-modeler [--agent-socket PATH] [MODEL]
+       plainroot-modeler --mcp-stdio PATH

@@ -1,0 +1,4 @@
+action,count,median_action_to_first_queue_ms
+pan-key,75,0.698
+pan-scroll,75,0.689
+zoom,150,0.635

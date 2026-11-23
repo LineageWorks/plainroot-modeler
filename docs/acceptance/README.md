@@ -1,6 +1,7 @@
 # First C4 draft acceptance
 
-The optional Plainroot Dev Tools application was tested on 2026-11-23.
+The optional Plainroot Dev Tools application was tested on 2026-11-23 and
+2026-11-24.
 This report records local verification and the remaining participant checks.
 [Modeler study](../../../../plainroot-desktop/plainroot-docs/plainroot-modeler-study.md#roadmap-and-acceptance-gates)
 
@@ -12,7 +13,7 @@ This report records local verification and the remaining participant checks.
 | Readable canvas | Pass locally | Geometry tests use 50%, 100%, and 200% zoom, check node, stroke, label and bend picks, and keep camera round-trip error below 0.5 logical pixel. The [visual fixture](../../fixtures/canvas-acceptance.model.json) includes two parallel edges, a return edge, a boundary, duplicate names, and mixed-script labels. |
 | Manual editor | Pass locally | Toolkit event tests exercise actual Tab, tree and menu keys, and click targets in LTR and RTL at 390×844, 768×1024, and 1366×768. They cover creating and connecting, editing shared names, click-only placement, keyboard nudges, reveal, removal, scoped deletion and undo, resizing with a field in progress, modal focus restoration, and navigation from a validation problem. The compact test opens the Add menu and picks an endpoint without dragging. |
 | MCP review | Pass locally | Proposal tests cover no mutation before approval, reject, stale revisions, identical retries, conflicting request IDs, missing IDs, invalid mixed batches, and a single exact undo of an accepted batch. The [external SDK probe](../../tests/mcp_sdk_probe.py) exercised submission, approval through the native window, reading both scopes, and undo. |
-| Scale and installation | Corrected timing sweep missed target | Both deterministic scale fixtures open, preserve edited coordinates and names across reopen, pick stable IDs, and undo exactly. The independent release checkout passed all seven tests against installed libraries. All five corrected medium runs exceeded the 33.3 ms p95 target. |
+| Scale and installation | Pass on the UI review build | Both scale fixtures preserve edits, pick stable IDs, and undo exactly. The independent release checkout passed all seven tests against installed libraries. With opt-in layout reuse, all five medium runs measured 33.008–33.034 ms p95 on the named reference. See [Camera repaint verification](#camera-repaint-verification) for the dependency revisions and large-fixture distribution. |
 | Six-person formative study | Open | Use the [participant and moderation sheet](formative-session.md). |
 | Platform screen reader | Open | Both native windows were mapped in the same private session. AT-SPI reported the GTK control window and zero Modeler windows in all eight samples. The in-process Toolkit semantic-tree tests passed. |
 
@@ -538,6 +539,39 @@ reference. The entire profiled diagnostic measured 49.21 ms p95 with
 staged UI and 49.32 ms p95 with the guarded cache. The standard release
 build passed all seven Modeler tests.
 [Action breakdown](evidence/layout-reuse/input-action-summary.csv) · [Deferred-keyboard check](evidence/layout-reuse/deferred-layout-guarded.txt)
+
+## Camera repaint verification
+
+The Modeler build opts into layout reuse when Meson can link the UI API.
+Canvas arrow panning and scrolling request repaint. Widget edits and new
+viewport bounds still invalidate or replace the cached layout. Arrow
+nudges that move a selected element keep the normal edit path.
+
+UI review revision `5d3ae65` passed all 21 UI tests, including the new
+geometry checks. The independent Modeler build at `c30e5f0` passed all
+seven tests against the installed review dependencies. The Modeler build
+against the earlier UI 0.34.14 also passed all seven tests.
+
+The unprofiled acceptance sweep ran five new processes per fixture, each
+with 300 measured actions. The 59.977 Hz named reference met the 33.3 ms
+p95 target in all five medium trials. The large fixture reached 197.66 ms
+p95 in one trial and remains a characterization fixture.
+
+| Fixture | Cold open | Warm private memory | Warm p50 | Warm p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 100 nodes and 150 edges | 203.2–545.0 ms | 102.5–102.8 MiB | 32.69–32.74 ms | 33.008–33.034 ms |
+| 1,000 nodes and 1,500 edges | 297.9–370.8 ms | 126.3–127.6 MiB | 66.05–66.17 ms | 82.65–197.66 ms |
+
+In the separate medium profile, all 300 actions matched jobs queued after
+input. Median action-to-queue time was 0.70 ms for keyboard pans, 0.69 ms
+for wheel pans, and 0.64 ms for direct zoom. The installed app also passed
+the external MCP preview, approval, and undo check in a private Wayland
+session and returned localized help in all four target locales.
+
+The qualified dependency set is the staged desktop baseline with UI
+`5d3ae65` from the `modeler-layout-reuse` review branch. Performance on
+the earlier pinned UI is represented by the corrected control sweep.
+[Exact build inputs and timing traces](evidence/camera-repaint/)
 
 ## Reproduce
 
