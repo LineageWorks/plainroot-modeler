@@ -1,0 +1,17 @@
+2026-11-23, isolated nested Hyprland Wayland session, 1366x768 at 60 Hz.
+Installed Modeler source revision 70b11a6a2dbb8cf73ed64856491da62663600bf6
+Plainroot UI 0.34.14 (704ab1e3bd90), Toolkit 0.22.15 (11728f2e7583).
+Private session accessibility bus responded to GetAddress.
+{"pid": 582019, "mapped": true, "class": "org.plainroot.modeler", "title": "Plainroot Modeler", "xwayland": false, "app": "modeler"}
+{"pid": 582018, "mapped": true, "class": "org.gtk.Demo4", "title": "GTK Demo", "xwayland": false, "app": "control"}
+AT-SPI 2.58.0; GTK 4.22.4
+{"sample": 1, "modeler_windows": [], "control_windows": [{"name": "GTK Demo", "role": "frame"}]}
+{"sample": 2, "modeler_windows": [], "control_windows": [{"name": "GTK Demo", "role": "frame"}]}
+{"sample": 3, "modeler_windows": [], "control_windows": [{"name": "GTK Demo", "role": "frame"}]}
+{"sample": 4, "modeler_windows": [], "control_windows": [{"name": "GTK Demo", "role": "frame"}]}
+{"sample": 5, "modeler_windows": [], "control_windows": [{"name": "GTK Demo", "role": "frame"}]}
+{"sample": 6, "modeler_windows": [], "control_windows": [{"name": "GTK Demo", "role": "frame"}]}
+{"sample": 7, "modeler_windows": [], "control_windows": [{"name": "GTK Demo", "role": "frame"}]}
+{"sample": 8, "modeler_windows": [], "control_windows": [{"name": "GTK Demo", "role": "frame"}]}
+Modeler exposed zero AT-SPI windows.
+Probe exit status 1
