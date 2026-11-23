@@ -5,6 +5,7 @@
 #include <plainroot/render/canvas.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <ranges>
@@ -42,14 +43,25 @@ void card(rendering::Canvas2D &canvas, Rect rect, rendering::Color background,
 
 void arrow(rendering::Canvas2D &canvas, const Camera &camera, const Edge &edge,
            rendering::Color tint, float width) {
-  const auto project = [&camera](Point point) {
-    return render_point(camera.project(point));
+  const auto vertex = [&](Point point) {
+    const auto p = camera.project(point);
+    return rendering::PolylinePoint{
+        p.x, p.y, {tint.red, tint.green, tint.blue, tint.alpha}};
   };
-  rendering::Path path;
-  path.move_to(project(edge.path.front()));
-  for (const auto point : std::span(edge.path).subspan(1))
-    path.line_to(project(point));
-  canvas.stroke_path(path, tint, width);
+  std::array<rendering::PolylinePoint, 5> automatic_route;
+  if (edge.bends.empty() && edge.path.size() <= automatic_route.size()) {
+    // The renderer batches connected straight segments as triangle strips.
+    // Keep its general stroke path for explicitly routed bends and caps.
+    const auto end =
+        std::ranges::transform(edge.path, automatic_route.begin(), vertex).out;
+    canvas.stroke_polyline({automatic_route.begin(), end}, width);
+  } else {
+    rendering::Path path;
+    path.move_to(render_point(camera.project(edge.path.front())));
+    for (const auto point : std::span(edge.path).subspan(1))
+      path.line_to(render_point(camera.project(point)));
+    canvas.stroke_path(path, tint, width);
+  }
 
   const auto tip = edge.path.back();
   for (std::size_t i = edge.path.size() - 1; i > 0; --i) {
@@ -60,11 +72,10 @@ void arrow(rendering::Canvas2D &canvas, const Camera &camera, const Edge &edge,
     const Point unit{(tip.x - from.x) / size, (tip.y - from.y) / size};
     const double length = std::min(11.0, size);
     const Point base{tip.x - length * unit.x, tip.y - length * unit.y};
-    rendering::Path head;
-    head.move_to(project({base.x - 4.5 * unit.y, base.y + 4.5 * unit.x}))
-        .line_to(project(tip))
-        .line_to(project({base.x + 4.5 * unit.y, base.y - 4.5 * unit.x}));
-    canvas.stroke_path(head, tint, width);
+    const std::array head{
+        vertex({base.x - 4.5 * unit.y, base.y + 4.5 * unit.x}), vertex(tip),
+        vertex({base.x + 4.5 * unit.y, base.y - 4.5 * unit.x})};
+    canvas.stroke_polyline(head, width);
     return;
   }
 }
