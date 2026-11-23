@@ -1,0 +1,5 @@
+Negotiated 2025-11-25
+Queued proposal sdk-1. Both views are unchanged and the proposal is pending.
+MCP SDK 1.25.0 verified pending after the queue client exited.
+Both views still show Reader at their original coordinates.
+The working fixture matches the original bytes.

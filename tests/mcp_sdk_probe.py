@@ -6,19 +6,20 @@ wait for the accepted result, then use Undo in the window.
 Pass a third argument with a marker path to verify the canvas preview. Create
 the marker after opening the preview and wait for its verification before
 accepting the proposal.
+Use --queue-only to leave the proposal pending for the formative study.
 """
 
+import argparse
 import asyncio
 import json
 import os
-import sys
 from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-async def check():
-    binary, sock, *preview_marker = sys.argv[1:]
+
+async def check(binary, sock, preview_marker, queue_only):
     loader_env = {}
     if "LD_LIBRARY_PATH" in os.environ:
         loader_env["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH"]
@@ -46,9 +47,14 @@ async def check():
             pending = await call("modeler_propose", args)
             assert pending["status"] == "pending", pending
             assert await call("modeler_read", {"viewId": 8}) == first
+            assert await call("modeler_read", {"viewId": 9}) == other
+            if queue_only:
+                print("Queued proposal sdk-1. Both views are unchanged and "
+                      "the proposal is pending.", flush=True)
+                return
             print("Pending and unchanged. Accept the proposal in Modeler.", flush=True)
             if preview_marker:
-                marker = Path(preview_marker[0])
+                marker = Path(preview_marker)
                 for _ in range(240):
                     if marker.exists():
                         break
@@ -87,4 +93,18 @@ async def check():
                 await asyncio.sleep(0.5)
             raise TimeoutError("waiting for GUI Undo")
 
-asyncio.run(check())
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary")
+    parser.add_argument("socket")
+    parser.add_argument("preview_marker", nargs="?")
+    parser.add_argument("--queue-only", action="store_true")
+    args = parser.parse_args()
+    if args.queue_only and args.preview_marker:
+        parser.error("--queue-only cannot be combined with a preview marker")
+    asyncio.run(check(args.binary, args.socket, args.preview_marker,
+                      args.queue_only))
+
+
+if __name__ == "__main__":
+    main()

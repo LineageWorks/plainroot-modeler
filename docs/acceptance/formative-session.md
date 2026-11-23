@@ -4,10 +4,28 @@ Recruit three people familiar with C4 and three occasional diagram readers.
 Include at least two keyboard-first participants. Use each participant’s usual
 input device and text settings. Assign anonymous participant IDs.
 
-Start each task with a fresh copy of [the Notes model](../../fixtures/notes.model.json).
-For task 5, open a Modeler window with the MCP adapter enabled and queue the
-proposal before handing over the window. The [SDK probe](../../tests/mcp_sdk_probe.py)
-can queue the rename and move for this task. Keep approval pending.
+Start each task with a fresh window opened on a copy of
+[the Notes model](../../fixtures/notes.model.json). For task 5, use the
+[SDK probe](../../tests/mcp_sdk_probe.py) with MCP Python SDK 1.25.0. From
+the Modeler checkout, run the following with the installed Modeler on `PATH`.
+
+```sh
+session=$(mktemp -d "${XDG_RUNTIME_DIR}/modeler-study.XXXXXX")
+cp fixtures/notes.model.json "$session/notes.model.json"
+modeler=$(command -v plainroot-modeler)
+"$modeler" --agent-socket "$session/modeler.sock" "$session/notes.model.json" &
+# Run once the window is visible.
+python tests/mcp_sdk_probe.py "$modeler" "$session/modeler.sock" --queue-only
+```
+
+Wait for the probe to report that the proposal is pending and both views
+are unchanged. Hand over the window with the review closed. Start a new
+Modeler process for the next session so each participant sees a fresh queue.
+
+A local setup check used a second SDK connection after the queue command
+exited. The proposal was still pending, both Reader placements matched
+the original values, and the fixture bytes were unchanged.
+[Setup transcript](evidence/formative-proposal-setup.txt)
 
 ## Participant tasks
 
