@@ -1,0 +1,25 @@
+diff --git a/src/renderer.cpp b/src/renderer.cpp
+index 1da6a3c..9371656 100644
+--- a/src/renderer.cpp
++++ b/src/renderer.cpp
+@@ -108,3 +108,3 @@ enum class ProfileStage : std::size_t {
+   preparation, fence_wait, render_preparation, acquire_image,
+-  command_recording, queue_submit, present, present_call,
++  command_recording, queue_submit, present, present_call, diagnostic_draw_fence,
+   completed_upload_collection, text_atlas_upload, count
+@@ -127,2 +127,3 @@ const char* profile_stage_name(ProfileStage stage) {
+     case ProfileStage::present_call: return "present_call";
++    case ProfileStage::diagnostic_draw_fence: return "diagnostic_draw_fence";
+     case ProfileStage::completed_upload_collection:
+@@ -4329,2 +4330,11 @@ VkResult VulkanRenderer::present_output(OutputFrame& output,
+   present_call.finish();
++  static const bool trace_draw_fence = profile_flag_enabled("PLAINROOT_PROFILE_RENDER_DRAW_FENCE");
++  if (trace_draw_fence && (result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR)) {
++    ProfileTimer timer(ProfileStage::diagnostic_draw_fence);
++    const VkResult ready = vkWaitForFences(context_.device(), 1, &output.in_flight,
++                                          VK_TRUE, UINT64_C(1000000000));
++    timer.finish();
++    if (ready != VK_SUCCESS)
++      std::fprintf(stderr, "diagnostic draw fence wait failed: %d\n", static_cast<int>(ready));
++  }
+   if (result == VK_ERROR_DEVICE_LOST) {

@@ -1,0 +1,22 @@
+diff --git a/src/canvas.cpp b/src/canvas.cpp
+index 121be1e..d938fa7 100644
+--- a/src/canvas.cpp
++++ b/src/canvas.cpp
+@@ -9,2 +9,3 @@
+ #include <cmath>
++#include <cstdlib>
+ #include <limits>
+@@ -413,2 +414,13 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands,
+   const auto surface = color(context_, PLAINROOT_UI_COLOR_SURFACE_V3);
++  static const bool marker_only = std::getenv("PLAINROOT_MODELER_PROBE_MARKER") != nullptr;
++  if (marker_only) {
++    rendering::Canvas2D canvas(commands, render_rect(viewport_));
++    canvas.fill_rect(render_rect(viewport_), surface);
++    const auto center = near_center();
++    const auto x = std::fmod(std::abs(center.x), std::max(1.0, viewport_.width - 32));
++    const auto y = std::fmod(camera_.scale() * 100, std::max(1.0, viewport_.height - 32));
++    canvas.fill_rect(render_rect({viewport_.x + x, viewport_.y + y, 24, 24}),
++                     color(context_, PLAINROOT_UI_COLOR_PRIMARY_V3));
++    return canvas.error() == rendering::CanvasError::none;
++  }
+   const auto border = color(context_, PLAINROOT_UI_COLOR_OUTLINE_V3);

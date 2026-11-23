@@ -637,6 +637,17 @@ large run stalled after one warm sample. The installed-dependency
 Modeler suite passed all seven tests.
 [Physical sweep and comparison](evidence/physical-focus-sweep/)
 
+### Presentation cadence diagnostics
+
+Both FIFO builds spent about 30 ms after the Vulkan present call at the
+median. Mailbox and a moving-marker canvas still exceeded 33.3 ms p95.
+A separate fence trace measured 26.359 ms median from draw completion
+to presentation. The matching Wayland shared-memory control measured
+about 31.97 ms p95 at the same surface size, with most updates completing
+in one refresh interval. The protocol trace separates the client's
+surface commit from delivery of presentation feedback.
+[Presentation cadence evidence](evidence/presentation-cadence/)
+
 ## Reproduce
 
 Build with installed Plainroot libraries available through `pkg-config` and
