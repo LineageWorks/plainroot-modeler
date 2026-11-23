@@ -11,8 +11,19 @@ modeler owns document edits proposed through MCP. See the
 
 ## Configure
 
-Run `meson setup build` with `plainroot-toolkit` available through `pkg-config`.
-The initial checkout contains the Meson project and dependency check.
+Make `plainroot-toolkit`, `plainroot-core`, and Jansson available through
+`pkg-config`, then configure and run the document tests.
+
+```sh
+meson setup build
+meson test -C build --print-errorlogs
+```
+
+The document core uses a versioned JSON format, atomic local saves, and a
+bounded undo/redo history. `fixtures/notes.model.json` is the reference C4
+model for shared identity and independent view layout. The tests exercise
+round trips, rejected edits, schema migration, exact undo/redo, and save
+failure handling. The Toolkit workspace and canvas are the next milestone.
 
 ## License
 

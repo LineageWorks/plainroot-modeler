@@ -8,4 +8,24 @@ project(
   default_options: ['cpp_std=c++23', 'warning_level=3'],
 )
 
-dependency('plainroot-toolkit', method: 'pkg-config')
+toolkit_dep = dependency('plainroot-toolkit', method: 'pkg-config')
+core_dep = dependency('plainroot-core', method: 'pkg-config')
+json_dep = dependency('jansson', method: 'pkg-config')
+
+model_include = include_directories('src')
+model_library = static_library('modeler-document',
+  ['src/model.cpp', 'src/model_file.cpp'],
+  dependencies: [core_dep, json_dep],
+)
+model_dep = declare_dependency(
+  link_with: model_library,
+  include_directories: model_include,
+  dependencies: [core_dep, json_dep],
+)
+
+document_test = executable('modeler-document-test', 'tests/document_test.cpp',
+  dependencies: model_dep,
+)
+test('C4 document and atomic persistence', document_test,
+  args: [files('fixtures/notes.model.json')],
+)

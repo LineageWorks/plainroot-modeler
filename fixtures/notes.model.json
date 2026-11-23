@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "profileVersion": 1,
+  "documentId": "notes-example",
+  "nextId": 10,
+  "elements": [
+    {"id": 1, "kind": "person", "parent": 0, "name": "Reader", "description": "Creates and reads notes", "technology": ""},
+    {"id": 2, "kind": "system", "parent": 0, "name": "Notes service", "description": "Keeps personal notes", "technology": ""},
+    {"id": 3, "kind": "container", "parent": 2, "name": "Notes application", "description": "Shows and edits notes", "technology": "Plainroot Toolkit"},
+    {"id": 4, "kind": "container", "parent": 2, "name": "Note storage", "description": "Persists notes", "technology": "SQLite"}
+  ],
+  "relationships": [
+    {"id": 5, "source": 1, "target": 2, "label": "Manages notes", "technology": ""},
+    {"id": 6, "source": 1, "target": 3, "label": "Edits notes", "technology": ""},
+    {"id": 7, "source": 3, "target": 4, "label": "Reads and saves notes", "technology": "SQL"}
+  ],
+  "views": [
+    {
+      "id": 8, "kind": "context", "system": 2, "title": "Notes service system context",
+      "placements": [{"element": 1, "position": [52, 110]}, {"element": 2, "position": [320, 110]}],
+      "routes": [{"relationship": 5, "bends": [], "labelOffset": [0, -14]}]
+    },
+    {
+      "id": 9, "kind": "container", "system": 2, "title": "Notes service containers",
+      "placements": [
+        {"element": 1, "position": [28, 160]},
+        {"element": 3, "position": [300, 80]},
+        {"element": 4, "position": [300, 275]}
+      ],
+      "routes": [
+        {"relationship": 6, "bends": [], "labelOffset": [0, -14]},
+        {"relationship": 7, "bends": [[432, 213]], "labelOffset": [65, 0]}
+      ]
+    }
+  ]
+}

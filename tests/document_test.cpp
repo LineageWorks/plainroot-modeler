@@ -1,0 +1,219 @@
+#include "model_file.hpp"
+
+#include <array>
+#include <cerrno>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <limits>
+#include <stdexcept>
+#include <system_error>
+
+namespace {
+
+using namespace plainroot::modeler;
+
+class TemporaryDirectory {
+public:
+  TemporaryDirectory() {
+    auto pattern =
+        (std::filesystem::temp_directory_path() / "plainroot-modeler-XXXXXX")
+            .string();
+    if (const char *directory = mkdtemp(pattern.data()))
+      path = directory;
+    else
+      throw std::system_error(errno, std::generic_category(), "mkdtemp");
+  }
+  ~TemporaryDirectory() {
+    std::error_code error;
+    std::filesystem::remove_all(path, error);
+  }
+  std::filesystem::path path;
+};
+
+void require(bool result, const char *message) {
+  if (!result)
+    throw std::runtime_error(message);
+}
+
+std::string contents(const std::filesystem::path &path) {
+  std::ifstream input(path, std::ios::binary);
+  require(input.good(), "open saved file for byte comparison");
+  return {std::istreambuf_iterator<char>(input), {}};
+}
+
+void test_shared_identity_and_history(const Model &model) {
+  Document document("temporary");
+  require(!document.open(model), "open valid fixture");
+  const auto baseline = encode(document.model());
+  const auto previous = document.snapshot();
+  const auto revision = document.revision();
+  const std::array<Command, 2> edit{RenameElement{1, "Note author"},
+                                    MovePlacement{9, 1, {47, -25}}};
+  require(!document.apply(edit, revision),
+          "apply rename and local move as one edit");
+  require(document.model().elements.at(1).name == "Note author",
+          "update the shared element");
+  require(document.model().views.at(8) == model.views.at(8),
+          "preserve the other view");
+  require(document.model().views.at(9).placements.at(1) == Point{47, -25},
+          "update only selected placement");
+  require(*previous == model && document.dirty(),
+          "retain the previous immutable snapshot");
+  require(document.revision() == revision + 1, "advance revision once");
+
+  const auto stale = document.apply(edit, revision);
+  require(stale && stale->problem == Problem::stale_revision,
+          "reject the stale base revision");
+  const auto changed = encode(document.model());
+  require(changed && decode(*changed) == document.model(),
+          "reopen both renamed views");
+  require(document.undo() && encode(document.model()) == baseline,
+          "undo one batch exactly");
+  require(!document.dirty(), "undo to the saved contents");
+  require(document.redo() && encode(document.model()) == changed,
+          "redo the exact batch");
+  require(document.undo(), "restore the baseline again");
+
+  require(!document.apply(RemovePlacement{9, 1}),
+          "remove a placement without deleting the model element");
+  require(document.model().elements.contains(1) &&
+              document.model().views.at(8).placements.contains(1),
+          "retain shared identity and the other placement");
+  require(!document.model().views.at(9).routes.contains(6),
+          "remove the hidden placement's route");
+  require(document.undo() && encode(document.model()) == baseline,
+          "restore the hidden placement and its route");
+
+  require(!document.apply(DeleteElement{1}), "delete the shared element");
+  require(document.model().relationships.size() == 1 &&
+              !document.model().views.at(8).placements.contains(1) &&
+              !document.model().views.at(9).placements.contains(1),
+          "remove incident relationships and both placements");
+  require(document.undo() && encode(document.model()) == baseline,
+          "restore removal and routes byte for byte");
+  require(document.redo() && document.undo() &&
+              encode(document.model()) == baseline,
+          "repeat delete and restoration");
+
+  require(!document.apply(DeleteElement{2}), "delete a software system");
+  require(document.model().elements.size() == 1 &&
+              document.model().views.empty() &&
+              document.model().relationships.empty(),
+          "cascade through contained elements and scoped views");
+  require(document.undo() && encode(document.model()) == baseline,
+          "undo all effects of deleting the system");
+}
+
+void test_invalid_mutations(const Model &model) {
+  Document document("temporary");
+  require(!document.open(model), "open fixture for validation");
+  const auto revision = document.revision();
+  const auto snapshot = document.snapshot();
+  const std::array<Command, 2> invalid{RenameElement{1, "Temporary"},
+                                       PlaceElement{8, 3, {10, 10}}};
+  const auto issue = document.apply(invalid);
+  require(issue && issue->problem == Problem::invalid_scope &&
+              issue->view == 8 && issue->item == 3,
+          "identify the container that cannot appear in a system context view");
+  require(document.snapshot() == snapshot && document.revision() == revision &&
+              !document.can_undo(),
+          "discard the whole invalid batch");
+
+  const auto invalid_move = document.apply(
+      MovePlacement{9, 1, {std::numeric_limits<double>::infinity(), 0}});
+  require(invalid_move && invalid_move->problem == Problem::invalid_position,
+          "reject nonfinite geometry");
+  const auto invalid_parent = document.apply(
+      PutElement{3, {ElementKind::container, 3, "Loop", {}, {}}});
+  require(invalid_parent && invalid_parent->problem == Problem::invalid_parent,
+          "reject containment cycles");
+  const auto invalid_relationship =
+      document.apply(PutRelationship{10, {1, 999, "Broken link", {}}});
+  require(invalid_relationship &&
+              invalid_relationship->problem == Problem::missing_endpoint,
+          "reject dangling endpoints");
+  require(!document.apply(RenameElement{1, model.elements.at(1).name}) &&
+              document.revision() == revision,
+          "skip no-op edits");
+}
+
+void test_migration_and_parsing() {
+  constexpr auto legacy =
+      R"({"schemaVersion":0,"documentId":"legacy","nextId":3,
+      "elements":[{"id":1,"kind":"person","parent":0,"name":"Reader","description":""},
+                  {"id":2,"kind":"system","parent":0,"name":"Notes","description":""}],
+      "relationships":[],"views":[]})";
+  auto migrated = decode(legacy);
+  require(migrated && migrated->elements.at(2).technology.empty(),
+          "migrate the prototype document");
+  auto canonical = encode(*migrated);
+  require(canonical &&
+              canonical->find("\"schemaVersion\": 1") != std::string::npos &&
+              decode(*canonical) == *migrated,
+          "save the migration in the current schema");
+  auto future = decode(R"({"schemaVersion":2})");
+  require(!future && future.error().problem == Problem::unsupported_version,
+          "reject future schema");
+  auto malformed = decode("{\n \"schemaVersion\": }");
+  require(!malformed && malformed.error().line == 2,
+          "report malformed JSON location");
+  auto duplicate = decode(R"({"schemaVersion":1,"schemaVersion":0})");
+  require(!duplicate && duplicate.error().problem == Problem::invalid_json,
+          "reject duplicate JSON keys");
+  auto deep = decode(std::string(13, '[') + std::string(13, ']'));
+  require(!deep && deep.error().problem == Problem::size_limit,
+          "enforce bounded nesting");
+}
+
+void test_atomic_save(const Model &model) {
+  TemporaryDirectory temporary;
+  const auto path = temporary.path / "notes.model.json";
+  Document document("temporary");
+  require(!document.open(model), "open fixture for save");
+  require(write_model(path.string(), model, false) == SaveOutcome::durable,
+          "atomically create the document");
+  const auto original = contents(path);
+  for (int index = 0; index < 10; ++index) {
+    require(write_model(path.string(), document.model(), true) ==
+                SaveOutcome::durable,
+            "save a no-op snapshot");
+    require(contents(path) == original, "save identical canonical UTF-8 bytes");
+  }
+  require(!document.apply(RenameElement{1, "Editor"}), "edit the saved file");
+  auto collision = write_model(path.string(), document.model(), false);
+  require(!collision && contents(path) == original && document.dirty(),
+          "keep original bytes on a create collision");
+  auto missing_directory = write_model(
+      (temporary.path / "missing" / "file").string(), document.model(), true);
+  require(!missing_directory && document.dirty(),
+          "preserve dirty state on a write failure");
+  require(write_model(path.string(), document.model(), true) ==
+              SaveOutcome::durable,
+          "atomically replace the document");
+  document.mark_saved();
+  auto result = read_model(path.string());
+  require(result && *result == document.model() && !document.dirty(),
+          "reopen the edited document");
+}
+
+} // namespace
+
+int main(int argc, char **argv) {
+  if (argc != 2)
+    return 2;
+  try {
+    const auto model = read_model(argv[1]);
+    require(model.has_value(), "read the C4 fixture");
+    test_shared_identity_and_history(*model);
+    test_invalid_mutations(*model);
+    test_migration_and_parsing();
+    test_atomic_save(*model);
+    return 0;
+  } catch (const std::exception &error) {
+    std::cerr << error.what() << '\n';
+    return 1;
+  }
+}

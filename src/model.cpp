@@ -1,0 +1,354 @@
+#include "model.hpp"
+
+#include <jansson.h>
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <set>
+#include <stdexcept>
+#include <utility>
+
+namespace plainroot::modeler {
+namespace {
+
+constexpr std::size_t maximum_title_bytes = 512;
+constexpr std::size_t maximum_description_bytes = 4096;
+constexpr std::size_t maximum_history = 32;
+constexpr std::size_t maximum_placements = 16'384;
+constexpr std::size_t maximum_routes = 32'768;
+constexpr std::size_t maximum_route_points = 262'144;
+
+bool valid_text(const std::string &text, std::size_t limit, bool required) {
+  if (text.size() > limit || text.find('\0') != std::string::npos ||
+      (required && text.find_first_not_of(" \t\r\n") == std::string::npos))
+    return false;
+  json_t *checked = json_stringn(text.data(), text.size());
+  if (checked == nullptr)
+    return false;
+  json_decref(checked);
+  return true;
+}
+
+bool valid_point(Point point) {
+  constexpr double maximum_coordinate = 1'000'000.0;
+  return std::isfinite(point.x) && std::isfinite(point.y) &&
+         std::abs(point.x) <= maximum_coordinate &&
+         std::abs(point.y) <= maximum_coordinate;
+}
+
+bool valid_route(const Route &route) {
+  return route.bends.size() <= maximum_bends &&
+         valid_point(route.label_offset) &&
+         std::ranges::all_of(route.bends, valid_point);
+}
+
+template <typename Map, typename Value>
+std::optional<Issue> put(Model &model, Map &map, Id id, Value value) {
+  if (!map.contains(id)) {
+    if (id < model.next_id || id == std::numeric_limits<Id>::max())
+      return Issue{Problem::invalid_id, id};
+    model.next_id = id + 1;
+  }
+  map.insert_or_assign(id, std::move(value));
+  return std::nullopt;
+}
+
+void remove_relationship(Model &model, Id id) {
+  model.relationships.erase(id);
+  for (auto &[view_id, view] : model.views)
+    view.routes.erase(id);
+}
+
+void remove_placement(const Model &model, View &view, Id id) {
+  view.placements.erase(id);
+  std::erase_if(view.routes, [&](const auto &entry) {
+    const auto relationship = model.relationships.find(entry.first);
+    return relationship != model.relationships.end() &&
+           (relationship->second.source == id ||
+            relationship->second.target == id);
+  });
+}
+
+void remove_element(Model &model, Id id) {
+  std::set<Id> removed{id};
+  for (const auto &[element_id, element] : model.elements) {
+    if (element.parent == id)
+      removed.insert(element_id);
+  }
+  std::erase_if(model.views, [&](const auto &entry) {
+    return removed.contains(entry.second.system);
+  });
+  for (Id removed_id : removed) {
+    for (auto &[view_id, view] : model.views)
+      remove_placement(model, view, removed_id);
+    model.elements.erase(removed_id);
+  }
+  std::erase_if(model.relationships, [&](const auto &entry) {
+    return removed.contains(entry.second.source) ||
+           removed.contains(entry.second.target);
+  });
+}
+
+struct ApplyCommand {
+  Model &model;
+
+  std::optional<Issue> operator()(const PutElement &command) const {
+    return put(model, model.elements, command.id, command.element);
+  }
+  std::optional<Issue> operator()(const RenameElement &command) const {
+    auto element = model.elements.find(command.id);
+    if (element == model.elements.end())
+      return Issue{Problem::missing_item, command.id};
+    element->second.name = command.name;
+    return std::nullopt;
+  }
+  std::optional<Issue> operator()(const DeleteElement &command) const {
+    if (!model.elements.contains(command.id))
+      return Issue{Problem::missing_item, command.id};
+    remove_element(model, command.id);
+    return std::nullopt;
+  }
+  std::optional<Issue> operator()(const PutRelationship &command) const {
+    return put(model, model.relationships, command.id, command.relationship);
+  }
+  std::optional<Issue> operator()(const DeleteRelationship &command) const {
+    if (!model.relationships.contains(command.id))
+      return Issue{Problem::missing_item, command.id};
+    remove_relationship(model, command.id);
+    return std::nullopt;
+  }
+  std::optional<Issue> operator()(const PutView &command) const {
+    return put(model, model.views, command.id, command.view);
+  }
+  std::optional<Issue> operator()(const DeleteView &command) const {
+    if (model.views.erase(command.id) == 0)
+      return Issue{Problem::missing_item, 0, command.id};
+    return std::nullopt;
+  }
+  std::optional<Issue> operator()(const PlaceElement &command) const {
+    auto view = model.views.find(command.view);
+    if (view == model.views.end() || !model.elements.contains(command.element))
+      return Issue{Problem::missing_item, command.element, command.view};
+    if (!view->second.placements.emplace(command.element, command.position)
+             .second)
+      return Issue{Problem::invalid_id, command.element, command.view};
+    return std::nullopt;
+  }
+  std::optional<Issue> operator()(const MovePlacement &command) const {
+    auto view = model.views.find(command.view);
+    if (view == model.views.end() ||
+        !view->second.placements.contains(command.element))
+      return Issue{Problem::missing_item, command.element, command.view};
+    view->second.placements.at(command.element) = command.position;
+    return std::nullopt;
+  }
+  std::optional<Issue> operator()(const RemovePlacement &command) const {
+    auto view = model.views.find(command.view);
+    if (view == model.views.end() ||
+        !view->second.placements.contains(command.element))
+      return Issue{Problem::missing_item, command.element, command.view};
+    remove_placement(model, view->second, command.element);
+    return std::nullopt;
+  }
+  std::optional<Issue> operator()(const ShowRelationship &command) const {
+    auto view = model.views.find(command.view);
+    if (view == model.views.end() ||
+        !model.relationships.contains(command.relationship))
+      return Issue{Problem::missing_item, command.relationship, command.view};
+    view->second.routes.insert_or_assign(command.relationship, command.route);
+    return std::nullopt;
+  }
+  std::optional<Issue> operator()(const HideRelationship &command) const {
+    auto view = model.views.find(command.view);
+    if (view == model.views.end() ||
+        view->second.routes.erase(command.relationship) == 0)
+      return Issue{Problem::missing_item, command.relationship, command.view};
+    return std::nullopt;
+  }
+};
+
+} // namespace
+
+bool in_scope(const View &view, Id id, const Element &element) {
+  if (view.kind == ViewKind::context)
+    return element.kind != ElementKind::container;
+  return id != view.system && (element.kind != ElementKind::container ||
+                               element.parent == view.system);
+}
+
+std::optional<Issue> validate(const Model &model) {
+  if (!valid_text(model.document_id, 128, true))
+    return Issue{Problem::invalid_document};
+  if (model.elements.size() > maximum_elements ||
+      model.relationships.size() > maximum_relationships ||
+      model.views.size() > maximum_views)
+    return Issue{Problem::size_limit};
+  if (model.next_id == 0)
+    return Issue{Problem::invalid_id};
+
+  std::set<Id> ids;
+  const auto unique_id = [&](Id id) {
+    return id != 0 && id < model.next_id && ids.insert(id).second;
+  };
+  for (const auto &[id, element] : model.elements) {
+    if (!unique_id(id))
+      return Issue{Problem::invalid_id, id};
+    if (!valid_text(element.name, maximum_title_bytes, true) ||
+        !valid_text(element.description, maximum_description_bytes, false) ||
+        !valid_text(element.technology, maximum_title_bytes, false))
+      return Issue{Problem::invalid_text, id};
+    switch (element.kind) {
+    case ElementKind::person:
+    case ElementKind::system:
+      if (element.parent != 0)
+        return Issue{Problem::invalid_parent, id};
+      break;
+    case ElementKind::container: {
+      const auto parent = model.elements.find(element.parent);
+      if (parent == model.elements.end() ||
+          parent->second.kind != ElementKind::system)
+        return Issue{Problem::invalid_parent, id};
+      break;
+    }
+    default:
+      return Issue{Problem::invalid_kind, id};
+    }
+  }
+  for (const auto &[id, relationship] : model.relationships) {
+    if (!unique_id(id))
+      return Issue{Problem::invalid_id, id};
+    if (!model.elements.contains(relationship.source) ||
+        !model.elements.contains(relationship.target))
+      return Issue{Problem::missing_endpoint, id};
+    if (!valid_text(relationship.label, maximum_title_bytes, true) ||
+        !valid_text(relationship.technology, maximum_title_bytes, false))
+      return Issue{Problem::invalid_text, id};
+  }
+  std::size_t placement_count = 0;
+  std::size_t route_count = 0;
+  std::size_t point_count = 0;
+  for (const auto &[id, view] : model.views) {
+    if (!unique_id(id))
+      return Issue{Problem::invalid_id, 0, id};
+    if (view.kind != ViewKind::context && view.kind != ViewKind::container)
+      return Issue{Problem::invalid_kind, 0, id};
+    const auto system = model.elements.find(view.system);
+    if (system == model.elements.end() ||
+        system->second.kind != ElementKind::system)
+      return Issue{Problem::invalid_scope, view.system, id};
+    if (!valid_text(view.title, maximum_title_bytes, true))
+      return Issue{Problem::invalid_text, 0, id};
+    placement_count += view.placements.size();
+    route_count += view.routes.size();
+    if (placement_count > maximum_placements || route_count > maximum_routes)
+      return Issue{Problem::size_limit, 0, id};
+    for (const auto &[element_id, position] : view.placements) {
+      const auto element = model.elements.find(element_id);
+      if (element == model.elements.end())
+        return Issue{Problem::missing_item, element_id, id};
+      if (!in_scope(view, element_id, element->second))
+        return Issue{Problem::invalid_scope, element_id, id};
+      if (!valid_point(position))
+        return Issue{Problem::invalid_position, element_id, id};
+    }
+    for (const auto &[relationship_id, route] : view.routes) {
+      const auto relationship = model.relationships.find(relationship_id);
+      if (relationship == model.relationships.end() ||
+          !view.placements.contains(relationship->second.source) ||
+          !view.placements.contains(relationship->second.target))
+        return Issue{Problem::missing_endpoint, relationship_id, id};
+      if (!valid_route(route))
+        return Issue{Problem::invalid_position, relationship_id, id};
+      point_count += route.bends.size();
+      if (point_count > maximum_route_points)
+        return Issue{Problem::size_limit, relationship_id, id};
+    }
+  }
+  return std::nullopt;
+}
+
+Document::Document(std::string document_id) {
+  Model model;
+  model.document_id = std::move(document_id);
+  if (validate(model))
+    throw std::invalid_argument("Invalid Modeler document ID");
+  current_ = std::make_shared<const Model>(std::move(model));
+  saved_ = current_;
+}
+
+bool Document::dirty() const {
+  return current_ != saved_ && *current_ != *saved_;
+}
+
+void Document::record(std::vector<Snapshot> &history,
+                      const Snapshot &snapshot) {
+  history.push_back(snapshot);
+  if (history.size() > maximum_history)
+    history.erase(history.begin());
+}
+
+std::optional<Issue> Document::apply(const Command &command) {
+  return apply(std::span(&command, 1));
+}
+
+std::optional<Issue> Document::apply(std::span<const Command> commands,
+                                     std::optional<Revision> base) {
+  if (base && *base != revision_)
+    return Issue{Problem::stale_revision};
+  if (commands.empty())
+    return std::nullopt;
+  Model candidate = *current_;
+  candidate.next_id = next_id_;
+  for (const auto &command : commands) {
+    if (auto issue = std::visit(ApplyCommand{candidate}, command))
+      return issue;
+  }
+  if (candidate.next_id == next_id_)
+    candidate.next_id = current_->next_id;
+  if (auto issue = validate(candidate))
+    return issue;
+  if (candidate == *current_)
+    return std::nullopt;
+  auto snapshot = std::make_shared<const Model>(std::move(candidate));
+  record(undo_, current_);
+  redo_.clear();
+  current_ = std::move(snapshot);
+  next_id_ = std::max(next_id_, current_->next_id);
+  ++revision_;
+  return std::nullopt;
+}
+
+std::optional<Issue> Document::open(Model model) {
+  if (auto issue = validate(model))
+    return issue;
+  current_ = std::make_shared<const Model>(std::move(model));
+  saved_ = current_;
+  next_id_ = current_->next_id;
+  undo_.clear();
+  redo_.clear();
+  ++revision_;
+  return std::nullopt;
+}
+
+bool Document::undo() {
+  if (undo_.empty())
+    return false;
+  record(redo_, current_);
+  current_ = std::move(undo_.back());
+  undo_.pop_back();
+  ++revision_;
+  return true;
+}
+
+bool Document::redo() {
+  if (redo_.empty())
+    return false;
+  record(undo_, current_);
+  current_ = std::move(redo_.back());
+  redo_.pop_back();
+  ++revision_;
+  return true;
+}
+
+} // namespace plainroot::modeler
