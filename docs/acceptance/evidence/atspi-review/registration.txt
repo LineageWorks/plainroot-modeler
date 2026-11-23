@@ -1,0 +1,9 @@
+{"sample": 1, "modeler_windows": [{"name": "Plainroot Modeler", "role": "frame"}], "control_windows": [{"name": "GTK Demo", "role": "frame"}]}
+{"sample": 2, "modeler_windows": [{"name": "Plainroot Modeler", "role": "frame"}], "control_windows": [{"name": "GTK Demo", "role": "frame"}]}
+{"sample": 3, "modeler_windows": [{"name": "Plainroot Modeler", "role": "frame"}], "control_windows": [{"name": "GTK Demo", "role": "frame"}]}
+{"sample": 4, "modeler_windows": [{"name": "Plainroot Modeler", "role": "frame"}], "control_windows": [{"name": "GTK Demo", "role": "frame"}]}
+{"sample": 5, "modeler_windows": [{"name": "Plainroot Modeler", "role": "frame"}], "control_windows": [{"name": "GTK Demo", "role": "frame"}]}
+{"sample": 6, "modeler_windows": [{"name": "Plainroot Modeler", "role": "frame"}], "control_windows": [{"name": "GTK Demo", "role": "frame"}]}
+{"sample": 7, "modeler_windows": [{"name": "Plainroot Modeler", "role": "frame"}], "control_windows": [{"name": "GTK Demo", "role": "frame"}]}
+{"sample": 8, "modeler_windows": [{"name": "Plainroot Modeler", "role": "frame"}], "control_windows": [{"name": "GTK Demo", "role": "frame"}]}
+Modeler exposed an AT-SPI window.

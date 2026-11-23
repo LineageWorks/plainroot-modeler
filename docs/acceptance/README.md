@@ -15,7 +15,7 @@ This report records local verification and the remaining participant checks.
 | MCP review | Pass locally | Proposal tests cover no mutation before approval, reject, stale revisions, identical retries, conflicting request IDs, missing IDs, invalid mixed batches, and a single exact undo of an accepted batch. The [external SDK probe](../../tests/mcp_sdk_probe.py) exercised submission, approval through the native window, reading both scopes, and undo. |
 | Scale and installation | Pass on the UI review build | Both scale fixtures preserve edits, pick stable IDs, and undo exactly. The independent release checkout passed all seven tests against installed libraries. With opt-in layout reuse, all five medium runs measured 33.008–33.034 ms p95 on the named reference. See [Camera repaint verification](#camera-repaint-verification) for the dependency revisions and large-fixture distribution. |
 | Six-person formative study | Open | Use the [participant and moderation sheet](formative-session.md). |
-| Platform screen reader | Open | Both native windows were mapped in the same private session. AT-SPI reported the GTK control window and zero Modeler windows in all eight samples. The in-process Toolkit semantic-tree tests passed. |
+| Platform screen reader | Protocol verified on the Toolkit review build | Modeler registered in all eight AT-SPI samples. An independent client read the tree, received a focus event, and drove a native action. Text and modal coverage and a real screen-reader session remain open. |
 
 The German, Russian, Arabic, and Hebrew catalogs passed `msgfmt --check` and
 comparison against the extracted English messages. The installed binary
@@ -24,29 +24,40 @@ presentation traces are in [evidence](evidence/).
 
 ## Platform accessibility
 
-The installed Modeler and GTK Demo ran in an isolated Wayland session with
-an active AT-SPI 2.58.0 registry. The probe matched windows by process ID
-and refreshed the registry query at half-second intervals. GTK Demo
-exported a frame in all eight samples. Modeler exported zero windows. The
-tested Plainroot UI and Toolkit revisions expose an in-process semantic
-tree. Screen-reader verification remains open until the Toolkit can
-publish that tree through a platform bridge.
-[Probe transcript](evidence/platform-accessibility.txt) · [Plainroot accessibility roadmap](../../../../plainroot-desktop/plainroot-docs/plainroot-accessibility-roadmap.md#4-platform-assistive-technology-bridge)
+The earlier Toolkit build exported zero Modeler windows in all eight
+samples. GTK Demo exported its frame in every sample in the same isolated
+Wayland session.
+[Earlier probe transcript](evidence/platform-accessibility.txt)
 
-To repeat the registration check in an isolated desktop session, use the
-installed Modeler, `gtk4-demo`, and Python with PyGObject and the AT-SPI
-introspection bindings. Run the probe after both windows appear.
+Toolkit review revision `0a5a965` adds Plainroot's own AT-SPI D-Bus
+adapter over its existing `libsystemd` dependency. With the bridge
+enabled, both Modeler and the control window registered in all eight
+samples. A separate client traversed the Modeler tree, read the Search
+model entry's role and window-relative bounds, received its focus event,
+and hid and restored the navigator through its native action. The
+search entry kept its ID after restoration.
+
+A private sd-bus test peer also accepted Modeler's registration and
+queried the application and window. The Toolkit shared-library
+dependency list matched the earlier release. Modal traversal, text
+interfaces, and end-to-end screen-reader coverage remain open.
+[Review evidence](evidence/atspi-review/) · [Plainroot accessibility roadmap](../../../../plainroot-desktop/plainroot-docs/plainroot-accessibility-roadmap.md#4-platform-assistive-technology-bridge)
+
+To repeat the registration check in an isolated desktop session, run the
+installed Modeler with the Toolkit review library. Use `gtk4-demo` as the
+control and Python with PyGObject and the AT-SPI introspection bindings
+for the probes. Start the probes after both windows appear.
 
 ```sh
-plainroot-modeler & modeler_pid=$!
+PLAINROOT_TOOLKIT_ATSPI=1 plainroot-modeler & modeler_pid=$!
 GTK_A11Y=atspi gtk4-demo & control_pid=$!
 python tests/platform_accessibility_probe.py "$modeler_pid" "$control_pid"
+python tests/platform_accessibility_tree_probe.py "$modeler_pid"
 ```
 
-Exit status 0 means both windows were reported by AT-SPI, 1 means the
-control was reported and Modeler was absent, and 2 means the check was
-inconclusive. A passing registration check
-still needs a screen-reader session that exercises editing and focus.
+For the registration probe, exit status 0 means both windows were
+reported by AT-SPI, 1 means the control was reported and Modeler was
+absent, and 2 means the check was inconclusive.
 [AT-SPI client API](https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/func.get_desktop.html)
 
 ## Navigation follow-up

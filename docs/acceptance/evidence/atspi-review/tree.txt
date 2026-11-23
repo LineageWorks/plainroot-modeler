@@ -1,0 +1,3 @@
+{"window": "Plainroot Modeler", "application": "org.plainroot.modeler", "toolkit": "Plainroot Toolkit"}
+{"entry": "Search model", "id": "window_1_17", "window_bounds": [0, 96, 244, 56], "focus_listener": [["object:state-changed:focused", "Search model", 1]]}
+AT-SPI action hides and restores the navigator with stable child identity.
