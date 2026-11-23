@@ -12,7 +12,7 @@ This report records local verification and the remaining participant checks.
 | Readable canvas | Pass locally | Geometry tests use 50%, 100%, and 200% zoom, check node, stroke, label and bend picks, and keep camera round-trip error below 0.5 logical pixel. The [visual fixture](../../fixtures/canvas-acceptance.model.json) includes two parallel edges, a return edge, a boundary, duplicate names, and mixed-script labels. |
 | Manual editor | Pass locally | Toolkit event tests exercise actual Tab, tree and menu keys, and click targets in LTR and RTL at 390×844, 768×1024, and 1366×768. They cover creating and connecting, editing shared names, click-only placement, keyboard nudges, reveal, removal, scoped deletion and undo, resizing with a field in progress, modal focus restoration, and navigation from a validation problem. The compact test opens the Add menu and picks an endpoint without dragging. |
 | MCP review | Pass locally | Proposal tests cover no mutation before approval, reject, stale revisions, identical retries, conflicting request IDs, missing IDs, invalid mixed batches, and a single exact undo of an accepted batch. The [external SDK probe](../../tests/mcp_sdk_probe.py) exercised submission, approval through the native window, reading both scopes, and undo. |
-| Scale and installation | Installation and correctness pass. Timing varies on repeat | Both deterministic scale fixtures open, preserve edited coordinates and names across reopen, pick stable IDs, and undo exactly. The independent release checkout built and passed seven tests against staged installed libraries. The installed package opened the bundled example and shipped an application launcher and four translation catalogs. |
+| Scale and installation | Pass in latest local sweep | Both deterministic scale fixtures open, preserve edited coordinates and names across reopen, pick stable IDs, and undo exactly. The independent release checkout built and passed seven tests against staged installed libraries. The installed package ships an application launcher and four translation catalogs. Five current medium trials met the 33.3 ms p95 target. The earlier 80.8 ms trial is retained below. |
 | Six-person formative study | Open | Use the [participant and moderation sheet](formative-session.md). |
 | Platform screen reader | Open | The in-process Toolkit semantic-tree tests passed. The tested UI and Toolkit revisions expose semantics inside the app. Cross-process screen-reader verification needs a platform accessibility bridge. |
 
@@ -122,6 +122,32 @@ measured 16.391 and 32.627 ms. All four repeats met the target and the
 cause of the slow trial remains unresolved.
 [Paired run revisions and order](evidence/recheck/paired-revisions.txt) ·
 [Control traces](evidence/recheck/paired-control-1.csv) · [Current build traces](evidence/recheck/paired-candidate-1.csv)
+
+## Relationship rendering comparison
+
+Revision `3da3534` uses the installed renderer's polyline path for automatic
+routes and arrowheads. Manually bent routes retain round joins on their
+shafts. The same scene provides endpoints, hit testing, and label placement.
+All seven tests passed against the same installed libraries. The installed
+Wayland build displayed the boundary, parallel edges, return edge, manually
+bent route, duplicate names, and mixed-script labels in the visual fixture.
+[Before](evidence/route-rendering/previous-container.png) · [After](evidence/route-rendering/candidate-container.png)
+
+On the same 60 Hz reference, five runs per build and fixture alternated
+order. Each run recorded 300 actions. The compositor configured the window
+at 1910×922, with application content width capped at 1366 logical pixels.
+
+| Fixture | Control p95 | Updated p95 | Updated warm private memory |
+| --- | ---: | ---: | ---: |
+| 100 nodes and 150 edges | 16.36–32.15 ms | 16.22–33.05 ms | 91.8–92.0 MiB |
+| 1,000 nodes and 1,500 edges | 82.70–82.88 ms | 49.40–49.48 ms | 115.7–117.5 MiB |
+
+Both builds met the medium threshold in all five runs. The earlier 80.8 ms
+trial remains unexplained. The large fixture p95 fell by about 40% in this
+comparison. The large fixture remains a characterization of this machine.
+The archive includes cold-open times, action-specific percentiles, and
+every sample in run order.
+[Summary](evidence/route-rendering/summary.csv) · [Environment and revisions](evidence/route-rendering/environment.txt) · [Raw traces](evidence/route-rendering/)
 
 ## Reproduce
 

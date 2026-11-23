@@ -1,0 +1,7 @@
+Control revision ef4dd11823d93b5ccef99ef1dfaa4fdccf5b401a
+Candidate revision 3da35341d8d0fba609571dc33a47ddcf5eefd252
+Candidate canvas source 76db81f5675c53c6f90c18bdf56e431ed5f4bcce
+Medium fixture SHA-256 1aab76f34972a12f7ef399e02fda3d3508d19b5930b639dea789d1eb3cfe4b03
+Large fixture SHA-256 e3af4689edd900337617b56fbb61ea4dce0e987cc5c22588f6ed57b45b2cc053
+Build c++ (GCC) 16.1.0
+Display 1920×1080 at 59.977 Hz, scale 1, VRR False
