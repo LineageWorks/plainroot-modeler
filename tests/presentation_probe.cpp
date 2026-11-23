@@ -43,19 +43,21 @@ double quantile(std::vector<double> samples, double fraction) {
 
 constexpr int warmup = 30;
 constexpr int sample_count = 300;
+constexpr std::uint64_t nanoseconds_per_second = 1'000'000'000;
 
 } // namespace
 
 struct PresentationProbe {
   Workspace &workspace;
   Clock::time_point cold;
-  std::uint64_t requested{};
-  double action_time{};
+  std::uint64_t frame_watermark{};
+  std::uint64_t action_ns{};
   unsigned index{};
   unsigned discarded{};
-  std::vector<double> samples;
-  std::vector<double> pan;
-  std::vector<double> zoom;
+  unsigned ignored_feedback{};
+  std::vector<double> samples{};
+  std::vector<double> pan{};
+  std::vector<double> zoom{};
   bool complete{};
   bool failed{};
 
@@ -63,12 +65,18 @@ struct PresentationProbe {
                const plainroot_toolkit_presentation_feedback_v1 &feedback) {
     if (complete || failed)
       return;
-    if (feedback.outcome == PLAINROOT_TOOLKIT_PRESENTATION_DISCARDED) {
+    const bool dropped = feedback.outcome == PLAINROOT_TOOLKIT_PRESENTATION_DISCARDED;
+    if (dropped)
       ++discarded;
-      if (requested && feedback.frame_sequence > requested) {
+    if (frame_watermark && feedback.frame_sequence <= frame_watermark) {
+      ++ignored_feedback;
+      return;
+    }
+    if (dropped) {
+      if (frame_watermark) {
         // Re-submit the same viewport state. Keep the original action
         // timestamp so a dropped frame is reflected in user-visible latency.
-        requested = feedback.frame_sequence;
+        frame_watermark = feedback.frame_sequence;
         if (plainroot_toolkit_window_request_redraw(window) !=
             PLAINROOT_TOOLKIT_RESULT_OK) {
           failed = true;
@@ -77,7 +85,7 @@ struct PresentationProbe {
       }
       return;
     }
-    if (!requested) {
+    if (!frame_watermark) {
       const auto cold_ms = milliseconds(cold);
       plainroot_toolkit_window_state_v1 state{};
       state.struct_size = sizeof(state);
@@ -86,24 +94,24 @@ struct PresentationProbe {
                   "refresh_ns=%u\n",
                   cold_ms, private_kib(), state.width, state.height,
                   state.scale, feedback.refresh_nanoseconds);
-      std::puts("sample,action,frame,action_to_present_ms");
-    } else if (feedback.frame_sequence <= requested) {
-      return;
+      std::puts("sample,action,frame,action_to_present_ms,action_ns,frame_watermark");
     } else {
       const std::uint64_t seconds =
           (static_cast<std::uint64_t>(feedback.seconds_high) << 32) |
           feedback.seconds_low;
-      const double latency =
-          seconds * 1000.0 + feedback.nanoseconds / 1e6 - action_time;
-      if (latency < 0) {
+      const auto presented_ns =
+          seconds * nanoseconds_per_second + feedback.nanoseconds;
+      if (presented_ns < action_ns) {
         failed = true;
         plainroot_toolkit_window_request_close(window);
         return;
       }
+      const double latency = (presented_ns - action_ns) / 1e6;
       if (index >= warmup) {
         const bool is_pan = index % 2 == 0;
-        std::printf("%u,%s,%lu,%.3f\n", index - warmup, is_pan ? "pan" : "zoom",
-                    feedback.frame_sequence, latency);
+        std::printf("%u,%s,%lu,%.3f,%lu,%lu\n", index - warmup,
+                    is_pan ? "pan" : "zoom", feedback.frame_sequence, latency,
+                    action_ns, frame_watermark);
         samples.push_back(latency);
         (is_pan ? pan : zoom).push_back(latency);
       }
@@ -111,11 +119,12 @@ struct PresentationProbe {
     }
     if (index >= warmup + sample_count) {
       std::printf(
-          "warm_count=%zu discarded=%u private_kib=%lu p50=%.3f p95=%.3f "
+          "warm_count=%zu discarded=%u ignored_feedback=%u private_kib=%lu "
+          "p50=%.3f p95=%.3f "
           "pan_p50=%.3f pan_p95=%.3f zoom_p50=%.3f zoom_p95=%.3f\n",
-          samples.size(), discarded, private_kib(), quantile(samples, 0.5),
-          quantile(samples, 0.95), quantile(pan, 0.5), quantile(pan, 0.95),
-          quantile(zoom, 0.5), quantile(zoom, 0.95));
+          samples.size(), discarded, ignored_feedback, private_kib(),
+          quantile(samples, 0.5), quantile(samples, 0.95), quantile(pan, 0.5),
+          quantile(pan, 0.95), quantile(zoom, 0.5), quantile(zoom, 0.95));
       complete = true;
       plainroot_toolkit_window_request_close(window);
       return;
@@ -128,7 +137,15 @@ struct PresentationProbe {
       plainroot_toolkit_window_request_close(window);
       return;
     }
-    action_time = timestamp.tv_sec * 1000.0 + timestamp.tv_nsec / 1e6;
+    // Explicit redraw is deferred during presentation dispatch. The next
+    // feedback can still belong to a frame that was in flight before this
+    // action, so remember the latest request, including undelivered ones.
+    frame_watermark = std::max(
+        feedback.frame_sequence,
+        plainroot_toolkit_window_last_frame_sequence_v1(window));
+    action_ns = static_cast<std::uint64_t>(timestamp.tv_sec) *
+                    nanoseconds_per_second +
+                timestamp.tv_nsec;
     if (index % 2 == 0)
       workspace.canvas_.pan({index % 4 == 0 ? 18.0 : -18.0, 0});
     else
@@ -139,10 +156,6 @@ struct PresentationProbe {
       plainroot_toolkit_window_request_close(window);
       return;
     }
-    // Toolkit defers explicit redraw while dispatching presentation events.
-    // The next advancing feedback in this otherwise idle window represents
-    // the action just submitted.
-    requested = feedback.frame_sequence;
   }
 };
 
@@ -230,7 +243,7 @@ int main(int argc, char **argv) {
     return 1;
   }
   workspace.attach(window);
-  PresentationProbe probe{workspace, started, 0, 0, 0, 0, {}, {}, {}};
+  PresentationProbe probe{workspace, started};
   plainroot_toolkit_window_set_presentation_callback_v1(
       window,
       [](void *data, plainroot_toolkit_window *window,
