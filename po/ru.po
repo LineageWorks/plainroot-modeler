@@ -429,3 +429,6 @@ msgstr "В указанное выше число входят и другие �
 
 msgid "The model changed. Reopen this confirmation to review the affected items."
 msgstr "Модель изменилась. Снова откройте окно подтверждения, чтобы проверить затронутые объекты."
+
+msgid "Rename"
+msgstr "Переименовать"

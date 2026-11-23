@@ -98,6 +98,7 @@ private:
   std::vector<Choice>
   element_choices(std::optional<ElementKind> kind = std::nullopt) const;
   void edit_selection();
+  void rename_item(Id id);
   void edit_route();
   void edit_route_position(Id view, Id relationship, Id part);
   void move_selection();
@@ -145,6 +146,7 @@ private:
   plainroot_ui_widget *surface_{};
   plainroot_ui_widget *inspector_{};
   plainroot_ui_widget *kind_{};
+  plainroot_ui_widget *endpoints_{};
   plainroot_ui_widget *view_state_{};
   plainroot_ui_widget *edit_{};
   plainroot_ui_widget *place_{};

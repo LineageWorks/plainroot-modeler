@@ -38,6 +38,25 @@ After model-wide deletion, pointer and keyboard tests verify focus moves to
 the next surviving sibling. At 390×844, deleting the last child opens the
 navigator with focus on the parent, and undo restores the original bytes.
 
+## Model navigator actions
+
+The navigator exposes a Rename action on model items and view titles.
+On a focused row, F2 enters action mode and Enter opens Rename. The pencil
+opens the same form by click. A successful rename returns focus to the row
+when the search filter still includes it. Renaming another view keeps the
+active diagram in place.
+
+Relationship rows retain their verb and expose the named source and target
+as semantic descriptions. The inspector displays both endpoint names and
+IDs as text. The tests use both layout directions and cover keyboard and
+pointer activation, shared name changes, navigation focus, and undo.
+[Arabic relationship rename at 390×844](evidence/navigator-ar-390x844.png) · [Hebrew endpoints at 768×1024](evidence/navigator-he-768x1024.png) · [German element rename at 1366×768](evidence/navigator-de-1366x768.png)
+
+The independent release checkout passed all seven tests and gettext
+validation. Five additional medium-fixture runs on the named 60 Hz
+reference measured 16.21–16.36 ms p95 across 300 actions per run.
+[Navigator timing traces](evidence/navigator-timing/)
+
 ## Model-wide deletion confirmation
 
 The confirmation names the target and its affected elements, relationships,

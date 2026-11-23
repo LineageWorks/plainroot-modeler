@@ -14,6 +14,7 @@ constexpr std::uint64_t view_group = std::uint64_t{1} << 32;
 constexpr std::uint64_t element_group = view_group + 1;
 constexpr std::uint64_t relationship_group = view_group + 2;
 constexpr std::size_t rows_per_page = 32;
+constexpr std::uint64_t rename_action = 1;
 
 icu::UnicodeString case_fold(std::string_view text) {
   auto result =
@@ -316,6 +317,11 @@ void Workspace::tree_event(void *data, plainroot_ui_widget *,
       event->source == PLAINROOT_UI_TREE_SOURCE_PROGRAMMATIC)
     return;
   const auto id = static_cast<Id>(event->node_id);
+  if (event->kind == PLAINROOT_UI_TREE_EVENT_ACTION_ACTIVATED &&
+      event->action_id == rename_action) {
+    self.rename_item(id);
+    return;
+  }
   if (event->kind == PLAINROOT_UI_TREE_EVENT_SELECTION_CHANGED &&
       event->state) {
     self.select(id, true);
@@ -380,6 +386,20 @@ void Workspace::sync_navigator() {
   std::set<std::uint64_t> next_nodes;
   std::vector<plainroot_ui_tree_node_v1> rows;
   std::map<std::uint64_t, std::uint64_t> parents;
+  std::vector<std::string> descriptions;
+  descriptions.reserve(page.size());
+  const auto *rename = _("Rename");
+  const plainroot_ui_tree_action_v1 rename_config{
+      sizeof(rename_config),
+      rename_action,
+      nullptr,
+      0,
+      PLAINROOT_UI_ICON_EDIT,
+      rename,
+      length(rename),
+      nullptr,
+      0,
+      PLAINROOT_UI_TREE_ACTION_ENABLED | PLAINROOT_UI_TREE_ACTION_VISIBLE};
   const auto row = [&](std::uint64_t id, std::uint64_t parent,
                        std::string_view label, std::string_view description,
                        bool expandable) {
@@ -395,6 +415,10 @@ void Workspace::sync_navigator() {
     config.enabled = 1;
     config.visible = 1;
     config.selectable = id < view_group;
+    if (config.selectable) {
+      config.actions = &rename_config;
+      config.action_count = 1;
+    }
     config.can_have_children = expandable;
     config.expanded = expandable;
     if (expandable && tree_nodes_.contains(id)) {
@@ -420,9 +444,13 @@ void Workspace::sync_navigator() {
       row(id, element.parent ? element.parent : element_group, element.name,
           kind_name(element.kind), element.kind == ElementKind::system);
   row(relationship_group, 0, _("Relationships"), {}, true);
-  for (const auto &[id, relationship] : model.relationships)
-    if (page.contains(id))
-      row(id, relationship_group, relationship.label, {}, false);
+  for (const auto &[id, relationship] : model.relationships) {
+    if (page.contains(id)) {
+      descriptions.push_back(relationship_endpoints(model, relationship));
+      row(id, relationship_group, relationship.label, descriptions.back(),
+          false);
+    }
+  }
   std::vector<std::uint64_t> removed;
   for (const auto id : tree_nodes_)
     if (!next_nodes.contains(id)) {

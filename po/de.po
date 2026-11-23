@@ -429,3 +429,6 @@ msgstr "Weitere Einträge sind in der obigen Gesamtzahl enthalten."
 
 msgid "The model changed. Reopen this confirmation to review the affected items."
 msgstr "Das Modell wurde geändert. Öffnen Sie dieses Dialogfeld erneut, um die betroffenen Einträge zu prüfen."
+
+msgid "Rename"
+msgstr "Umbenennen"

@@ -429,3 +429,6 @@ msgstr "הסכום שלמעלה כולל פריטים נוספים."
 
 msgid "The model changed. Reopen this confirmation to review the affected items."
 msgstr "המודל השתנה. יש לפתוח מחדש את חלון האישור כדי לבדוק אילו פריטים יושפעו."
+
+msgid "Rename"
+msgstr "שינוי שם"

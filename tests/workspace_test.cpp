@@ -57,8 +57,13 @@ const plainroot_ui_widget *named_child(const plainroot_ui_widget *parent,
 }
 
 const plainroot_ui_widget *find_role(const plainroot_ui_widget *widget,
-                                     std::uint32_t role) {
-  if (semantics(widget).role == role)
+                                     std::uint32_t role,
+                                     std::string_view name = {}) {
+  const auto info = semantics(widget);
+  if (info.role == role &&
+      (name.empty() ||
+       (info.name_utf8 &&
+        std::string_view(info.name_utf8, info.name_length) == name)))
     return widget;
   std::size_t count{};
   plainroot_ui_widget_accessibility_child_count_v1(widget, &count);
@@ -66,11 +71,16 @@ const plainroot_ui_widget *find_role(const plainroot_ui_widget *widget,
     const plainroot_ui_widget *child{};
     if (plainroot_ui_widget_accessibility_child_at_v1(widget, i, &child) ==
         PLAINROOT_UI_RESULT_OK) {
-      if (const auto *found = find_role(child, role))
+      if (const auto *found = find_role(child, role, name))
         return found;
     }
   }
   return nullptr;
+}
+
+const plainroot_ui_widget *rename_action(const plainroot_ui_widget *row) {
+  const auto *actions = find_role(row, PLAINROOT_UI_WIDGET_TREE_ACTION_GROUP);
+  return actions ? named_child(actions, "Rename") : nullptr;
 }
 
 } // namespace
@@ -137,20 +147,16 @@ struct WorkspaceTest {
     check(focused(widget), "keyboard reaches target by Tab");
   }
 
-  void select_reader() {
+  void focus_model_row(Id id) {
     tab_to(workspace.tree_);
     key(PLAINROOT_UI_KEY_HOME);
-    plainroot_ui_tree_node_info_v1 reader{};
-    reader.struct_size = sizeof(reader);
-    for (int attempt = 0; attempt < 16; ++attempt) {
-      check(plainroot_ui_tree_get_node_info_v1(workspace.tree_, 1, &reader) ==
-                PLAINROOT_UI_RESULT_OK,
-            "Reader row exists in the navigator");
-      if (reader.focused)
-        break;
+    for (int attempt = 0; attempt < 16 && !navigator_focused(id); ++attempt)
       key(PLAINROOT_UI_KEY_DOWN);
-    }
-    check(reader.focused, "keyboard navigation focuses Reader");
+    check(navigator_focused(id), "keyboard navigation focuses the model row");
+  }
+
+  void select_reader() {
+    focus_model_row(1);
     key(PLAINROOT_UI_KEY_ENTER);
     check(workspace.selected_ == 1, "keyboard selected Reader from model tree");
   }
@@ -448,6 +454,73 @@ struct WorkspaceTest {
           "undo comparison-view setup and restore the original fixture");
   }
 
+  void verify_model_row_actions() {
+    const auto &document = workspace.document_;
+    const auto baseline = encode(document.model());
+    const auto *tree = workspace.tree_;
+    size(390, 844);
+    workspace.select(1, false);
+    activate(named_child(workspace.toolbar_, "Model & Views"));
+    focus_model_row(5);
+    const auto *relationship =
+        find_role(tree, PLAINROOT_UI_WIDGET_TREE_ITEM, "Manages notes");
+    check(relationship, "relationship retains its verb as the row name");
+    const auto info = semantics(relationship);
+    const std::string_view endpoints(info.description_utf8,
+                                     info.description_length);
+    check(endpoints == "Source\nReader #1\n\nTarget\nNotes service #2",
+          "row semantics describe source and target with stable identity");
+    const auto *rename = rename_action(relationship);
+    key(PLAINROOT_UI_KEY_F2);
+    check(rename && focused(rename) && !workspace.form_,
+          "F2 enters rename action mode on the focused relationship");
+    key(PLAINROOT_UI_KEY_ENTER);
+    check(workspace.form_ && workspace.form_->get(0) == "Manages notes" &&
+              workspace.selected_ == 1 && workspace.model_visible_,
+          "the row action opens the focused item while preserving selection");
+    enter(workspace.form_->controls[0], "Organizes notes");
+    activate(workspace.form_->confirmation);
+    check(!workspace.form_ && navigator_focused(5) &&
+              document.model().relationships.at(5).label == "Organizes notes",
+          "rename the relationship and return focus to its row");
+    click(workspace.undo_);
+    check(encode(document.model()) == baseline,
+          "undo restores the verb, endpoints, and layouts");
+
+    size(768, 1024);
+    focus_model_row(9);
+    key(PLAINROOT_UI_KEY_F2);
+    key(PLAINROOT_UI_KEY_ENTER);
+    check(workspace.form_ &&
+              workspace.form_->get(0) == "Notes service containers",
+          "keyboard rename is also available for a diagram title");
+    enter(workspace.form_->controls[0], "Application and storage");
+    activate(workspace.form_->confirmation);
+    check(workspace.view_ == 8 && navigator_focused(9) &&
+              document.model().views.at(9).title == "Application and storage",
+          "rename another diagram without switching the active one");
+    activate(workspace.undo_);
+
+    size(1366, 768);
+    const auto *person =
+        find_role(tree, PLAINROOT_UI_WIDGET_TREE_ITEM, "Reader");
+    check(person, "the model navigator includes the Reader");
+    click(rename_action(person));
+    check(workspace.form_ && workspace.form_->get(0) == "Reader",
+          "the same action opens a person rename with a click");
+    enter(workspace.form_->controls[0], "Subscriber");
+    click(workspace.form_->confirmation);
+    workspace.select(5, false);
+    layout();
+    const auto inspector = semantics(workspace.endpoints_);
+    check(std::string_view(inspector.name_utf8, inspector.name_length) ==
+              "Source\nSubscriber #1\n\nTarget\nNotes service #2",
+          "the inspector exposes the renamed endpoint while keeping its ID");
+    activate(workspace.undo_);
+    check(encode(document.model()) == baseline,
+          "undo restores the original shared model");
+  }
+
   void verify() {
     size(1366, 768);
     const auto &doc = workspace.document_;
@@ -457,6 +530,7 @@ struct WorkspaceTest {
     verify_compact_delete();
     verify_delete_impact();
     verify_route_editing();
+    verify_model_row_actions();
     select_reader();
     activate(workspace.edit_);
     check(workspace.form_ && focused(workspace.form_->controls.at(0)),

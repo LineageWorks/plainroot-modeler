@@ -429,3 +429,6 @@ msgstr "يشمل العدد أعلاه عناصر إضافية."
 
 msgid "The model changed. Reopen this confirmation to review the affected items."
 msgstr "تغيّر النموذج. أعد فتح نافذة التأكيد لمراجعة العناصر المتأثرة."
+
+msgid "Rename"
+msgstr "إعادة التسمية"

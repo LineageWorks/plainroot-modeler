@@ -2,6 +2,7 @@
 
 #include "strings.hpp"
 
+#include <plainroot/ui/content.h>
 #include <plainroot/ui/style.h>
 
 #include <algorithm>
@@ -193,6 +194,9 @@ bool Workspace::build_inspector(plainroot_ui_widget *body) {
   label(panel, _("Model properties"), PLAINROOT_UI_LABEL_TITLE_MEDIUM);
   selection_ = label(panel, "", PLAINROOT_UI_LABEL_BODY_MEDIUM);
   kind_ = label(panel, "", PLAINROOT_UI_LABEL_BODY_SMALL);
+  endpoints_ = plainroot_ui_rich_text_create_v1(context_, 235, 0);
+  if (!add(panel, endpoints_))
+    return false;
   edit_ = button(panel, _("Edit properties"), &Workspace::edit_selection);
   delete_ = button(panel, _("Delete from model"), &Workspace::delete_selection);
   label(panel, _("This view"), PLAINROOT_UI_LABEL_TITLE_MEDIUM);
@@ -220,6 +224,7 @@ void Workspace::update_inspector() {
   bool can_place = false;
   text(selection_, _("Select a model item"));
   text(kind_, "");
+  plainroot_ui_widget_set_visible_v1(endpoints_, is_relationship);
   if (is_element) {
     text(selection_, element->second.name);
     text(kind_, kind_name(element->second.kind));
@@ -231,6 +236,11 @@ void Workspace::update_inspector() {
   if (is_relationship) {
     text(selection_, relationship->second.label);
     text(kind_, _("Relationship"));
+    const auto endpoints = relationship_endpoints(model, relationship->second);
+    plainroot_ui_rich_text_clear_v1(endpoints_);
+    plainroot_ui_rich_text_append_v1(
+        endpoints_, endpoints.data(), length(endpoints),
+        PLAINROOT_UI_COLOR_TEXT_PRIMARY, 0, nullptr, 0, nullptr, nullptr);
     if (view != model.views.end()) {
       shown = view->second.routes.contains(selected_);
       can_place =
@@ -326,7 +336,7 @@ Workspace::element_choices(std::optional<ElementKind> kind) const {
   std::vector<Choice> result;
   for (const auto &[id, element] : document_.model().elements)
     if (!kind || *kind == element.kind)
-      result.push_back({id, element.name + " #" + std::to_string(id)});
+      result.push_back({id, element_reference(id, element)});
   return result;
 }
 
@@ -438,6 +448,53 @@ void Workspace::edit_selection() {
                   input.fail(problem_message(issue_->problem));
          });
   }
+}
+
+void Workspace::rename_item(Id id) {
+  const auto &model = document_.model();
+  const char *caption = _("Name");
+  std::string name;
+  bool shared = true;
+  if (const auto element = model.elements.find(id);
+      element != model.elements.end()) {
+    name = element->second.name;
+  } else if (const auto relation = model.relationships.find(id);
+             relation != model.relationships.end()) {
+    caption = _("Relationship label");
+    name = relation->second.label;
+  } else if (const auto view = model.views.find(id);
+             view != model.views.end()) {
+    caption = _("Title");
+    name = view->second.title;
+    shared = false;
+  } else {
+    return;
+  }
+
+  form(_("Rename"), shared ? _("Changes apply in every view.") : "", _("Apply"),
+       {{caption, std::move(name), 512}}, [this, id](Form &input) {
+         const auto &current = document_.model();
+         const auto name = input.get(0);
+         Command command = RenameElement{id, name};
+         if (const auto relation = current.relationships.find(id);
+             relation != current.relationships.end()) {
+           auto updated = relation->second;
+           updated.label = name;
+           command = PutRelationship{id, std::move(updated)};
+         } else if (const auto view = current.views.find(id);
+                    view != current.views.end()) {
+           auto updated = view->second;
+           updated.title = name;
+           command = PutView{id, std::move(updated)};
+         }
+         if (!apply(command))
+           return input.fail(problem_message(issue_->problem));
+         input.after = [this, id] {
+           plainroot_ui_tree_focus_node_v1(tree_,
+                                           tree_nodes_.contains(id) ? id : 0);
+         };
+         return true;
+       });
 }
 
 void Workspace::edit_route() {

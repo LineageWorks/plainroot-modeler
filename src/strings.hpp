@@ -26,4 +26,18 @@ inline const char *kind_name(ElementKind kind) {
   return "";
 }
 
+inline std::string element_reference(Id id, const Element &element) {
+  return element.name + " #" + std::to_string(id);
+}
+
+inline std::string relationship_endpoints(const Model &model,
+                                          const Relationship &relationship) {
+  return std::string(_("Source")) + "\n" +
+         element_reference(relationship.source,
+                           model.elements.at(relationship.source)) +
+         "\n\n" + _("Target") + "\n" +
+         element_reference(relationship.target,
+                           model.elements.at(relationship.target));
+}
+
 } // namespace plainroot::modeler
