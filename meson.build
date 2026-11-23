@@ -76,3 +76,16 @@ install_data('data/org.plainroot.modeler.desktop',
   install_dir: get_option('datadir') / 'applications',
 )
 subdir('po')
+
+proposals_library = static_library('modeler-proposals', 'src/proposals.cpp',
+  dependencies: model_dep,
+)
+proposals_dep = declare_dependency(link_with: proposals_library,
+  dependencies: model_dep,
+)
+proposal_test = executable('modeler-proposal-test', 'tests/proposal_test.cpp',
+  dependencies: proposals_dep,
+)
+test('C4 proposal revision and review', proposal_test,
+  args: [files('fixtures/notes.model.json')],
+)
