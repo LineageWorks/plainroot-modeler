@@ -648,6 +648,15 @@ in one refresh interval. The protocol trace separates the client's
 surface commit from delivery of presentation feedback.
 [Presentation cadence evidence](evidence/presentation-cadence/)
 
+### Mesa and Wayland commit timing
+
+Mesa's process-local timestamp diagnostic reduced the median to about
+17 ms in four of five unprofiled Vulkan runs. All five still exceeded
+33.3 ms p95. A shared-memory control reproduced the two-refresh cadence
+when it added commit timestamps to FIFO. Untimed FIFO with a second commit
+kept a one-refresh median.
+[Commit timing evidence](evidence/mesa-commit-timing/)
+
 ## Reproduce
 
 Build with installed Plainroot libraries available through `pkg-config` and

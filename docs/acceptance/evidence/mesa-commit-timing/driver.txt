@@ -1,0 +1,4 @@
+apiVersion         = 1.4.335
+deviceName         = Intel(R) UHD Graphics (CML GT2)
+driverName         = Intel open-source Mesa driver
+driverInfo         = Mesa 26.0.4
