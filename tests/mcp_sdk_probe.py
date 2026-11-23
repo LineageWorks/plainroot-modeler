@@ -7,6 +7,7 @@ wait for the accepted result, then use Undo in the window.
 
 import asyncio
 import json
+import os
 import sys
 
 from mcp import ClientSession, StdioServerParameters
@@ -14,7 +15,11 @@ from mcp.client.stdio import stdio_client
 
 async def check():
     binary, sock = sys.argv[1:]
-    async with stdio_client(StdioServerParameters(command=binary, args=["--mcp-stdio", sock])) as streams:
+    loader_env = {}
+    if "LD_LIBRARY_PATH" in os.environ:
+        loader_env["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH"]
+    parameters = StdioServerParameters(command=binary, args=["--mcp-stdio", sock], env=loader_env)
+    async with stdio_client(parameters) as streams:
         async with ClientSession(*streams) as session:
             hello = await session.initialize()
             print("Negotiated", hello.protocolVersion, flush=True)

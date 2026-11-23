@@ -1,0 +1,16 @@
+The initial native medium fixture failed UI layout. The navigator tree now
+uses a scrolling viewport and bounds the number of live rows per page.
+Both fixture workspace layouts passed after the change.
+
+The initial independent release medium runs stopped at discarded frames
+17, 93, 71, 65, and 162. The probe now resubmits the same viewport state and
+measures from the original action timestamp. The final raw traces include
+this recovery and the per-trial discard counts.
+
+The first Arabic compact capture showed RTL labels beyond their card
+bounds. The canvas now measures and paints against the same normalized
+fragment extents. The final compact screenshot was reviewed after that fix.
+
+The installed SDK subprocess initially lacked the staged dynamic-library
+path. The acceptance probe now passes the explicit staged loader path, and
+the live approval and undo completed in the installed window.

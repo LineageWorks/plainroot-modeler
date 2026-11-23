@@ -1,0 +1,10 @@
+1/7 C4 document and atomic persistence           OK              0.02s
+2/7 C4 diagram geometry and hit testing          OK              0.02s
+3/7 C4 proposal revision and review              OK              0.02s
+4/7 C4 scale picks and persistence               OK              0.14s
+5/7 C4 medium fixture workspace layout           OK              0.24s
+6/7 C4 workspace input, layout and accessibility OK              0.30s
+7/7 C4 large fixture workspace layout            OK              0.38s
+
+Ok:                7
+Fail:              0

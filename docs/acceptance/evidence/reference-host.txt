@@ -1,0 +1,14 @@
+Shell command: timeout 120 modeler-presentation-probe scale-N.model.json
+GPU ICD: /usr/share/vulkan/icd.d/intel_icd.x86_64.json
+Vostro 5590
+Model name:                              Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz
+Linux 7.3.5-vostro5590
+Noto Sans /usr/share/fonts/noto/NotoSans-Regular.ttf
+DejaVu Sans /usr/share/fonts/DejaVu-2.37/DejaVuSans.ttf
+DejaVu Sans /usr/share/fonts/DejaVu-2.37/DejaVuSans.ttf
+Hyprland 0.57.0 built from branch main at commit ab6141897d57e609e24c571a762c30c963e0885a clean (render: remove unnecessary 'this' from lambda captures ( 16852)).
+Date: Fri Nov 6 18:58:13 2026
+Tag: v0.57.0-32-gab6141897, commits: 8010
+	driverVersion      = 26.0.4
+	deviceName         = Intel(R) UHD Graphics (CML GT2)
+	driverName         = Intel open-source Mesa driver

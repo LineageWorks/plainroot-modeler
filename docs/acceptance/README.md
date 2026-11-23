@@ -1,0 +1,104 @@
+# First C4 draft acceptance
+
+The optional Plainroot Dev Tools application was tested on 2026-11-23.
+This report records local verification and the remaining participant checks.
+[Modeler study](../../../../plainroot-desktop/plainroot-docs/plainroot-modeler-study.md#roadmap-and-acceptance-gates)
+
+## Results
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| Document and C4 rules | Pass | Native JSON tests cover shared identity, an isolated placement change, round trips, ten canonical no-op saves, exact deletion undo and redo, malformed data, schema versions, and a failed replacement. |
+| Readable canvas | Pass locally | Geometry tests use 50%, 100%, and 200% zoom, check node, stroke, label and bend picks, and keep camera round-trip error below 0.5 logical pixel. The [visual fixture](../../fixtures/canvas-acceptance.model.json) includes two parallel edges, a return edge, a boundary, duplicate names, and mixed-script labels. |
+| Manual editor | Pass locally | Toolkit event tests exercise named keyboard and pointer targets in LTR and RTL at 390×844, 768×1024, and 1366×768. They cover creating and connecting, editing shared names, click-only placement, keyboard nudges, reveal, removal, scoped deletion and undo, resizing with a field in progress, and navigation from a validation problem. |
+| MCP review | Pass locally | Proposal tests cover no mutation before approval, reject, stale revisions, identical retries, conflicting request IDs, missing IDs, invalid mixed batches, and a single exact undo of an accepted batch. The [external SDK probe](../../tests/mcp_sdk_probe.py) exercised submission, approval through the native window, reading both scopes, and undo. |
+| Scale and installation | Pass on the named reference | Both deterministic scale fixtures open, preserve edited coordinates and names across reopen, pick stable IDs, and undo exactly. The independent release checkout built and passed seven tests against staged installed libraries. The installed package opened the bundled example and shipped an application launcher and four translation catalogs. |
+| Six-person formative study | Open | Use the [participant and moderation sheet](formative-session.md). |
+| Platform screen reader | Open | The in-process Toolkit semantic-tree tests passed. The tested UI and Toolkit revisions expose semantics inside the app. Cross-process screen-reader verification needs a platform accessibility bridge. |
+
+The German, Russian, Arabic, and Hebrew catalogs passed `msgfmt --check` and
+comparison against the extracted English messages. The installed binary
+returned localized help in all four locales. The screenshots and raw
+presentation traces are in [evidence](evidence/).
+
+## Installed screenshots
+
+- Compact Arabic context view at 390×844 with the title, localized legend,
+  node labels, and explicit arrow endpoints. [Arabic context](evidence/context-ar-390x844.png)
+- Tablet canvas with the navigator at 768×1024 after Fit. [Tablet container view](evidence/container-en-768x1024.png)
+- Wide canvas with both panes at 1366×768. The fixture shows duplicate display
+  names, Arabic and Hebrew text, a return edge, and two parallel edges.
+  [Wide container view](evidence/container-en-1366x768.png)
+- The installed MCP review and approval through the local Python SDK 1.25.0.
+  [Review dialog](evidence/mcp-review.png) · [Accepted state](evidence/mcp-accepted.png) · [Undone context](evidence/context-en-1366x768.png) · [SDK transcript](evidence/mcp-sdk-1.25.0.txt)
+
+Close node placement can crowd edge labels. At zoom below 40%, the canvas
+shows the map geometry and suppresses label paint and label-specific picks.
+[Acceptance trial notes](evidence/trial-notes.txt)
+
+## Presentation measurements
+
+The named reference is a Dell Vostro 5590 with an Intel Core i7-10510U,
+approximately 16 GB RAM, and Intel UHD CML GT2 using Mesa 26.0.4. The probe
+ran on the local Hyprland 0.57.0 Wayland output at scale 1. The compositor
+reported a refresh interval of 16.673 ms. The probe requested a 1366×768
+window and capped content width at 1366 logical pixels. The compositor’s
+configured window dimensions are recorded in each trace. The default Latin
+face was Noto Sans and the Arabic and Hebrew resolver returned DejaVu Sans.
+
+The independent app checkout was built at
+`aefb4a8df4e83c19c82bdf70e3ce6de2d07e029e` using Meson release optimization
+against these Plainroot library revisions.
+
+| Library | Revision |
+| --- | --- |
+| Toolkit | `11728f2` |
+| UI | `704ab1e` |
+| Render | `62d25a2` |
+| Core | `4bc2104` |
+| I18n | `86c1674` |
+| Wayland | `e05e057` |
+| Gfx Vulkan | `94b8172` |
+| Settings client | `1bc8558` |
+| State | `bd470f0` |
+
+Each run opened the fixture in a new process, discarded 30 warm-up actions
+from the percentiles, and measured 150 pans and 150 zooms. The probe uses
+the compositor’s clock for the action timestamp and Wayland presentation
+feedback for the end timestamp. It resubmits a discarded frame without
+restarting the action timer. Cold-open time is process start through receipt
+of the first presentation reply. The OS page cache was left in its ordinary
+state. Private memory uses private mappings from `/proc/self/smaps_rollup`.
+Percentiles use the nearest rank.
+
+| Fixture | Cold open | Warm private memory | Warm p50 | Warm p95 | Compositor discards |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 100 nodes and 150 edges | 169.5–182.6 ms | 92.8–93.0 MiB | 16.124–16.135 ms | 16.4–32.2 ms | 14 |
+| 1,000 nodes and 1,500 edges | 302.9–473.4 ms | 132.1–132.6 MiB | 65.998–66.025 ms | 66.1–82.7 ms | 0 |
+
+All five medium trials met the 33.3 ms p95 target. The large fixture passed
+the pick and save checks at its measured presentation rate. Large-fixture
+performance is characterized here for a future support decision. The CSV
+summary includes separate pan and zoom results and the per-trial private
+memory before warm-up. [Presentation summary](evidence/presentation-summary.csv)
+
+## Reproduce
+
+Build with installed Plainroot libraries available through `pkg-config` and
+their shared libraries available to the dynamic loader. For staged installs,
+add the graphics shader directory to `PLAINROOT_GFX_VULKAN_SHADER_DIR`.
+
+```sh
+meson setup build --buildtype=release --prefix "$PWD/staged-app"
+meson compile -C build
+meson test -C build --print-errorlogs
+meson install -C build --no-rebuild
+staged-app/bin/plainroot-modeler
+timeout 120 build/modeler-presentation-probe build/scale-100.model.json
+timeout 120 build/modeler-presentation-probe build/scale-1000.model.json
+```
+
+Run the presentation probe on a compositor output that supplies Wayland
+presentation feedback. The isolated headless output used for screenshots
+did not provide usable presentation feedback on this setup. The performance
+figures use the local 60 Hz output and the Intel Vulkan ICD.

@@ -62,6 +62,12 @@ to 128 outcomes and resets on restart.
 The adapter uses [MCP 2025-11-25 over stdio](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports).
 It opens a same-user Unix socket only when `--agent-socket` is supplied.
 
+## Draft acceptance
+
+See the [first C4 draft acceptance report](docs/acceptance/README.md) for
+test coverage, presentation measurements, and the remaining participant
+and platform accessibility checks.
+
 ## License
 
 GNU General Public License version 3 or later. See [LICENSE](LICENSE).

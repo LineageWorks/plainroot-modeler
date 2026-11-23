@@ -1,0 +1,2 @@
+49940d2a40ae2694ee5383f0e1aeab57a89e428f829353e6c71ac8a312fdd209  fixtures/notes.model.json
+7b6b31dc7827c4548b3733538c33f8f0a9de87178b062efa31847d51f375e292  fixtures/canvas-acceptance.model.json

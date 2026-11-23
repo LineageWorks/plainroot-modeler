@@ -1,0 +1,4 @@
+de_DE Aufruf: plainroot-modeler [--agent-socket PFAD] [MODELL]
+ar_SA الاستخدام: plainroot-modeler [--agent-socket PATH] [MODEL]
+he_IL שימוש: plainroot-modeler [--agent-socket PATH] [MODEL]
+ru_RU Вызов: plainroot-modeler [--agent-socket ПУТЬ] [МОДЕЛЬ]

@@ -78,6 +78,13 @@ void test_scene(Model model) {
                   scene.nodes[2].labels.front().text &&
               scene.nodes[1].id != scene.nodes[2].id,
           "keep equal display names independently selectable");
+  const auto &route = original.edges[1].path;
+  const Point between{(route[0].x + route[1].x) / 2,
+                      (route[0].y + route[1].y) / 2};
+  auto overlapping = scene;
+  auto &overlap = overlapping.edges[1];
+  overlap.label.box.x = overlap.bends.front().x - overlap.label.box.width / 2;
+  overlap.label.box.y = overlap.bends.front().y - overlap.label.box.height / 2;
   for (double zoom : {0.5, 1.0, 2.0}) {
     Camera camera;
     camera.zoom_at({}, zoom);
@@ -93,15 +100,15 @@ void test_scene(Model model) {
     require(scene.pick(camera, screen(scene.edges[1].label.box.center())) ==
                 Hit{HitKind::label, 7},
             "pick a relationship by its label");
-    require(scene.pick(camera, screen(scene.edges[1].bends.front()), 7) ==
+    require(original.pick(camera, screen(between)) == Hit{HitKind::edge, 7},
+            "pick the connector stroke at each tested zoom");
+    require(overlapping.pick(camera, screen(overlap.bends.front())) ==
+                Hit{HitKind::label, 7},
+            "the overlapping label wins without active bend handles");
+    require(overlapping.pick(camera, screen(overlap.bends.front()), 7) ==
                 Hit{HitKind::bend, 7, 0},
-            "place the active bend handle above underlying drawing");
+            "the active bend handle wins over the overlapping label");
   }
-  const auto &route = original.edges[1].path;
-  const Point between{(route[0].x + route[1].x) / 2,
-                      (route[0].y + route[1].y) / 2};
-  require(original.pick(Camera{}, between) == Hit{HitKind::edge, 7},
-          "pick the visible connector stroke");
 }
 
 } // namespace
