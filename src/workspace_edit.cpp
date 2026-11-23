@@ -281,13 +281,14 @@ void Workspace::update_inspector() {
   enabled(remove_, shown);
   enabled(undo_, document_.can_undo());
   enabled(redo_, document_.can_redo());
-  enabled(problems_, issue_.has_value());
+  enabled(problems_, issue_.has_value() || !warnings_.empty());
 }
 
 void Workspace::refresh(bool refit) {
   clear_move_preview();
   update_document_bar();
   const auto &model = document_.model();
+  warnings_ = completeness_warnings(model);
   if (!model.views.contains(view_))
     view_ = model.views.empty() ? 0 : model.views.begin()->first;
   if (!model.elements.contains(selected_) &&
@@ -328,17 +329,86 @@ void Workspace::show_add_menu() {
 }
 
 void Workspace::show_problem() {
-  if (!issue_)
+  if (!issue_) {
+    show_warnings();
     return;
+  }
   const auto item = *issue_;
-  const auto *message = problem_message(item.problem);
-  form(_("Problems"), message, _("Reveal item"), {}, [this, item](Form &) {
-    if (item.view)
-      set_view(item.view);
-    select(item.item, false);
-    canvas_.reveal(item.item);
-    return true;
-  });
+  std::vector<AlternateAction> actions;
+  if (!warnings_.empty())
+    actions.push_back({_("Authoring warnings"), [this](Form &input) {
+                         input.after = [this] { show_warnings(); };
+                         return true;
+                       }});
+  form(_("Edit rejected"), problem_message(item.problem), _("Reveal item"),
+       {}, [this, item](Form &) {
+         if (item.view)
+           set_view(item.view);
+         select(item.item, false);
+         canvas_.reveal(item.item);
+         return true;
+       },
+       std::move(actions));
+}
+
+void Workspace::show_warnings(std::size_t page) {
+  constexpr std::size_t warnings_per_page = 12;
+  const auto start = page * warnings_per_page;
+  if (start >= warnings_.size())
+    return;
+  const auto end = std::min(start + warnings_per_page, warnings_.size());
+  const auto &model = document_.model();
+  std::vector<Choice> choices;
+  for (auto index = start; index < end; ++index) {
+    const auto warning = warnings_[index];
+    const auto element = model.elements.find(warning.item);
+    const auto name = element != model.elements.end()
+                          ? element_reference(warning.item, element->second)
+                          : model.relationships.at(warning.item).label + " #" +
+                                std::to_string(warning.item);
+    const auto *field = warning.field == AuthoringField::description
+                            ? _("Add a description")
+                            : _("Specify technology");
+    choices.push_back({static_cast<Id>(index + 1),
+                       std::string(field) + " · " + name});
+  }
+  std::array<char, 160> heading{};
+  std::snprintf(heading.data(), heading.size(), _("Warnings %zu–%zu of %zu"),
+                start + 1, end, warnings_.size());
+  const auto page_action = [this](const char *label, std::size_t target) {
+    return AlternateAction{label, [this, target](Form &input) {
+                             input.after = [this, target] {
+                               show_warnings(target);
+                             };
+                             return true;
+                           }};
+  };
+  std::vector<AlternateAction> actions;
+  if (page > 0)
+    actions.push_back(page_action(_("Previous"), page - 1));
+  if (end < warnings_.size())
+    actions.push_back(page_action(_("Next"), page + 1));
+  form(_("Authoring warnings"), "", _("Edit field"),
+       {{.caption = heading.data(),
+         .initial = "",
+         .maximum = 0,
+         .choices = std::move(choices),
+         .chosen = static_cast<Id>(start + 1),
+         .list = true,
+         .initial_focus = true}},
+       [this, revision = document_.revision()](Form &input) {
+         const auto choice = input.choice(0);
+         if (revision != document_.revision() || !choice ||
+             choice > warnings_.size())
+           return input.fail(problem_message(Problem::stale_revision));
+         const auto warning = warnings_[choice - 1];
+         input.after = [this, warning] {
+           select(warning.item, false);
+           edit_properties(warning.field);
+         };
+         return true;
+       },
+       std::move(actions), true);
 }
 
 std::vector<Workspace::Choice>
@@ -429,7 +499,9 @@ void Workspace::add_relationship() {
        });
 }
 
-void Workspace::edit_selection() {
+void Workspace::edit_selection() { edit_properties(std::nullopt); }
+
+void Workspace::edit_properties(std::optional<AuthoringField> focus) {
   const auto &model = document_.model();
   const auto id = selected_;
   const auto revision = document_.revision();
@@ -437,8 +509,14 @@ void Workspace::edit_selection() {
     auto element = item->second;
     form(_("Model properties"), describe_shared_edit(model, id), _("Apply"),
          {{_("Name"), element.name, 512},
-          {_("Description"), element.description, 4096},
-          {_("Technology"), element.technology, 512}},
+          {.caption = _("Description"),
+           .initial = element.description,
+           .maximum = 4096,
+           .initial_focus = focus == AuthoringField::description},
+          {.caption = _("Technology"),
+           .initial = element.technology,
+           .maximum = 512,
+           .initial_focus = focus == AuthoringField::technology}},
          [this, id, element, revision](Form &input) mutable {
            if (document_.revision() != revision)
              return input.fail(problem_message(Problem::stale_revision));
@@ -448,13 +526,16 @@ void Workspace::edit_selection() {
            return apply(PutElement{id, element}) ||
                   input.fail(problem_message(issue_->problem));
          },
-         std::nullopt, true);
+         {}, true);
   } else if (const auto relation = model.relationships.find(id);
              relation != model.relationships.end()) {
     auto relationship = relation->second;
     form(_("Model properties"), describe_shared_edit(model, id), _("Apply"),
          {{_("Relationship label"), relationship.label, 512},
-          {_("Technology"), relationship.technology, 512}},
+          {.caption = _("Technology"),
+           .initial = relationship.technology,
+           .maximum = 512,
+           .initial_focus = focus == AuthoringField::technology}},
          [this, id, relationship, revision](Form &input) mutable {
            if (document_.revision() != revision)
              return input.fail(problem_message(Problem::stale_revision));
@@ -463,7 +544,7 @@ void Workspace::edit_selection() {
            return apply(PutRelationship{id, relationship}) ||
                   input.fail(problem_message(issue_->problem));
          },
-         std::nullopt, true);
+         {}, true);
   }
 }
 
@@ -515,7 +596,7 @@ void Workspace::rename_item(Id id) {
          };
          return true;
        },
-       std::nullopt, shared);
+       {}, shared);
 }
 
 void Workspace::edit_route() {
@@ -580,14 +661,14 @@ void Workspace::edit_route_position(Id view, Id relationship, Id part) {
       return input.fail(problem_message(issue_->problem));
     return true;
   };
-  std::optional<AlternateAction> remove;
+  std::vector<AlternateAction> remove;
   if (!adding && !offset) {
-    remove = AlternateAction{
+    remove.push_back(AlternateAction{
         _("Remove bend"), [save, route = *route, index](Form &input) {
           auto updated = route;
           updated.bends.erase(updated.bends.begin() + index);
           return save(input, std::move(updated));
-        }};
+        }});
   }
   form(
       offset   ? _("Label offset")
@@ -833,7 +914,7 @@ void Workspace::delete_selection() {
         input.after = [this, id, parent] { focus_after_delete(id, parent); };
         return true;
       },
-      std::nullopt, true);
+      {}, true);
 }
 
 void Workspace::undo() {

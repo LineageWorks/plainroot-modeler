@@ -237,6 +237,30 @@ The installed Wayland app displayed the scope below the fields at all three
 reference sizes. All four catalogs passed gettext validation and were installed.
 [Reader in Arabic at 390×844](evidence/shared-properties-ar-390x844.png) · [System in Hebrew at 768×1024](evidence/shared-rename-he-768x1024.png) · [Relationship in German at 1366×768](evidence/shared-properties-de-1366x768.png)
 
+## C4 authoring warnings
+
+**Problems** lists missing element descriptions, container technologies, and
+technologies on relationships between containers as authoring warnings.
+Warnings allow editing and saving. Rejected edits retain their own explanation
+and reveal action. From either route into the warning list, **Edit field**
+focuses the exact Description or Technology field. Each row names the item
+and includes its stable ID to distinguish duplicate names.
+[C4 notation guidance](https://c4model.com/diagrams/notation)
+
+Document tests verify that the three warnings survive a native JSON round
+trip. Workspace tests exercise keyboard and pointer correction at all three
+reference sizes in LTR and RTL. Applying each correction removes its warning
+and restores the canonical Notes fixture. The tests also navigate 25 warnings
+in both paging directions. Keyboard selection scrolls its row into view, and
+navigation preserves the model.
+
+All seven tests passed against workspace and installed libraries. The
+installed Wayland app saved the incomplete fixture with all three fields
+blank. The captures show a tooltip exposing the full row on narrow layouts,
+the selected relationship’s Technology field, and the German warning list
+after saving. All four catalogs passed gettext validation.
+[Arabic warning tooltip](evidence/authoring-warnings-ar-390x844.png) · [Hebrew field focus](evidence/authoring-warning-field-he-768x1024.png) · [German warning list](evidence/authoring-warnings-de-1366x768.png)
+
 ## Manual relationship routing
 
 Select a relationship visible in the active view and choose **Edit route**

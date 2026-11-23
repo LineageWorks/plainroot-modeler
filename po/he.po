@@ -18,6 +18,9 @@ msgstr "התקבלה"
 msgid "Add"
 msgstr "הוספה"
 
+msgid "Add a description"
+msgstr "הוספת תיאור"
+
 msgid "Add a software system, then create a context or container view."
 msgstr "יש להוסיף מערכת תוכנה ואז ליצור תצוגת הקשר או מכולות."
 
@@ -29,6 +32,9 @@ msgstr "סיכום הסוכן"
 
 msgid "Apply"
 msgstr "החלה"
+
+msgid "Authoring warnings"
+msgstr "אזהרות על פרטים חסרים"
 
 msgid "Awaiting review"
 msgstr "ממתינה לבדיקה"
@@ -98,6 +104,9 @@ msgstr "פעולות בחלון הדו־שיח"
 
 msgid "Discard changes"
 msgstr "ביטול השינויים"
+
+msgid "Edit field"
+msgstr "עריכת שדה"
 
 msgid "Edit properties"
 msgstr "עריכת מאפיינים"
@@ -303,6 +312,9 @@ msgstr "מערכת תוכנה"
 msgid "Source"
 msgstr "מקור"
 
+msgid "Specify technology"
+msgstr "ציון טכנולוגיה"
+
 msgid "Stale"
 msgstr "לא עדכנית"
 
@@ -375,6 +387,10 @@ msgstr "תצוגות"
 msgid "Visible in this view"
 msgstr "מוצג בתצוגה זו"
 
+#, c-format
+msgid "Warnings %zu–%zu of %zu"
+msgstr "אזהרות %zu–%zu מתוך %zu"
+
 msgid "Workspace actions"
 msgstr "פעולות בסביבת העבודה"
 
@@ -401,6 +417,9 @@ msgstr "תצוגה"
 
 msgid "The selected item is no longer in this view."
 msgstr "הפריט שנבחר כבר אינו מופיע בתצוגה הזאת."
+
+msgid "Edit rejected"
+msgstr "העריכה נדחתה"
 
 msgid "Edit route"
 msgstr "עריכת נתיב הקשר"

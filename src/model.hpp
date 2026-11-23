@@ -98,6 +98,14 @@ struct Issue {
   bool operator==(const Issue &) const = default;
 };
 
+enum class AuthoringField { description, technology };
+
+struct AuthoringWarning {
+  Id item;
+  AuthoringField field;
+  bool operator==(const AuthoringWarning &) const = default;
+};
+
 struct DeletionImpact {
   std::set<Id> elements;
   std::set<Id> relationships;
@@ -106,6 +114,7 @@ struct DeletionImpact {
 };
 
 std::optional<Issue> validate(const Model &model);
+std::vector<AuthoringWarning> completeness_warnings(const Model &model);
 bool in_scope(const View &view, Id id, const Element &element);
 bool references_shared_item(const View &view, Id id);
 DeletionImpact deletion_impact(const Model &model, Id id);

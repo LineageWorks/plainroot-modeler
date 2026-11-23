@@ -443,7 +443,7 @@ struct WorkspaceTest {
 
     activate(workspace.route_);
     activate(workspace.form_->confirmation);
-    check(workspace.form_ && workspace.form_->alternate,
+    check(workspace.form_ && !workspace.form_->alternates.empty(),
           "editing a bend offers removal");
     tab_to(workspace.form_->confirmation);
     key(PLAINROOT_UI_KEY_TAB, PLAINROOT_UI_MODIFIER_SHIFT);
@@ -925,6 +925,103 @@ struct WorkspaceTest {
           "appearance changes leave model bytes and revision unchanged");
   }
 
+  void verify_authoring_warnings() {
+    const auto &doc = workspace.document_;
+    const auto baseline = encode(doc.model());
+    check(workspace.warnings_.empty(), "the complete fixture has no warnings");
+    auto application = doc.model().elements.at(3);
+    auto storage = doc.model().elements.at(4);
+    auto relationship = doc.model().relationships.at(7);
+    application.description.clear();
+    storage.technology.clear();
+    relationship.technology.clear();
+    const std::array<Command, 3> changes{
+        PutElement{3, application}, PutElement{4, storage},
+        PutRelationship{7, relationship}};
+    check(workspace.apply(changes) && workspace.warnings_.size() == 3,
+          "optional fields produce one warning each");
+    const auto incomplete = encode(doc.model());
+    const auto revision = doc.revision();
+    size(390, 844);
+    check(!workspace.apply(MovePlacement{8, 1, {2 * maximum_coordinate, 0}}),
+          "an invalid edit is still blocked when authoring warnings exist");
+    activate(workspace.problems_);
+    const auto *warnings = find_role(workspace.form_->root,
+                                     PLAINROOT_UI_WIDGET_BUTTON,
+                                     "Authoring warnings");
+    activate(warnings);
+    const auto *list = workspace.form_->controls.at(0);
+    const auto *first = named_child(list, "Add a description · Notes application #3");
+    check(first && focused(first) && workspace.form_->choice(0) == 1 &&
+              encode(doc.model()) == incomplete && doc.revision() == revision,
+          "the phone warning list focuses its first named item without editing");
+    activate(workspace.form_->confirmation);
+    check(workspace.selected_ == 3 && focused(workspace.form_->controls.at(1)),
+          "the warning focuses the exact Description field");
+    enter(workspace.form_->controls[1], "Shows and edits notes");
+    activate(workspace.form_->confirmation);
+    check(workspace.warnings_.size() == 2, "saving the description clears its warning");
+
+    size(768, 1024);
+    click(workspace.problems_);
+    list = workspace.form_->controls.at(0);
+    click(named_child(list, "Specify technology · Reads and saves notes #7"));
+    click(workspace.form_->confirmation);
+    check(workspace.selected_ == 7 && focused(workspace.form_->controls.at(1)),
+          "clicking an inter-container warning focuses relationship Technology");
+    enter(workspace.form_->controls[1], "SQL");
+    click(workspace.form_->confirmation);
+    check(workspace.warnings_ ==
+              std::vector{AuthoringWarning{4, AuthoringField::technology}},
+          "the relationship correction leaves the storage warning reachable");
+
+    size(1366, 768);
+    click(workspace.problems_);
+    click(workspace.form_->confirmation);
+    check(workspace.selected_ == 4 && focused(workspace.form_->controls.at(2)),
+          "the container warning targets its Technology control");
+    enter(workspace.form_->controls[2], "SQLite");
+    click(workspace.form_->confirmation);
+    check(workspace.warnings_.empty() && encode(doc.model()) == baseline,
+          "completing the fields restores the canonical document and clears warnings");
+
+    std::vector<Command> more;
+    for (Id i = 0; i < 25; ++i)
+      more.emplace_back(PutElement{doc.next_id() + i,
+                                   {ElementKind::person, 0, "Reader", {}, {}}});
+    check(workspace.apply(more), "create a model with several warning pages");
+    const auto paged = encode(doc.model());
+    size(390, 844);
+    activate(workspace.problems_);
+    const auto action = [&](std::string_view label) {
+      return find_role(workspace.form_->root, PLAINROOT_UI_WIDGET_BUTTON, label);
+    };
+    layout();
+    key(PLAINROOT_UI_KEY_END);
+    const auto *scroll =
+        find_role(workspace.form_->root, PLAINROOT_UI_WIDGET_SCROLL_AREA);
+    float x{}, y{};
+    check(workspace.form_->choice(0) == 12 &&
+              plainroot_ui_scroll_area_get_offset_v1(scroll, &x, &y) ==
+                  PLAINROOT_UI_RESULT_OK &&
+              y > 0,
+          "keyboard selection scrolls its warning into view");
+    activate(action("Next"));
+    check(workspace.form_->choices.at(0).size() == 12 &&
+              workspace.form_->choice(0) == 13 && action("Previous"),
+          "the middle page has both navigation directions");
+    click(action("Next"));
+    check(workspace.form_->choices.at(0).size() == 1 && !action("Next"),
+          "the last warning remains reachable through paging");
+    click(action("Previous"));
+    check(workspace.form_->choice(0) == 13 && encode(doc.model()) == paged,
+          "page navigation leaves the model unchanged");
+    key(PLAINROOT_UI_KEY_ESCAPE);
+    activate(workspace.undo_);
+    check(workspace.warnings_.empty() && encode(doc.model()) == baseline,
+          "undo updates warnings to match the restored document");
+  }
+
   void verify_document_bar() {
     const auto name_of = [](const plainroot_ui_widget *widget) {
       const auto info = semantics(widget);
@@ -1260,7 +1357,7 @@ struct WorkspaceTest {
           "proposal chooser");
     click(workspace.form_->confirmation);
     check(workspace.form_ && workspace.form_->confirmation &&
-              workspace.form_->alternate,
+              !workspace.form_->alternates.empty(),
           "proposal review offers explicit accept and reject");
     const auto proposal_revision = doc.revision();
     const auto original_center = workspace.canvas_.near_center();
@@ -1367,6 +1464,7 @@ struct WorkspaceTest {
                   PLAINROOT_UI_RESULT_OK &&
               visible,
           "compact navigator reachable");
+    verify_authoring_warnings();
     verify_document_bar();
   }
 };

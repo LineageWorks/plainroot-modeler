@@ -206,6 +206,29 @@ bool references_shared_item(const View &view, Id id) {
          (view.kind == ViewKind::container && view.system == id);
 }
 
+std::vector<AuthoringWarning> completeness_warnings(const Model &model) {
+  const auto blank = [](const std::string &text) {
+    return text.find_first_not_of(" \t\n\r\f\v") == std::string::npos;
+  };
+  std::vector<AuthoringWarning> result;
+  for (const auto &[id, element] : model.elements) {
+    if (blank(element.description))
+      result.push_back({id, AuthoringField::description});
+    if (element.kind == ElementKind::container && blank(element.technology))
+      result.push_back({id, AuthoringField::technology});
+  }
+  const auto container = [&model](Id id) {
+    const auto element = model.elements.find(id);
+    return element != model.elements.end() &&
+           element->second.kind == ElementKind::container;
+  };
+  for (const auto &[id, relationship] : model.relationships)
+    if (blank(relationship.technology) &&
+        container(relationship.source) && container(relationship.target))
+      result.push_back({id, AuthoringField::technology});
+  return result;
+}
+
 std::optional<Issue> validate(const Model &model) {
   if (!valid_text(model.document_id, 128, true))
     return Issue{Problem::invalid_document};

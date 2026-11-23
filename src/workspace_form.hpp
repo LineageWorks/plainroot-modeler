@@ -12,7 +12,11 @@ struct Workspace::Form {
   std::vector<plainroot_ui_widget *> controls;
   std::vector<std::vector<Choice>> choices;
   FormSubmit submit;
-  FormSubmit alternate;
+  struct SecondaryAction {
+    Workspace *owner;
+    FormSubmit action;
+  };
+  std::vector<SecondaryAction> alternates;
   FormSubmit body_action;
 
   std::string get(std::size_t index) const;

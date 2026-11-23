@@ -131,7 +131,7 @@ void Workspace::review_proposal(std::string_view id) {
   const auto preview = describe(*proposal, document_.revision());
   const auto handle = std::string(id);
   if (proposal->status != ProposalStatus::pending) {
-    form(_("Review proposal"), preview, nullptr, {}, {}, std::nullopt, true);
+    form(_("Review proposal"), preview, nullptr, {}, {}, {}, true);
     return;
   }
   std::optional<AlternateAction> canvas_preview;
@@ -154,7 +154,7 @@ void Workspace::review_proposal(std::string_view id) {
         status(_("Proposal accepted"));
         return true;
       },
-      AlternateAction{
+      {AlternateAction{
           _("Reject proposal"),
           [this, handle](Form &input) {
             const auto *decision = proposals_.decide(handle, false);
@@ -162,7 +162,7 @@ void Workspace::review_proposal(std::string_view id) {
               return input.fail(_("The proposal is stale or invalid."));
             status(_("Proposal rejected"));
             return true;
-          }},
+          }}},
       true, std::move(canvas_preview));
 }
 

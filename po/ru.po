@@ -18,6 +18,9 @@ msgstr "Принято"
 msgid "Add"
 msgstr "Добавить"
 
+msgid "Add a description"
+msgstr "Добавить описание"
+
 msgid "Add a software system, then create a context or container view."
 msgstr "Добавьте программную систему, затем создайте представление контекста или контейнеров."
 
@@ -29,6 +32,9 @@ msgstr "Сводка агента"
 
 msgid "Apply"
 msgstr "Применить"
+
+msgid "Authoring warnings"
+msgstr "Предупреждения о неполных данных"
 
 msgid "Awaiting review"
 msgstr "Ожидает проверки"
@@ -98,6 +104,9 @@ msgstr "Действия диалога"
 
 msgid "Discard changes"
 msgstr "Отбросить изменения"
+
+msgid "Edit field"
+msgstr "Изменить поле"
 
 msgid "Edit properties"
 msgstr "Изменить свойства"
@@ -303,6 +312,9 @@ msgstr "Программная система"
 msgid "Source"
 msgstr "Источник"
 
+msgid "Specify technology"
+msgstr "Указать технологию"
+
 msgid "Stale"
 msgstr "Устарело"
 
@@ -375,6 +387,10 @@ msgstr "Представления"
 msgid "Visible in this view"
 msgstr "Видно в этом представлении"
 
+#, c-format
+msgid "Warnings %zu–%zu of %zu"
+msgstr "Предупреждения %zu–%zu из %zu"
+
 msgid "Workspace actions"
 msgstr "Действия рабочей области"
 
@@ -401,6 +417,9 @@ msgstr "Схема"
 
 msgid "The selected item is no longer in this view."
 msgstr "Выбранного элемента больше нет на этой схеме."
+
+msgid "Edit rejected"
+msgstr "Изменение отклонено"
 
 msgid "Edit route"
 msgstr "Изменить маршрут"

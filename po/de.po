@@ -18,6 +18,9 @@ msgstr "Angenommen"
 msgid "Add"
 msgstr "Hinzufügen"
 
+msgid "Add a description"
+msgstr "Beschreibung hinzufügen"
+
 msgid "Add a software system, then create a context or container view."
 msgstr "Fügen Sie ein Softwaresystem hinzu und erstellen Sie dann eine Kontext- oder Containeransicht."
 
@@ -29,6 +32,9 @@ msgstr "Zusammenfassung des Agenten"
 
 msgid "Apply"
 msgstr "Übernehmen"
+
+msgid "Authoring warnings"
+msgstr "Hinweise zur Modellpflege"
 
 msgid "Awaiting review"
 msgstr "Wartet auf Prüfung"
@@ -98,6 +104,9 @@ msgstr "Dialogaktionen"
 
 msgid "Discard changes"
 msgstr "Änderungen verwerfen"
+
+msgid "Edit field"
+msgstr "Feld bearbeiten"
 
 msgid "Edit properties"
 msgstr "Eigenschaften bearbeiten"
@@ -303,6 +312,9 @@ msgstr "Softwaresystem"
 msgid "Source"
 msgstr "Quelle"
 
+msgid "Specify technology"
+msgstr "Technologie angeben"
+
 msgid "Stale"
 msgstr "Veraltet"
 
@@ -375,6 +387,10 @@ msgstr "Ansichten"
 msgid "Visible in this view"
 msgstr "In dieser Ansicht sichtbar"
 
+#, c-format
+msgid "Warnings %zu–%zu of %zu"
+msgstr "Hinweise %zu–%zu von %zu"
+
 msgid "Workspace actions"
 msgstr "Aktionen im Arbeitsbereich"
 
@@ -401,6 +417,9 @@ msgstr "Ansicht"
 
 msgid "The selected item is no longer in this view."
 msgstr "Das ausgewählte Element befindet sich nicht mehr in dieser Ansicht."
+
+msgid "Edit rejected"
+msgstr "Änderung abgelehnt"
 
 msgid "Edit route"
 msgstr "Linienführung bearbeiten"

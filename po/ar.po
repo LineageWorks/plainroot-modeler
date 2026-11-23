@@ -18,6 +18,9 @@ msgstr "مقبول"
 msgid "Add"
 msgstr "إضافة"
 
+msgid "Add a description"
+msgstr "إضافة وصف"
+
 msgid "Add a software system, then create a context or container view."
 msgstr "أضف نظاماً برمجياً، ثم أنشئ عرض سياق أو حاويات."
 
@@ -29,6 +32,9 @@ msgstr "ملخّص الوكيل"
 
 msgid "Apply"
 msgstr "تطبيق"
+
+msgid "Authoring warnings"
+msgstr "تنبيهات اكتمال النموذج"
 
 msgid "Awaiting review"
 msgstr "بانتظار المراجعة"
@@ -98,6 +104,9 @@ msgstr "إجراءات مربع الحوار"
 
 msgid "Discard changes"
 msgstr "تجاهل التغييرات"
+
+msgid "Edit field"
+msgstr "تعديل الحقل"
 
 msgid "Edit properties"
 msgstr "تعديل الخصائص"
@@ -303,6 +312,9 @@ msgstr "نظام برمجي"
 msgid "Source"
 msgstr "المصدر"
 
+msgid "Specify technology"
+msgstr "تحديد التقنية"
+
 msgid "Stale"
 msgstr "قديم"
 
@@ -375,6 +387,10 @@ msgstr "طرق العرض"
 msgid "Visible in this view"
 msgstr "ظاهر في هذا العرض"
 
+#, c-format
+msgid "Warnings %zu–%zu of %zu"
+msgstr "التنبيهات من %zu إلى %zu من أصل %zu"
+
 msgid "Workspace actions"
 msgstr "إجراءات مساحة العمل"
 
@@ -401,6 +417,9 @@ msgstr "طريقة العرض"
 
 msgid "The selected item is no longer in this view."
 msgstr "لم يعد العنصر المحدد موجودًا في طريقة العرض هذه."
+
+msgid "Edit rejected"
+msgstr "رُفض التعديل"
 
 msgid "Edit route"
 msgstr "تعديل مسار العلاقة"

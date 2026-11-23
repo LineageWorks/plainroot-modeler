@@ -164,6 +164,25 @@ void test_invalid_mutations(const Model &model) {
           "skip no-op edits");
 }
 
+void test_authoring_warnings(Model model) {
+  require(completeness_warnings(model).empty(),
+          "the complete Notes fixture has no authoring warnings");
+  model.elements.at(2).description = " \t\n";
+  model.elements.at(4).technology.clear();
+  model.relationships.at(7).technology.clear();
+  const std::vector expected{
+      AuthoringWarning{2, AuthoringField::description},
+      AuthoringWarning{4, AuthoringField::technology},
+      AuthoringWarning{7, AuthoringField::technology}};
+  require(!validate(model) && completeness_warnings(model) == expected,
+          "blank optional fields produce warnings without rejecting the model");
+  const auto json = encode(model);
+  require(json.has_value(), "serialize an incomplete model");
+  const auto reopened = decode(*json);
+  require(reopened && completeness_warnings(*reopened) == expected,
+          "native JSON round trip derives the same non-blocking warnings");
+}
+
 void test_migration_and_parsing() {
   constexpr auto legacy =
       R"({"schemaVersion":0,"documentId":"legacy","nextId":3,
@@ -233,6 +252,7 @@ int main(int argc, char **argv) {
     require(model.has_value(), "read the C4 fixture");
     test_shared_identity_and_history(*model);
     test_invalid_mutations(*model);
+    test_authoring_warnings(*model);
     test_migration_and_parsing();
     test_atomic_save(*model);
     return 0;

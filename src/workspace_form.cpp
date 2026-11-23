@@ -4,6 +4,7 @@
 
 #include <plainroot/ui/content.h>
 
+#include <algorithm>
 #include <utility>
 
 namespace plainroot::modeler {
@@ -12,6 +13,35 @@ namespace {
 bool add(plainroot_ui_widget *parent, plainroot_ui_widget *child) {
   return child && plainroot_ui_widget_add_child_v1(parent, child) ==
                       PLAINROOT_UI_RESULT_OK;
+}
+
+void reveal_list_selection(void *data, plainroot_ui_widget *list) {
+  auto *scroll = static_cast<plainroot_ui_widget *>(data);
+  std::int32_t value{};
+  std::uint32_t selected{};
+  const plainroot_ui_widget *option{};
+  plainroot_ui_rect_v1 row{sizeof(row), 0, 0, 0, 0};
+  plainroot_ui_rect_v1 viewport{sizeof(viewport), 0, 0, 0, 0};
+  float x{}, y{};
+  if (plainroot_ui_list_box_get_value_v1(list, &value, &selected) !=
+          PLAINROOT_UI_RESULT_OK ||
+      !selected || value < 0 ||
+      plainroot_ui_widget_accessibility_child_at_v1(list, value, &option) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_visual_bounds_v1(option, &row) !=
+          PLAINROOT_UI_RESULT_OK ||
+      plainroot_ui_widget_visual_bounds_v1(scroll, &viewport) !=
+          PLAINROOT_UI_RESULT_OK ||
+      row.height <= 0 || viewport.height <= 0 ||
+      plainroot_ui_scroll_area_get_offset_v1(scroll, &x, &y) !=
+          PLAINROOT_UI_RESULT_OK)
+    return;
+  const float top = row.y - viewport.y;
+  const float bottom = top + row.height - viewport.height;
+  const float adjustment = top < 0 ? top : std::max(0.0f, bottom);
+  if (adjustment != 0)
+    plainroot_ui_scroll_area_set_offset_v1(scroll, x,
+                                          std::max(0.0f, y + adjustment));
 }
 
 } // namespace
@@ -29,7 +59,10 @@ std::string Workspace::Form::get(std::size_t index) const {
 Id Workspace::Form::choice(std::size_t index) const {
   std::int32_t value{};
   std::uint32_t selected{};
-  plainroot_ui_dropdown_get_value_v1(controls.at(index), &value, &selected);
+  auto *control = controls.at(index);
+  if (plainroot_ui_dropdown_get_value_v1(control, &value, &selected) !=
+      PLAINROOT_UI_RESULT_OK)
+    plainroot_ui_list_box_get_value_v1(control, &value, &selected);
   if (!selected || value < 0 ||
       static_cast<std::size_t>(value) >= choices.at(index).size())
     return 0;
@@ -52,7 +85,7 @@ Workspace::~Workspace() {
 void Workspace::form(const char *title, std::string_view explanation,
                      const char *confirm,
                      std::initializer_list<FormField> fields, FormSubmit submit,
-                     std::optional<AlternateAction> alternate, bool scroll_body,
+                     std::vector<AlternateAction> alternates, bool scroll_body,
                      std::optional<AlternateAction> body_action) {
   if (form_)
     return;
@@ -93,9 +126,9 @@ void Workspace::form(const char *title, std::string_view explanation,
     plainroot_ui_button_set_style_v1(action, PLAINROOT_UI_BUTTON_STYLE_TEXT);
   }
   auto *stack = panel;
+  plainroot_ui_widget *scroll{};
   if (fields.size() != 0 || scroll_body) {
-    auto *scroll =
-        plainroot_ui_vertical_scroll_area_create_v1(context_, 0, 0, 1);
+    scroll = plainroot_ui_vertical_scroll_area_create_v1(context_, 0, 0, 1);
     stack = box(PLAINROOT_UI_AXIS_VERTICAL, 8, 0);
     if (!add(panel, scroll) || !add(scroll, stack)) {
       discard();
@@ -117,10 +150,12 @@ void Workspace::form(const char *title, std::string_view explanation,
     return;
   }
 
+  plainroot_ui_widget *initial_focus{};
   for (const auto &field : fields) {
     auto *group = plainroot_ui_form_field_create_v1(
         context_, field.caption, length(field.caption), nullptr, 0, 3, 0);
     plainroot_ui_widget *control;
+    plainroot_ui_widget *selected_option{};
     if (field.maximum) {
       const std::string_view initial =
           field.coordinate ? std::string_view{} : field.initial;
@@ -128,8 +163,12 @@ void Workspace::form(const char *title, std::string_view explanation,
           context_, initial.data(), length(initial), nullptr, 0, field.maximum,
           0, nullptr, nullptr);
     } else {
-      control = plainroot_ui_dropdown_create_v1(
-          context_, field.caption, length(field.caption), 0, nullptr, nullptr);
+      control = field.list
+                    ? plainroot_ui_list_box_create_v1(
+                          context_, 0, 0, reveal_list_selection, scroll)
+                    : plainroot_ui_dropdown_create_v1(
+                          context_, field.caption, length(field.caption), 0,
+                          nullptr, nullptr);
       if (control) {
         std::int32_t index = 0;
         for (const auto &choice : field.choices) {
@@ -139,8 +178,17 @@ void Workspace::form(const char *title, std::string_view explanation,
             discard();
             return;
           }
-          if (choice.id == field.chosen)
-            plainroot_ui_dropdown_set_value_v1(control, index);
+          if (field.list)
+            plainroot_ui_widget_set_tooltip_v1(option, choice.name.data(),
+                                               length(choice.name));
+          if (choice.id == field.chosen) {
+            if (field.list) {
+              plainroot_ui_list_box_set_value_v1(control, index);
+              selected_option = option;
+            } else {
+              plainroot_ui_dropdown_set_value_v1(control, index);
+            }
+          }
           ++index;
         }
       }
@@ -163,6 +211,8 @@ void Workspace::form(const char *title, std::string_view explanation,
                                                length(field.caption));
     state->controls.push_back(control);
     state->choices.push_back(field.choices);
+    if (field.initial_focus)
+      initial_focus = selected_option ? selected_option : control;
   }
   if (scroll_body && !add_explanation(stack)) {
     discard();
@@ -191,28 +241,33 @@ void Workspace::form(const char *title, std::string_view explanation,
                     },
                     this)
               : nullptr;
-  plainroot_ui_widget *secondary{};
-  if (alternate) {
-    state->alternate = std::move(alternate->action);
-    secondary = plainroot_ui_button_create_v1(
-        context_, alternate->label, length(alternate->label), 0,
-        [](void *data, plainroot_ui_widget *) {
-          auto &self = *static_cast<Workspace *>(data);
-          const auto current = self.form_;
-          if (current && current->alternate(*current))
-            plainroot_ui_context_dismiss_modal_v1(self.context_);
-        },
-        this);
-  }
-  if (!state->error || !add(panel, actions) || !add(actions, dismiss) ||
-      (alternate && !add(actions, secondary)) ||
-      (confirm && !add(actions, accept))) {
+  if (!state->error || !add(panel, actions) || !add(actions, dismiss)) {
     discard();
     return;
   }
-  if (secondary)
+  state->alternates.reserve(alternates.size());
+  for (auto &alternate : alternates) {
+    state->alternates.push_back({this, std::move(alternate.action)});
+    auto *secondary = plainroot_ui_button_create_v1(
+        context_, alternate.label, length(alternate.label), 0,
+        [](void *data, plainroot_ui_widget *) {
+          const auto &binding = *static_cast<Form::SecondaryAction *>(data);
+          const auto current = binding.owner->form_;
+          if (current && binding.action(*current))
+            plainroot_ui_context_dismiss_modal_v1(binding.owner->context_);
+        },
+        &state->alternates.back());
+    if (!add(actions, secondary)) {
+      discard();
+      return;
+    }
     plainroot_ui_button_set_style_v1(secondary,
                                      PLAINROOT_UI_BUTTON_STYLE_OUTLINED);
+  }
+  if (confirm && !add(actions, accept)) {
+    discard();
+    return;
+  }
   state->confirmation = accept;
   plainroot_ui_button_set_style_v1(dismiss, PLAINROOT_UI_BUTTON_STYLE_TEXT);
   const float height = fields.size() == 0
@@ -237,7 +292,9 @@ void Workspace::form(const char *title, std::string_view explanation,
     return;
   }
   form_ = std::move(state);
-  auto *focus = form_->controls.empty() ? dismiss : form_->controls.front();
+  auto *focus = initial_focus ? initial_focus
+                : form_->controls.empty() ? dismiss
+                                          : form_->controls.front();
   plainroot_ui_widget_accessibility_perform_action_v1(
       focus, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
   redraw();

@@ -47,6 +47,8 @@ private:
     std::vector<Choice> choices{};
     Id chosen{};
     bool coordinate{};
+    bool list{};
+    bool initial_focus{};
   };
   struct Form;
   using FormSubmit = std::function<bool(Form &)>;
@@ -57,7 +59,7 @@ private:
   void form(const char *title, std::string_view explanation,
             const char *confirm, std::initializer_list<FormField> fields,
             FormSubmit submit,
-            std::optional<AlternateAction> alternate = std::nullopt,
+            std::vector<AlternateAction> alternates = {},
             bool scroll_body = false,
             std::optional<AlternateAction> body_action = std::nullopt);
   plainroot_ui_widget *menu_item(plainroot_ui_widget *menu, const char *text,
@@ -88,6 +90,7 @@ private:
   bool save(std::string path, bool replace_existing);
   void install_shortcuts();
   void show_problem();
+  void show_warnings(std::size_t page = 0);
   void show_proposals();
   void review_proposal(std::string_view id);
   void preview_moves(std::string_view id);
@@ -104,6 +107,7 @@ private:
   std::vector<Choice>
   element_choices(std::optional<ElementKind> kind = std::nullopt) const;
   void edit_selection();
+  void edit_properties(std::optional<AuthoringField> focus);
   void rename_item(Id id);
   void edit_route();
   void edit_route_position(Id view, Id relationship, Id part);
@@ -191,6 +195,7 @@ private:
   plainroot_ui_widget *problems_{};
   plainroot_ui_widget *proposals_action_{};
   std::optional<Issue> issue_;
+  std::vector<AuthoringWarning> warnings_;
   std::shared_ptr<Form> form_;
   plainroot_ui_widget *tree_{};
   plainroot_ui_widget *search_{};
