@@ -1,0 +1,9 @@
+Modeler application source d4c4cd6c5b17a856814d80858bf0924487838c98
+Corrected test probe source dd44cac85aa197c011186e9f41c7a43d1ccea989
+Toolkit 11728f2e758301002cf26d9b7dab2b05655fb5ef, Gfx Vulkan 94b8172051fb4be0e06575c8983d196c2f9cc0dc, same staged dependencies as the legend sweep.
+Dell Vostro 5590, Intel UHD CML GT2 through the Intel Vulkan ICD.
+Local output eDP-1 at 59.977 Hz, 1x scale, VRR disabled. Configured window 1910x922, content capped at 1366 logical pixels.
+Medium fixture SHA-256 1aab76f34972a12f7ef399e02fda3d3508d19b5930b639dea789d1eb3cfe4b03
+Large fixture SHA-256 e3af4689edd900337617b56fbb61ea4dce0e987cc5c22588f6ed57b45b2cc053
+Two phase diagnostics used Toolkit and Vulkan profiling with normal FIFO policy. The ten acceptance runs used profiling disabled.
+Each run starts a fresh release process, discards 30 warm-up actions, and then measures 150 pans and 150 zooms.

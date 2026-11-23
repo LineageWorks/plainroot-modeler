@@ -12,7 +12,7 @@ This report records local verification and the remaining participant checks.
 | Readable canvas | Pass locally | Geometry tests use 50%, 100%, and 200% zoom, check node, stroke, label and bend picks, and keep camera round-trip error below 0.5 logical pixel. The [visual fixture](../../fixtures/canvas-acceptance.model.json) includes two parallel edges, a return edge, a boundary, duplicate names, and mixed-script labels. |
 | Manual editor | Pass locally | Toolkit event tests exercise actual Tab, tree and menu keys, and click targets in LTR and RTL at 390×844, 768×1024, and 1366×768. They cover creating and connecting, editing shared names, click-only placement, keyboard nudges, reveal, removal, scoped deletion and undo, resizing with a field in progress, modal focus restoration, and navigation from a validation problem. The compact test opens the Add menu and picks an endpoint without dragging. |
 | MCP review | Pass locally | Proposal tests cover no mutation before approval, reject, stale revisions, identical retries, conflicting request IDs, missing IDs, invalid mixed batches, and a single exact undo of an accepted batch. The [external SDK probe](../../tests/mcp_sdk_probe.py) exercised submission, approval through the native window, reading both scopes, and undo. |
-| Scale and installation | Timing target intermittently missed | Both deterministic scale fixtures open, preserve edited coordinates and names across reopen, pick stable IDs, and undo exactly. The independent release checkout passed all seven tests against installed libraries. Four of five medium runs met the 33.3 ms p95 target in the latest sweep. |
+| Scale and installation | Corrected timing sweep missed target | Both deterministic scale fixtures open, preserve edited coordinates and names across reopen, pick stable IDs, and undo exactly. The independent release checkout passed all seven tests against installed libraries. All five corrected medium runs exceeded the 33.3 ms p95 target. |
 | Six-person formative study | Open | Use the [participant and moderation sheet](formative-session.md). |
 | Platform screen reader | Open | Both native windows were mapped in the same private session. AT-SPI reported the GTK control window and zero Modeler windows in all eight samples. The in-process Toolkit semantic-tree tests passed. |
 
@@ -321,6 +321,10 @@ label-specific picks.
 
 ## Presentation measurements
 
+The tables through the scope and legend recheck use the original probe.
+Those trials may credit a pan or zoom with a frame that was already queued.
+The corrected results below govern the current action-to-present check.
+
 The named reference is a Dell Vostro 5590 with an Intel Core i7-10510U,
 approximately 16 GB RAM, and Intel UHD CML GT2 using Mesa 26.0.4. The probe
 ran on the local Hyprland 0.57.0 Wayland output at scale 1. The compositor
@@ -430,6 +434,56 @@ control measured 16.23, 16.23, and 65.28 ms. Both missed the target once in
 this comparison. The cause of the intermittent presentation delays remains
 unresolved.
 [Environment and revisions](evidence/legend-timing/environment.txt) · [Summary](evidence/legend-timing/summary.csv) · [Raw traces and run order](evidence/legend-timing/)
+
+## Corrected frame association
+
+The original probe chose the next advancing presentation sequence after an
+action. In the traced medium diagnostic, 298 of 300 selected frames had
+been queued before the action. This also occurred in all 300 samples of
+the traced large diagnostic. The corrected probe records Toolkit’s latest
+frame request before changing the camera and accepts later sequences. It
+keeps the action timestamp on a discard and records both the timestamp
+and frame sequence watermark for every sample.
+[Toolkit frame request API](../../../../plainroot-desktop/plainroot-toolkit/include/plainroot/toolkit/toolkit.h) · [Profile traces](evidence/presentation-phases/)
+
+Two diagnostic runs enabled Toolkit and Vulkan profiling. The frame join
+matched all 600 samples to jobs queued after their action and checked the
+presentation timestamps against the probe’s reported intervals. Command
+revisions advanced on every measured action in both fixtures. The table
+reports medians for each phase. Time after the Vulkan present call includes
+GPU completion and presentation scheduling.
+
+| Fixture | Action to first queued job | Vulkan command recording | Vulkan present call to presented | Action to presented p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Medium | 8.70 ms | 0.72 ms | 23.30 ms | 49.02 ms |
+| Large | 11.92 ms | 37.35 ms | 30.53 ms | 82.94 ms |
+
+The medium diagnostic had 35 samples over 33.3 ms. Their median action to
+first queued job was 14.85 ms, and their median time after the present call
+was 31.19 ms. The corresponding medians for the other 265 samples were
+8.54 ms and 22.90 ms. Toolkit logged full UI layout during redraw. The
+per-frame join separates that pre-queue interval from Vulkan recording and
+later presentation.
+
+The corrected sweep opened five fresh release processes per fixture with
+profiling disabled. Every trial produced 300 samples. All five medium
+trials missed the 33.3 ms p95 target.
+
+| Fixture | Cold open | Warm private memory | Warm p50 | Warm p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 100 nodes and 150 edges | 236.6–292.0 ms | 94.1–94.4 MiB | 32.73–32.91 ms | 49.16–79.51 ms |
+| 1,000 nodes and 1,500 edges | 329.9–1,522.2 ms | 117.2–118.7 MiB | 82.72–99.43 ms | 99.42–215.79 ms |
+
+[Corrected sweep summary](evidence/presentation-phases/summary.csv) · [Environment and revisions](evidence/presentation-phases/environment.txt) · [Pre-fix and corrected traces](evidence/presentation-phases/)
+
+Reproduce the phase join from the Modeler checkout. The analyzer supports
+plain and gzip-compressed profile logs.
+
+```sh
+PLAINROOT_PROFILE_RENDER=1 PLAINROOT_PROFILE_RENDER_STAGES=1 \
+  build/modeler-presentation-probe build/scale-100.model.json > samples.csv 2> profile.log
+python tests/presentation_phases.py samples.csv profile.log > phases.csv
+```
 
 ## Reproduce
 
