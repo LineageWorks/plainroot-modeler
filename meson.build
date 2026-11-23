@@ -63,6 +63,16 @@ icu_dep = dependency('icu-uc', method: 'pkg-config')
 data_path = get_option('prefix') / get_option('datadir') / 'plainroot-modeler'
 locale_path = get_option('prefix') / get_option('localedir')
 threads_dep = dependency('threads')
+workspace_cpp_args = []
+if meson.get_compiler('cpp').links('''
+  #include <plainroot/ui/widgets.h>
+  int main() {
+    static_assert(PLAINROOT_UI_EVENT_HANDLED_REPAINT != PLAINROOT_UI_EVENT_HANDLED);
+    return plainroot_ui_context_set_layout_reuse_v1(nullptr, 1);
+  }
+''', dependencies: [ui_dep, i18n_dep], name: 'Plainroot UI layout reuse')
+  workspace_cpp_args += ['-DMODELER_UI_LAYOUT_REUSE']
+endif
 mcp_library = static_library('modeler-mcp', ['src/mcp.cpp', 'src/mcp_local.cpp'],
   dependencies: [proposals_dep, toolkit_dep, threads_dep],
 )
@@ -73,6 +83,7 @@ mcp_dep = declare_dependency(link_with: mcp_library,
 workspace_library = static_library('modeler-workspace',
   ['src/workspace.cpp', 'src/workspace_edit.cpp', 'src/workspace_form.cpp',
    'src/workspace_files.cpp', 'src/workspace_proposals.cpp', 'src/canvas.cpp'],
+  cpp_args: workspace_cpp_args,
   dependencies: [diagram_dep, toolkit_dep, ui_dep, render_dep, i18n_dep, mcp_dep, icu_dep],
 )
 workspace_dep = declare_dependency(link_with: workspace_library,

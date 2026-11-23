@@ -16,6 +16,12 @@ namespace {
 
 namespace rendering = plainroot::render;
 
+#ifdef MODELER_UI_LAYOUT_REUSE
+constexpr auto camera_input_handled = PLAINROOT_UI_EVENT_HANDLED_REPAINT;
+#else
+constexpr auto camera_input_handled = PLAINROOT_UI_EVENT_HANDLED;
+#endif
+
 rendering::Color color(plainroot_ui_context *context, std::uint32_t role) {
   float values[4]{};
   plainroot_ui_context_theme_color_v3(context, role, values);
@@ -608,9 +614,12 @@ plainroot_ui_result_v1 DiagramCanvas::input(void *data, plainroot_ui_widget *,
     default:
       return PLAINROOT_UI_RESULT_OK;
     }
-    if (!self.on_nudge || !self.on_nudge({-delta.x / 6, -delta.y / 6}))
+    if (self.on_nudge && self.on_nudge({-delta.x / 6, -delta.y / 6})) {
+      *handled = PLAINROOT_UI_EVENT_HANDLED;
+    } else {
       self.pan(delta);
-    *handled = PLAINROOT_UI_EVENT_HANDLED;
+      *handled = camera_input_handled;
+    }
   }
   return PLAINROOT_UI_RESULT_OK;
 }
@@ -620,7 +629,7 @@ plainroot_ui_result_v1 DiagramCanvas::scroll(void *data, plainroot_ui_widget *,
                                              uint8_t *handled) {
   auto &self = *static_cast<DiagramCanvas *>(data);
   self.pan({-x, -y});
-  *handled = PLAINROOT_UI_EVENT_HANDLED;
+  *handled = camera_input_handled;
   return PLAINROOT_UI_RESULT_OK;
 }
 

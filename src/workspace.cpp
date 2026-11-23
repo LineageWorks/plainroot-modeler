@@ -68,6 +68,11 @@ Workspace::Workspace(plainroot_ui_context *context,
 }
 
 bool Workspace::build() {
+#ifdef MODELER_UI_LAYOUT_REUSE
+  if (plainroot_ui_context_set_layout_reuse_v1(context_, 1) !=
+      PLAINROOT_UI_RESULT_OK)
+    return false;
+#endif
   auto *root = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
   const auto *tools = _("Workspace actions");
   auto *toolbar =
