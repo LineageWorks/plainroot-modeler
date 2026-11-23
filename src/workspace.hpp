@@ -58,7 +58,8 @@ private:
             const char *confirm, std::initializer_list<FormField> fields,
             FormSubmit submit,
             std::optional<AlternateAction> alternate = std::nullopt,
-            bool scroll_body = false);
+            bool scroll_body = false,
+            std::optional<AlternateAction> body_action = std::nullopt);
   plainroot_ui_widget *menu_item(plainroot_ui_widget *menu, const char *text,
                                  Action action);
   bool build_tools(plainroot_ui_widget *toolbar);
@@ -87,6 +88,9 @@ private:
   void show_problem();
   void show_proposals();
   void review_proposal(std::string_view id);
+  void preview_moves(std::string_view id);
+  void show_move_preview(std::string_view id, const MoveEffect &move);
+  bool clear_move_preview();
   void add_person();
   void add_system();
   void add_container();
@@ -191,6 +195,8 @@ private:
   plainroot_ui_widget *legend_{};
   std::optional<std::pair<Id, Id>> click_move_;
   plainroot_ui_widget *title_{};
+  plainroot_ui_widget *preview_banner_{};
+  std::optional<std::string> preview_proposal_;
   plainroot_ui_widget *selection_{};
   std::set<std::uint64_t> tree_nodes_;
   std::map<std::uint64_t, std::uint64_t> tree_parents_;

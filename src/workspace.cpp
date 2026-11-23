@@ -59,7 +59,9 @@ Workspace::Workspace(plainroot_ui_context *context,
     return commit_click_move(position);
   };
   canvas_.on_nudge = [this](Point delta) { return nudge_placement(delta); };
-  canvas_.on_cancel = [this] { return cancel_click_move(); };
+  canvas_.on_cancel = [this] {
+    return cancel_click_move() || clear_move_preview();
+  };
 }
 
 bool Workspace::build() {
@@ -131,7 +133,15 @@ bool Workspace::build() {
       !button(viewport_actions, _("Zoom in"), &Workspace::zoom_in))
     return false;
 
-  title_ = label(padding, "", PLAINROOT_UI_LABEL_TITLE_MEDIUM);
+  auto *heading = box(PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
+  if (!heading)
+    return false;
+  title_ = label(heading, "", PLAINROOT_UI_LABEL_TITLE_MEDIUM);
+  preview_banner_ = label(heading, _("Proposed move preview"),
+                          PLAINROOT_UI_LABEL_BODY_MEDIUM);
+  if (!preview_banner_)
+    return false;
+  plainroot_ui_widget_set_visible_v1(preview_banner_, 0);
   status_ = label(footer, "", PLAINROOT_UI_LABEL_BODY_MEDIUM);
   auto *legend_padding =
       plainroot_ui_padding_create_v1(context_, 12, 0, 12, 8, 0);
@@ -144,12 +154,12 @@ bool Workspace::build() {
   };
   if (!add(root, toolbar) || !add(root, body_) || !add(root, footer) ||
       !add(body_, navigator_) || !add(body_, surface_) ||
-      !add(surface_, padding) || !add(surface_, canvas_.widget()) ||
-      !add(surface_, viewport_actions) || !add(surface_, legend_padding) ||
-      !add(legend_padding, legend_) || !add(navigator_, search_) ||
-      !add(navigator_, navigation_scroll) || !add(navigation_scroll, tree_) ||
-      !add(navigator_, pages_) || !build_inspector(body_) ||
-      !arrange_panes(true) ||
+      !add(surface_, padding) || !add(padding, heading) ||
+      !add(surface_, canvas_.widget()) || !add(surface_, viewport_actions) ||
+      !add(surface_, legend_padding) || !add(legend_padding, legend_) ||
+      !add(navigator_, search_) || !add(navigator_, navigation_scroll) ||
+      !add(navigation_scroll, tree_) || !add(navigator_, pages_) ||
+      !build_inspector(body_) || !arrange_panes(true) ||
       plainroot_ui_context_set_root_v1(context_, root) !=
           PLAINROOT_UI_RESULT_OK)
     return false;
@@ -331,6 +341,7 @@ void Workspace::set_view(Id id) {
   if (view_ == id || !document_.model().views.contains(id))
     return;
   cancel_click_move();
+  clear_move_preview();
   view_ = id;
   set_title();
   canvas_.show(document_.snapshot(), id, false);

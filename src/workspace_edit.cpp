@@ -277,6 +277,7 @@ void Workspace::update_inspector() {
 }
 
 void Workspace::refresh(bool refit) {
+  clear_move_preview();
   const auto &model = document_.model();
   if (!model.views.contains(view_))
     view_ = model.views.empty() ? 0 : model.views.begin()->first;

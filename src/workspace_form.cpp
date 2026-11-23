@@ -52,8 +52,8 @@ Workspace::~Workspace() {
 void Workspace::form(const char *title, std::string_view explanation,
                      const char *confirm,
                      std::initializer_list<FormField> fields, FormSubmit submit,
-                     std::optional<AlternateAction> alternate,
-                     bool scroll_body) {
+                     std::optional<AlternateAction> alternate, bool scroll_body,
+                     std::optional<AlternateAction> body_action) {
   if (form_)
     return;
   auto state = std::make_shared<Form>();
@@ -75,6 +75,23 @@ void Workspace::form(const char *title, std::string_view explanation,
     return;
   }
   plainroot_ui_widget_set_accessible_name_v1(state->root, title, length(title));
+  if (body_action) {
+    state->body_action = std::move(body_action->action);
+    auto *action = plainroot_ui_button_create_v1(
+        context_, body_action->label, length(body_action->label), 0,
+        [](void *data, plainroot_ui_widget *) {
+          auto &self = *static_cast<Workspace *>(data);
+          const auto current = self.form_;
+          if (current && current->body_action(*current))
+            plainroot_ui_context_dismiss_modal_v1(self.context_);
+        },
+        this);
+    if (!add(panel, action)) {
+      discard();
+      return;
+    }
+    plainroot_ui_button_set_style_v1(action, PLAINROOT_UI_BUTTON_STYLE_TEXT);
+  }
   auto *stack = panel;
   if (fields.size() != 0 || scroll_body) {
     auto *scroll =

@@ -441,3 +441,24 @@ msgstr "Inspektorbreite ändern"
 
 msgid "Reset pane sizes"
 msgstr "Paneelgrößen zurücksetzen"
+
+msgid "Proposed move preview"
+msgstr "Vorschau der Verschiebung"
+
+msgid "Current revision"
+msgstr "Aktuelle Revision"
+
+msgid "Preview on canvas"
+msgstr "Im Diagramm ansehen"
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "Proposed move"
+msgstr "Vorgeschlagene Verschiebung"
+
+msgid "Choose a proposed move."
+msgstr "Wählen Sie eine vorgeschlagene Verschiebung."
+
+msgid "The dashed outline shows the proposed position."
+msgstr "Die gestrichelte Kontur zeigt die vorgeschlagene Position."

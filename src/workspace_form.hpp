@@ -13,6 +13,7 @@ struct Workspace::Form {
   std::vector<std::vector<Choice>> choices;
   FormSubmit submit;
   FormSubmit alternate;
+  FormSubmit body_action;
 
   std::string get(std::size_t index) const;
   Id choice(std::size_t index) const;

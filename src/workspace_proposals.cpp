@@ -3,6 +3,7 @@
 #include "mcp.hpp"
 #include "strings.hpp"
 
+#include <algorithm>
 #include <array>
 
 namespace plainroot::modeler {
@@ -38,12 +39,15 @@ std::string format_point(Point value) {
   return "(" + format_number(value.x) + ", " + format_number(value.y) + ")";
 }
 
-std::string describe(const Proposal &proposal) {
+std::string describe(const Proposal &proposal, Revision current_revision) {
   std::string report = label_for(proposal.status);
   if (proposal.status == ProposalStatus::stale) {
     report += "\n";
     report += _("The model changed. Ask the agent to submit a new proposal for "
                 "the current revision.");
+    report += "\n";
+    report += _("Current revision");
+    report += " " + std::to_string(current_revision);
   }
   if (proposal.status == ProposalStatus::invalid) {
     report += "\n";
@@ -89,6 +93,12 @@ std::string Workspace::agent_tool(std::string_view message) {
 }
 
 void Workspace::show_proposals() {
+  if (preview_proposal_) {
+    const auto id = *preview_proposal_;
+    clear_move_preview();
+    review_proposal(id);
+    return;
+  }
   const auto recent = proposals_.recent();
   if (recent.empty()) {
     form(_("Proposals"), _("There are no proposals in this session."), nullptr,
@@ -118,11 +128,21 @@ void Workspace::review_proposal(std::string_view id) {
   const auto *proposal = proposals_.find(id);
   if (!proposal)
     return;
-  const auto preview = describe(*proposal);
+  const auto preview = describe(*proposal, document_.revision());
   const auto handle = std::string(id);
   if (proposal->status != ProposalStatus::pending) {
     form(_("Review proposal"), preview, nullptr, {}, {}, std::nullopt, true);
     return;
+  }
+  std::optional<AlternateAction> canvas_preview;
+  if (std::ranges::any_of(proposal->effects, [](const auto &effect) {
+        return std::holds_alternative<MoveEffect>(effect);
+      })) {
+    canvas_preview = AlternateAction{
+        _("Preview on canvas"), [this, handle](Form &input) {
+          input.after = [this, handle] { preview_moves(handle); };
+          return true;
+        }};
   }
   form(
       _("Review proposal"), preview, _("Accept proposal"), {},
@@ -143,7 +163,78 @@ void Workspace::review_proposal(std::string_view id) {
             status(_("Proposal rejected"));
             return true;
           }},
-      true);
+      true, std::move(canvas_preview));
+}
+
+void Workspace::preview_moves(std::string_view id) {
+  const auto *proposal = proposals_.find(id);
+  if (!proposal || proposal->status != ProposalStatus::pending) {
+    review_proposal(id);
+    return;
+  }
+  std::vector<MoveEffect> moves;
+  std::vector<Choice> choices;
+  for (const auto &effect : proposal->effects) {
+    if (const auto *move = std::get_if<MoveEffect>(&effect)) {
+      moves.push_back(*move);
+      choices.push_back({static_cast<Id>(moves.size()),
+                         move->element_name + " · " + move->view_title});
+    }
+  }
+  if (moves.size() == 1) {
+    show_move_preview(id, moves.front());
+    return;
+  }
+  if (moves.empty()) {
+    review_proposal(id);
+    return;
+  }
+  form(_("Preview on canvas"), "", _("Show"),
+       {{_("Proposed move"), "", 0, std::move(choices), 1}},
+       [this, handle = std::string(id), moves = std::move(moves)](Form &input) {
+         const auto index = input.choice(0);
+         if (!index)
+           return input.fail(_("Choose a proposed move."));
+         input.after = [this, handle, move = moves.at(index - 1)] {
+           show_move_preview(handle, move);
+         };
+         return true;
+       });
+}
+
+void Workspace::show_move_preview(std::string_view id, const MoveEffect &move) {
+  const auto *proposal = proposals_.find(id);
+  if (!proposal || proposal->status != ProposalStatus::pending) {
+    review_proposal(id);
+    return;
+  }
+  clear_move_preview();
+  set_view(move.view);
+  select(move.element, false);
+  if (compact_ && model_visible_)
+    toggle_model();
+  if (compact_ && inspector_visible_)
+    toggle_inspector();
+  preview_proposal_ = id;
+  canvas_.preview_move(move.element, move.after);
+  plainroot_ui_widget_set_visible_v1(preview_banner_, 1);
+  plainroot_ui_widget_accessibility_perform_action_v1(
+      canvas_.widget(), PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  const auto *message = _("The dashed outline shows the proposed position.");
+  plainroot_ui_context_announce_accessibility_v1(
+      context_, preview_banner_, message, length(message),
+      PLAINROOT_UI_ACCESSIBILITY_ANNOUNCEMENT_POLITE);
+  redraw();
+}
+
+bool Workspace::clear_move_preview() {
+  if (!preview_proposal_)
+    return false;
+  preview_proposal_.reset();
+  canvas_.clear_move_preview();
+  plainroot_ui_widget_set_visible_v1(preview_banner_, 0);
+  redraw();
+  return true;
 }
 
 } // namespace plainroot::modeler

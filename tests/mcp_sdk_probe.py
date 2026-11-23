@@ -3,18 +3,22 @@
 
 Run with the Modeler binary and its private socket. Accept the queued proposal,
 wait for the accepted result, then use Undo in the window.
+Pass a third argument with a marker path to verify the canvas preview. Create
+the marker after opening the preview and wait for its verification before
+accepting the proposal.
 """
 
 import asyncio
 import json
 import os
 import sys
+from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 async def check():
-    binary, sock = sys.argv[1:]
+    binary, sock, *preview_marker = sys.argv[1:]
     loader_env = {}
     if "LD_LIBRARY_PATH" in os.environ:
         loader_env["LD_LIBRARY_PATH"] = os.environ["LD_LIBRARY_PATH"]
@@ -43,6 +47,19 @@ async def check():
             assert pending["status"] == "pending", pending
             assert await call("modeler_read", {"viewId": 8}) == first
             print("Pending and unchanged. Accept the proposal in Modeler.", flush=True)
+            if preview_marker:
+                marker = Path(preview_marker[0])
+                for _ in range(240):
+                    if marker.exists():
+                        break
+                    await asyncio.sleep(0.25)
+                else:
+                    raise TimeoutError("waiting for the Wayland preview")
+                assert await call("modeler_read", {"viewId": 8}) == first
+                assert await call("modeler_read", {"viewId": 9}) == other
+                assert (await call("modeler_proposal_status",
+                                   {"requestId": "sdk-1"}))["status"] == "pending"
+                print("Canvas preview leaves both views and revision unchanged.", flush=True)
             for _ in range(280):
                 decision = await call("modeler_proposal_status", {"requestId": "sdk-1"})
                 if decision["status"] != "pending":

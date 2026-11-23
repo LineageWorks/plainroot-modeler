@@ -269,6 +269,20 @@ void DiagramCanvas::zoom(double factor) {
   camera_.zoom_at(viewport_.center(), factor);
 }
 
+void DiagramCanvas::preview_move(Id id, Point destination) {
+  move_preview_ = MovePreview{id, destination, std::nullopt};
+}
+
+void DiagramCanvas::clear_move_preview() {
+  if (move_preview_ && move_preview_->original_camera) {
+    const auto &original = *move_preview_->original_camera;
+    camera_ = original.camera;
+    const auto center = viewport_.center();
+    camera_.pan({center.x - original.center.x, center.y - original.center.y});
+  }
+  move_preview_.reset();
+}
+
 std::optional<Point> DiagramCanvas::bend_insertion_point(Id id) const {
   const auto edge = std::ranges::find(scene_.edges, id, &Edge::id);
   if (edge == scene_.edges.end())
@@ -337,9 +351,33 @@ int DiagramCanvas::render(void *data, const plainroot_ui_rect_v1 *bounds,
     self.viewport_.y = bounds->y;
     const auto current = self.viewport_.center();
     self.camera_.pan({current.x - previous.x, current.y - previous.y});
-    if (self.fit_pending_) {
+    const bool refit = self.fit_pending_;
+    if (refit) {
       self.camera_.fit(self.scene_.bounds, self.viewport_);
       self.fit_pending_ = false;
+    }
+    if (self.move_preview_ && (!self.move_preview_->original_camera || refit)) {
+      auto &preview = *self.move_preview_;
+      const auto node =
+          std::ranges::find(self.scene_.nodes, preview.element, &Node::id);
+      if (node != self.scene_.nodes.end()) {
+        if (!preview.original_camera)
+          preview.original_camera =
+              ViewportCamera{self.camera_, self.viewport_.center()};
+        const auto x = std::min(node->box.x, preview.destination.x);
+        const auto y = std::min(node->box.y, preview.destination.y);
+        self.camera_.fit(
+            {x, y,
+             std::max(node->box.x, preview.destination.x) - x + node->box.width,
+             std::max(node->box.y, preview.destination.y) - y +
+                 node->box.height},
+            self.viewport_);
+        const Rect destination{preview.destination.x, preview.destination.y,
+                               node->box.width, node->box.height};
+        if (!self.viewport_.contains(
+                self.camera_.project(destination.center())))
+          self.camera_.fit(destination, self.viewport_);
+      }
     }
     if (self.reveal_pending_) {
       const auto id = self.reveal_pending_;
@@ -455,6 +493,36 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands,
               render_rect(project_rect(
                   {bend.x - radius, bend.y - radius, radius * 2, radius * 2})),
               selected_stroke);
+    }
+  }
+  if (move_preview_) {
+    const auto node =
+        std::ranges::find(scene_.nodes, move_preview_->element, &Node::id);
+    if (node != scene_.nodes.end()) {
+      const auto box = project_rect({move_preview_->destination.x,
+                                     move_preview_->destination.y,
+                                     node->box.width, node->box.height});
+      constexpr double dash = 9;
+      constexpr double width = 2;
+      const auto outline = [&](Rect line, bool horizontal) {
+        const double start = horizontal ? line.x : line.y;
+        const double extent = horizontal ? line.width : line.height;
+        for (double offset = 0; offset < extent; offset += 2 * dash) {
+          const double span = std::min(dash, extent - offset);
+          if (horizontal) {
+            line.x = start + offset;
+            line.width = span;
+          } else {
+            line.y = start + offset;
+            line.height = span;
+          }
+          canvas.fill_rect(render_rect(line), selected_stroke);
+        }
+      };
+      outline({box.x, box.y, box.width, width}, true);
+      outline({box.x, box.y + box.height, box.width, width}, true);
+      outline({box.x, box.y, width, box.height}, false);
+      outline({box.x + box.width, box.y, width, box.height}, false);
     }
   }
   plainroot_ui_accessibility_info_v1 info{};

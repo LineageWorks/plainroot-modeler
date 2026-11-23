@@ -441,3 +441,24 @@ msgstr "تغيير عرض الفاحص"
 
 msgid "Reset pane sizes"
 msgstr "إعادة ضبط أحجام اللوحات"
+
+msgid "Proposed move preview"
+msgstr "معاينة النقل المقترح"
+
+msgid "Current revision"
+msgstr "المراجعة الحالية"
+
+msgid "Preview on canvas"
+msgstr "معاينة في الرسم"
+
+msgid "Show"
+msgstr "عرض"
+
+msgid "Proposed move"
+msgstr "النقل المقترح"
+
+msgid "Choose a proposed move."
+msgstr "اختر عملية نقل مقترحة."
+
+msgid "The dashed outline shows the proposed position."
+msgstr "يُظهر الإطار المتقطع الموضع المقترح."

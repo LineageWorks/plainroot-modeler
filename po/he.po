@@ -441,3 +441,24 @@ msgstr "שינוי רוחב חלונית המפקח"
 
 msgid "Reset pane sizes"
 msgstr "איפוס גודל החלוניות"
+
+msgid "Proposed move preview"
+msgstr "תצוגה מקדימה של ההזזה"
+
+msgid "Current revision"
+msgstr "המהדורה הנוכחית"
+
+msgid "Preview on canvas"
+msgstr "תצוגה מקדימה בתרשים"
+
+msgid "Show"
+msgstr "הצגה"
+
+msgid "Proposed move"
+msgstr "הזזה מוצעת"
+
+msgid "Choose a proposed move."
+msgstr "יש לבחור הזזה מוצעת."
+
+msgid "The dashed outline shows the proposed position."
+msgstr "המסגרת המקווקוות מציינת את המיקום המוצע."

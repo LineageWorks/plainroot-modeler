@@ -992,6 +992,26 @@ struct WorkspaceTest {
     check(workspace.form_ && workspace.form_->confirmation &&
               workspace.form_->alternate,
           "proposal review offers explicit accept and reject");
+    const auto proposal_revision = doc.revision();
+    const auto original_center = workspace.canvas_.near_center();
+    activate(find_role(workspace.form_->root, PLAINROOT_UI_WIDGET_BUTTON,
+                       "Preview on canvas"));
+    layout();
+    check(!workspace.form_ && workspace.preview_proposal_ &&
+              workspace.canvas_.move_preview_ &&
+              workspace.canvas_.move_preview_->destination == Point{100, 120} &&
+              focused(workspace.canvas_.widget()) &&
+              doc.revision() == proposal_revision &&
+              encode(doc.model()) == original,
+          "the canvas preview is visible and makes no document change");
+    activate(workspace.proposals_action_);
+    layout();
+    const auto restored_center = workspace.canvas_.near_center();
+    check(workspace.form_ && workspace.form_->confirmation &&
+              !workspace.preview_proposal_ &&
+              std::hypot(original_center.x - restored_center.x,
+                         original_center.y - restored_center.y) < 0.001,
+          "return to the review and restore the original camera");
     click(workspace.form_->confirmation);
     check(doc.model().elements.at(1).name == "Subscriber" &&
               doc.model().views.at(8).placements.at(1) == Point{100, 120} &&
@@ -1002,6 +1022,60 @@ struct WorkspaceTest {
     activate(workspace.undo_);
     check(encode(doc.model()) == original,
           "one GUI undo restores the accepted proposal");
+
+    const auto multi = workspace.proposals_.submit(
+        {"compare-placements",
+         doc.model().document_id,
+         doc.revision(),
+         "Compare positions",
+         {ProposedMove{8, 1, {170, 150}}, ProposedMove{9, 1, {1020, 750}}}});
+    check(multi.proposal && multi.proposal->status == ProposalStatus::pending,
+          "queue proposed positions in two views");
+    size(390, 844);
+    workspace.review_proposal("compare-placements");
+    click(find_role(workspace.form_->root, PLAINROOT_UI_WIDGET_BUTTON,
+                    "Preview on canvas"));
+    check(workspace.form_ && workspace.form_->choices.at(0).size() == 2,
+          "multiple moves offer a choice of affected placement");
+    auto *moves = workspace.form_->controls[0];
+    click(moves);
+    click(named_child(moves, "Reader · Notes service containers"));
+    click(workspace.form_->confirmation);
+    layout();
+    check(workspace.view_ == 9 && workspace.selected_ == 1 &&
+              workspace.canvas_.move_preview_ &&
+              workspace.canvas_.move_preview_->destination ==
+                  Point{1020, 750} &&
+              encode(doc.model()) == original,
+          "preview selects the chosen view and preserves the model");
+    key(PLAINROOT_UI_KEY_RIGHT);
+    layout();
+    const auto manual = encode(doc.model());
+    check(
+        !workspace.preview_proposal_ && !workspace.canvas_.move_preview_ &&
+            doc.model().views.at(9).placements.at(1) == Point{36, 160},
+        "a manual nudge clears the preview and changes only its own placement");
+    click(workspace.proposals_action_);
+    check(workspace.form_ != nullptr,
+          "open the proposal chooser after the manual edit");
+    click(workspace.form_->confirmation);
+    check(workspace.form_ && !workspace.form_->confirmation &&
+              !workspace.form_->body_action && encode(doc.model()) == manual,
+          "a stale proposal offers no acceptance or preview action");
+    const auto *stale =
+        find_role(workspace.form_->root, PLAINROOT_UI_WIDGET_RICH_TEXT);
+    check(stale != nullptr, "stale explanation has readable semantics");
+    const auto stale_info = plainroot::modeler::semantics(stale);
+    check(std::string_view(stale_info.name_utf8, stale_info.name_length)
+                  .find("Current revision " + std::to_string(doc.revision())) !=
+              std::string_view::npos,
+          "the stale explanation shows the current revision for a new request");
+    key(PLAINROOT_UI_KEY_ESCAPE);
+    click(workspace.undo_);
+    check(encode(doc.model()) == original,
+          "undo the manual nudge independently of the stale proposal");
+    workspace.set_view(8);
+    size(1366, 768);
 
     plainroot_ui_accessibility_info_v1 semantics{};
     semantics.struct_size = sizeof(semantics);

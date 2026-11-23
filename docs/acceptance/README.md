@@ -38,6 +38,26 @@ After model-wide deletion, pointer and keyboard tests verify focus moves to
 the next surviving sibling. At 390×844, deleting the last child opens the
 navigator with focus on the parent, and undo restores the original bytes.
 
+## MCP move preview
+
+**Preview on canvas** opens the affected view and shows the proposed
+destination with a dashed outline. If the proposal contains several moves,
+choose a placement to inspect. **Proposals** returns directly to the
+review and restores the view camera. With the canvas focused, Escape exits
+the preview.
+
+The test suite checks that preview preserves the document bytes, revision,
+and undo history. A manual nudge clears the preview and leaves the
+proposal stale. The stale review shows the current revision for a new
+request. One approval and one undo of the mixed rename-and-move proposal
+restore the baseline.
+
+In the installed Wayland app, the MCP Python SDK 1.25.0 checked both views
+before and after approval. After undo, it matched the context view to its
+baseline. The probe can take a third argument with a marker path to check
+the pending revision while the preview is visible.
+[Proposal review](evidence/move-preview-review.png) · [Canvas preview](evidence/move-preview-canvas.png) · [SDK transcript](evidence/move-preview-sdk.txt)
+
 ## Canvas appearance
 
 Diagram labels follow the Toolkit font size. A text-size change rebuilds

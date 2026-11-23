@@ -441,3 +441,24 @@ msgstr "Изменить ширину инспектора"
 
 msgid "Reset pane sizes"
 msgstr "Сбросить размеры панелей"
+
+msgid "Proposed move preview"
+msgstr "Предпросмотр перемещения"
+
+msgid "Current revision"
+msgstr "Текущая ревизия"
+
+msgid "Preview on canvas"
+msgstr "Предпросмотр на схеме"
+
+msgid "Show"
+msgstr "Показать"
+
+msgid "Proposed move"
+msgstr "Предлагаемое перемещение"
+
+msgid "Choose a proposed move."
+msgstr "Выберите предлагаемое перемещение."
+
+msgid "The dashed outline shows the proposed position."
+msgstr "Пунктирная рамка показывает предлагаемое положение."

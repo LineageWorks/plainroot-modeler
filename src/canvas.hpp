@@ -25,6 +25,8 @@ public:
   void pan(Point logical_delta) { camera_.pan(logical_delta); }
   Point near_center() const { return camera_.unproject(viewport_.center()); }
   std::optional<Point> bend_insertion_point(Id id) const;
+  void preview_move(Id id, Point destination);
+  void clear_move_preview();
   void reveal(Id id);
   std::function<bool()> pointer_blocked;
   std::function<void(Id)> on_select;
@@ -38,6 +40,11 @@ private:
   struct ViewportCamera {
     Camera camera;
     Point center;
+  };
+  struct MovePreview {
+    Id element;
+    Point destination;
+    std::optional<ViewportCamera> original_camera;
   };
   using TextKey = std::pair<std::string, LabelRole>;
   Text &shaped(std::string_view text, LabelRole role);
@@ -63,6 +70,7 @@ private:
   Camera camera_;
   Rect viewport_;
   std::map<Id, ViewportCamera> view_cameras_;
+  std::optional<MovePreview> move_preview_;
   Id view_{};
   bool fit_pending_{true};
   Id reveal_pending_{};
