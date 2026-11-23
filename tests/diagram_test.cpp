@@ -1,0 +1,122 @@
+#include "diagram.hpp"
+#include "model_file.hpp"
+
+#include <array>
+#include <cmath>
+#include <iostream>
+#include <stdexcept>
+
+namespace {
+
+using namespace plainroot::modeler;
+
+void require(bool value, const char *message) {
+  if (!value)
+    throw std::runtime_error(message);
+}
+
+double difference(Point left, Point right) {
+  return std::hypot(left.x - right.x, left.y - right.y);
+}
+
+Point measure(std::string_view text, LabelRole role) {
+  return {static_cast<double>(text.size()) * (role == LabelRole::title ? 8 : 6),
+          18};
+}
+
+std::string_view kind(ElementKind kind) {
+  constexpr std::array labels{"Person", "System", "Container"};
+  return labels.at(static_cast<std::size_t>(kind));
+}
+
+void test_camera() {
+  const Rect viewport{23, 65, 520, 377};
+  const Rect diagram{-14, -62, 790, 300};
+  Camera camera;
+  camera.fit(diagram, viewport);
+  require(difference(camera.project(diagram.center()), viewport.center()) < 0.5,
+          "center the diagram in the assigned viewport");
+  const Point zoom_anchor{111, 173};
+  const Point logical = camera.unproject(zoom_anchor);
+  camera.zoom_at(zoom_anchor, 2.0);
+  require(difference(camera.project(logical), zoom_anchor) < 0.5,
+          "keep the zoom anchor steady");
+  camera.pan({-247, 399});
+  const Point test{-204, 402};
+  require(difference(camera.unproject(camera.project(test)), test) < 0.5,
+          "invert the same view transform used for drawing");
+}
+
+void test_scene(Model model) {
+  const auto context = make_scene(model, 8, measure, kind);
+  require(context.nodes.size() == 2 && context.edges.size() == 1 &&
+              !context.boundary,
+          "draw the C4 system context");
+  const auto original = make_scene(model, 9, measure, kind);
+  require(original.nodes.size() == 3 && original.edges.size() == 2 &&
+              original.boundary.has_value(),
+          "draw the contained applications and a system boundary");
+  require(original.nodes[0].id == context.nodes[0].id &&
+              original.nodes[0].box.center() != context.nodes[0].box.center(),
+          "use independent positions for the same person");
+
+  model.elements.at(1).name = "مستخدم עברית und English";
+  model.elements.at(3).name = model.elements.at(4).name;
+  model.relationships.emplace(
+      10, Relationship{3, 1, "Returns the saved note", "IPC"});
+  model.relationships.emplace(11, Relationship{1, 3, "Opens a note", {}});
+  model.next_id = 12;
+  model.views.at(9).routes.emplace(10, Route{{}, {0, 55}});
+  model.views.at(9).routes.emplace(11, Route{{}, {0, -60}});
+  require(!validate(model), "build the mixed-label and parallel-edge fixture");
+  auto scene = make_scene(model, 9, measure, kind);
+  require(scene.edges.size() == 4 &&
+              scene.edges[0].path != scene.edges[2].path &&
+              scene.edges[0].path != scene.edges[3].path,
+          "distinguish explicit parallel and return routes");
+  require(scene.nodes[1].labels.front().text ==
+                  scene.nodes[2].labels.front().text &&
+              scene.nodes[1].id != scene.nodes[2].id,
+          "keep equal display names independently selectable");
+  for (double zoom : {0.5, 1.0, 2.0}) {
+    Camera camera;
+    camera.zoom_at({}, zoom);
+    camera.pan({70, -28});
+    const auto screen = [&camera](Point point) {
+      return camera.project(point);
+    };
+    require(scene.pick(camera, screen(scene.nodes.front().box.center())) ==
+                Hit{HitKind::node, 1},
+            "pick the person at each zoom level");
+    require(scene.pick(camera, screen({-100, -100})) == std::nullopt,
+            "leave empty space unselected");
+    require(scene.pick(camera, screen(scene.edges[1].label.box.center())) ==
+                Hit{HitKind::label, 7},
+            "pick a relationship by its label");
+    require(scene.pick(camera, screen(scene.edges[1].bends.front()), 7) ==
+                Hit{HitKind::bend, 7, 0},
+            "place the active bend handle above underlying drawing");
+  }
+  const auto &route = original.edges[1].path;
+  const Point between{(route[0].x + route[1].x) / 2,
+                      (route[0].y + route[1].y) / 2};
+  require(original.pick(Camera{}, between) == Hit{HitKind::edge, 7},
+          "pick the visible connector stroke");
+}
+
+} // namespace
+
+int main(int argc, char **argv) {
+  if (argc != 2)
+    return 2;
+  try {
+    const auto model = read_model(argv[1]);
+    require(model.has_value(), "read the C4 fixture");
+    test_camera();
+    test_scene(*model);
+    return 0;
+  } catch (const std::exception &error) {
+    std::cerr << error.what() << '\n';
+    return 1;
+  }
+}

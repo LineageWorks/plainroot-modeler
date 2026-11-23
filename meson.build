@@ -29,3 +29,16 @@ document_test = executable('modeler-document-test', 'tests/document_test.cpp',
 test('C4 document and atomic persistence', document_test,
   args: [files('fixtures/notes.model.json')],
 )
+
+diagram_library = static_library('modeler-diagram', 'src/diagram.cpp',
+  dependencies: model_dep,
+)
+diagram_dep = declare_dependency(link_with: diagram_library,
+  dependencies: model_dep,
+)
+diagram_test = executable('modeler-diagram-test', 'tests/diagram_test.cpp',
+  dependencies: diagram_dep,
+)
+test('C4 diagram geometry and hit testing', diagram_test,
+  args: [files('fixtures/notes.model.json')],
+)

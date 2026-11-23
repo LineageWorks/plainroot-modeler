@@ -1,0 +1,280 @@
+#include "diagram.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <iterator>
+#include <utility>
+
+namespace plainroot::modeler {
+namespace {
+
+constexpr double minimum_zoom = 0.125;
+constexpr double maximum_zoom = 4;
+constexpr double node_padding = 12;
+constexpr double boundary_padding = 22;
+constexpr double label_padding = 4;
+constexpr double connection_tolerance = 6;
+
+Point operator+(Point a, Point b) { return {a.x + b.x, a.y + b.y}; }
+Point operator-(Point a, Point b) { return {a.x - b.x, a.y - b.y}; }
+Point operator*(Point point, double factor) {
+  return {point.x * factor, point.y * factor};
+}
+
+double distance(Point a, Point b) { return std::hypot(a.x - b.x, a.y - b.y); }
+bool finite(Point point) {
+  return std::isfinite(point.x) && std::isfinite(point.y);
+}
+
+Rect unite(Rect a, Rect b) {
+  if (a.width <= 0 && a.height <= 0)
+    return b;
+  const double x = std::min(a.x, b.x);
+  const double y = std::min(a.y, b.y);
+  return {x, y, std::max(a.x + a.width, b.x + b.width) - x,
+          std::max(a.y + a.height, b.y + b.height) - y};
+}
+
+Rect pad(Rect box, double padding) {
+  return {box.x - padding, box.y - padding, box.width + 2 * padding,
+          box.height + 2 * padding};
+}
+
+double segment_distance(Point point, Point a, Point b) {
+  const auto delta = b - a;
+  const auto length_squared = delta.x * delta.x + delta.y * delta.y;
+  if (length_squared == 0)
+    return distance(point, a);
+  const auto offset = point - a;
+  const auto t = std::clamp(
+      (offset.x * delta.x + offset.y * delta.y) / length_squared, 0.0, 1.0);
+  return distance(point, a + delta * t);
+}
+
+Point anchor(Rect box, Point toward) {
+  const auto center = box.center();
+  const auto delta = toward - center;
+  const auto proportion = std::max(std::abs(delta.x) / (box.width / 2),
+                                   std::abs(delta.y) / (box.height / 2));
+  if (proportion == 0)
+    return {box.x + box.width, center.y};
+  return center + delta * (1 / proportion);
+}
+
+Point midpoint(const std::vector<Point> &path) {
+  double length = 0;
+  for (std::size_t index = 1; index < path.size(); ++index)
+    length += distance(path[index - 1], path[index]);
+  double remaining = length / 2;
+  for (std::size_t index = 1; index < path.size(); ++index) {
+    const auto segment = distance(path[index - 1], path[index]);
+    if (segment > 0 && remaining <= segment)
+      return path[index - 1] +
+             (path[index] - path[index - 1]) * (remaining / segment);
+    remaining -= segment;
+  }
+  return path.back();
+}
+
+Label place_label(std::string text, LabelRole role, Point position,
+                  const MeasureLabel &measure) {
+  const Point size = measure(text, role);
+  return {
+      std::move(text),
+      role,
+      {position.x, position.y, std::max(1.0, size.x), std::max(1.0, size.y)}};
+}
+
+Node make_node(Id id, const Element &element, Point position,
+               const MeasureLabel &measure,
+               const ElementKindLabel &kind_label) {
+  Node node{id, element.kind, {position.x, position.y, 160, 0}, {}};
+  double next_y = position.y + node_padding;
+  const auto add = [&](std::string text, LabelRole role) {
+    if (text.empty())
+      return;
+    auto label = place_label(std::move(text), role,
+                             {position.x + node_padding, next_y}, measure);
+    next_y += label.box.height + 3;
+    node.box.width =
+        std::max(node.box.width, label.box.width + 2 * node_padding);
+    node.labels.push_back(std::move(label));
+  };
+  add(element.name, LabelRole::title);
+  add(std::string(kind_label(element.kind)), LabelRole::detail);
+  add(element.technology, LabelRole::detail);
+  add(element.description, LabelRole::detail);
+  node.box.height = next_y + node_padding - position.y - 3;
+  return node;
+}
+
+using Endpoints = std::pair<Id, Id>;
+
+Endpoints endpoints(const Relationship &relationship) {
+  return std::minmax(relationship.source, relationship.target);
+}
+
+std::vector<Point> make_path(const Relationship &relationship,
+                             const Route &route,
+                             const std::map<Id, Rect> &boxes, double lane) {
+  const auto &source = boxes.at(relationship.source);
+  const auto &target = boxes.at(relationship.target);
+  auto bends = route.bends;
+  if (bends.empty() && source.center() == target.center()) {
+    const auto padding = 24 + std::abs(lane);
+    bends = {{source.x + source.width + padding, source.center().y},
+             {source.x + source.width + padding, source.y - padding},
+             {source.center().x, source.y - padding}};
+  } else if (bends.empty() && lane != 0) {
+    const auto pair = endpoints(relationship);
+    const auto from = boxes.at(pair.first).center();
+    const auto to = boxes.at(pair.second).center();
+    const auto delta = to - from;
+    const auto length = distance(from, to);
+    bends.push_back((from + to) * 0.5 +
+                    Point{-delta.y, delta.x} * (lane / length));
+  }
+
+  std::vector<Point> path;
+  path.reserve(bends.size() + 2);
+  path.push_back(
+      anchor(source, bends.empty() ? target.center() : bends.front()));
+  path.insert(path.end(), bends.begin(), bends.end());
+  path.push_back(
+      anchor(target, bends.empty() ? source.center() : bends.back()));
+  return path;
+}
+
+} // namespace
+
+bool Rect::contains(Point point) const {
+  return point.x >= x && point.y >= y && point.x <= x + width &&
+         point.y <= y + height;
+}
+
+Point Camera::project(Point point) const { return point * scale_ + offset_; }
+Point Camera::unproject(Point point) const {
+  return (point - offset_) * (1 / scale_);
+}
+
+void Camera::fit(Rect region, Rect viewport) {
+  if (region.width <= 0 || region.height <= 0 || viewport.width <= 0 ||
+      viewport.height <= 0)
+    return;
+  const double available_width = std::max(1.0, viewport.width - 36);
+  const double available_height = std::max(1.0, viewport.height - 36);
+  scale_ = std::clamp(std::min(available_width / region.width,
+                               available_height / region.height),
+                      minimum_zoom, 1.0);
+  offset_ = viewport.center() - region.center() * scale_;
+}
+
+void Camera::pan(Point delta) {
+  const auto moved = offset_ + delta;
+  if (finite(moved))
+    offset_ = moved;
+}
+
+void Camera::zoom_at(Point anchor, double factor) {
+  if (!finite(anchor) || !std::isfinite(factor) || factor <= 0)
+    return;
+  const auto point = unproject(anchor);
+  scale_ = std::clamp(scale_ * factor, minimum_zoom, maximum_zoom);
+  offset_ = anchor - point * scale_;
+}
+
+Scene make_scene(const Model &model, Id id, const MeasureLabel &measure,
+                 const ElementKindLabel &kind_label) {
+  Scene scene;
+  const auto selected_view = model.views.find(id);
+  if (selected_view == model.views.end())
+    return scene;
+  const auto &view = selected_view->second;
+  std::map<Id, Rect> boxes;
+  Rect contained;
+  for (const auto &[element_id, position] : view.placements) {
+    const auto &element = model.elements.at(element_id);
+    auto node = make_node(element_id, element, position, measure, kind_label);
+    boxes.emplace(element_id, node.box);
+    if (element.kind == ElementKind::container && element.parent == view.system)
+      contained = unite(contained, node.box);
+    scene.bounds = unite(scene.bounds, node.box);
+    scene.nodes.push_back(std::move(node));
+  }
+  if (contained.width > 0) {
+    auto label =
+        place_label(model.elements.at(view.system).name, LabelRole::title,
+                    {contained.x, contained.y}, measure);
+    Rect boundary = pad(contained, boundary_padding);
+    boundary.y -= label.box.height;
+    boundary.height += label.box.height;
+    boundary.width =
+        std::max(boundary.width, label.box.width + 2 * boundary_padding);
+    label.box.y = boundary.y + label_padding;
+    scene.bounds = unite(scene.bounds, boundary);
+    scene.boundary = Boundary{boundary, std::move(label)};
+  }
+
+  std::map<Endpoints, std::size_t> counts;
+  std::map<Endpoints, std::size_t> visited;
+  for (const auto &[relationship_id, route] : view.routes) {
+    if (route.bends.empty())
+      ++counts[endpoints(model.relationships.at(relationship_id))];
+  }
+  for (const auto &[relationship_id, route] : view.routes) {
+    const auto &relationship = model.relationships.at(relationship_id);
+    double lane = 0;
+    if (route.bends.empty()) {
+      const auto pair = endpoints(relationship);
+      lane = (static_cast<double>(visited[pair]++) -
+              static_cast<double>(counts[pair] - 1) / 2) *
+             24;
+    }
+    auto path = make_path(relationship, route, boxes, lane);
+    auto caption = relationship.label;
+    if (!relationship.technology.empty())
+      caption += " · " + relationship.technology;
+    auto label = place_label(std::move(caption), LabelRole::relationship,
+                             midpoint(path) + route.label_offset, measure);
+    label.box.x -= label.box.width / 2;
+    label.box.y -= label.box.height / 2;
+    for (Point point : path)
+      scene.bounds = unite(scene.bounds, {point.x - 1, point.y - 1, 2, 2});
+    scene.bounds = unite(scene.bounds, pad(label.box, label_padding));
+    scene.edges.push_back(
+        {relationship_id, std::move(path), route.bends, std::move(label)});
+  }
+  return scene;
+}
+
+std::optional<Hit> Scene::pick(const Camera &camera, Point screen_position,
+                               Id selected_edge) const {
+  const auto point = camera.unproject(screen_position);
+  const auto tolerance = connection_tolerance / camera.scale();
+  for (const auto &edge : edges) {
+    if (edge.id != selected_edge)
+      continue;
+    for (std::size_t index = edge.bends.size(); index > 0; --index) {
+      if (distance(edge.bends[index - 1], point) <= tolerance)
+        return Hit{HitKind::bend, edge.id, index - 1};
+    }
+  }
+  for (auto edge = edges.rbegin(); edge != edges.rend(); ++edge) {
+    if (pad(edge->label.box, label_padding).contains(point))
+      return Hit{HitKind::label, edge->id};
+  }
+  for (auto node = nodes.rbegin(); node != nodes.rend(); ++node) {
+    if (node->box.contains(point))
+      return Hit{HitKind::node, node->id};
+  }
+  for (auto edge = edges.rbegin(); edge != edges.rend(); ++edge) {
+    for (std::size_t index = 1; index < edge->path.size(); ++index) {
+      if (segment_distance(point, edge->path[index - 1], edge->path[index]) <=
+          tolerance)
+        return Hit{HitKind::edge, edge->id};
+    }
+  }
+  return std::nullopt;
+}
+
+} // namespace plainroot::modeler
