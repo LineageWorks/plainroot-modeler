@@ -60,6 +60,16 @@ int main(int argc, char **argv) {
         "reject reused id");
   unchanged();
 
+  auto system_rename = request("system-rename");
+  system_rename.edits = {ProposedRename{2, "Shared notes"}};
+  const auto system = proposals.submit(system_rename);
+  check(system.proposal && system.proposal->effects.size() == 1 &&
+            std::get<RenameEffect>(system.proposal->effects.front()).views ==
+                std::vector<std::string>{"Notes service system context",
+                                         "Notes service containers"},
+        "a system rename names both the placement and boundary views");
+  unchanged();
+
   auto invalid = request("invalid");
   std::get<ProposedMove>(invalid.edits[1]).element = 1234;
   const auto bad = proposals.submit(invalid);

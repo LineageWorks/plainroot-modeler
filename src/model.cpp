@@ -201,6 +201,11 @@ bool in_scope(const View &view, Id id, const Element &element) {
                                element.parent == view.system);
 }
 
+bool references_shared_item(const View &view, Id id) {
+  return view.placements.contains(id) || view.routes.contains(id) ||
+         (view.kind == ViewKind::container && view.system == id);
+}
+
 std::optional<Issue> validate(const Model &model) {
   if (!valid_text(model.document_id, 128, true))
     return Issue{Problem::invalid_document};

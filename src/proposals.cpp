@@ -52,9 +52,7 @@ std::vector<ProposalEffect> preview(const ProposalRequest &request,
         continue;
       RenameEffect effect{rename->element, old_name, name, {}};
       for (const auto &[id, view] : before.views)
-        if (view.placements.contains(rename->element) ||
-            (view.kind == ViewKind::container &&
-             view.system == rename->element))
+        if (references_shared_item(view, rename->element))
           effect.views.push_back(view.title);
       result.emplace_back(std::move(effect));
     } else {

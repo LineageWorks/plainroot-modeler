@@ -176,6 +176,26 @@ All seven tests passed in the workspace and the independent release checkout.
 The installed Wayland captures show the three different deletion scopes.
 [Reader in Arabic at 390×844](evidence/delete-ar-390x844.png) · [Relationship in Hebrew at 768×1024](evidence/delete-he-768x1024.png) · [System in German at 1366×768](evidence/delete-de-1366x768.png)
 
+## Shared property scope
+
+**Edit properties** and the navigator's **Rename** action show which views
+use the item. Each entry includes the view ID so duplicate titles remain
+distinguishable. A system edit includes container views owned by that
+system. A relationship edit lists its routed views. The dialog states when
+the shared item has no views. A changed document revision requires reopening
+the dialog before applying the edit.
+
+The workspace event tests verify the scope text, input focus, cancel and
+focus restoration, and a 26-view list that scrolls by keyboard at 390×844.
+They also simulate a placement change while the dialog is open and confirm
+that applying the stale edit preserves the intervening document state. The
+proposal test covers the same model rule for a system rename.
+
+All seven tests passed in the workspace and the independent release checkout.
+The installed Wayland app displayed the scope below the fields at all three
+reference sizes. All four catalogs passed gettext validation and were installed.
+[Reader in Arabic at 390×844](evidence/shared-properties-ar-390x844.png) · [System in Hebrew at 768×1024](evidence/shared-rename-he-768x1024.png) · [Relationship in German at 1366×768](evidence/shared-properties-de-1366x768.png)
+
 ## Manual relationship routing
 
 Select a relationship visible in the active view and choose **Edit route**

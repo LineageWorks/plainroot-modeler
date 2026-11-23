@@ -75,6 +75,24 @@ bool shows_item(const View &view, Id id) {
   return view.placements.contains(id) || view.routes.contains(id);
 }
 
+std::string describe_shared_edit(const Model &model, Id id) {
+  std::string views;
+  for (const auto &[view_id, view] : model.views) {
+    if (!references_shared_item(view, id))
+      continue;
+    auto title = view.title;
+    std::ranges::replace_if(
+        title, [](char c) { return c == '\n' || c == '\r' || c == '\t'; },
+        ' ');
+    views += "\n• " + title + " #" + std::to_string(view_id);
+  }
+  std::string report = _("Changes apply to the shared model.");
+  report += "\n\n";
+  report += views.empty() ? _("No views currently use this item.")
+                          : _("Affected views");
+  return report + views;
+}
+
 const Route *find_route(const Model &model, Id view_id, Id relationship) {
   const auto view = model.views.find(view_id);
   if (view == model.views.end())
@@ -423,31 +441,38 @@ void Workspace::add_relationship() {
 void Workspace::edit_selection() {
   const auto &model = document_.model();
   const auto id = selected_;
+  const auto revision = document_.revision();
   if (const auto item = model.elements.find(id); item != model.elements.end()) {
     auto element = item->second;
-    form(_("Model properties"), _("Changes apply in every view."), _("Apply"),
+    form(_("Model properties"), describe_shared_edit(model, id), _("Apply"),
          {{_("Name"), element.name, 512},
           {_("Description"), element.description, 4096},
           {_("Technology"), element.technology, 512}},
-         [this, id, element](Form &input) mutable {
+         [this, id, element, revision](Form &input) mutable {
+           if (document_.revision() != revision)
+             return input.fail(problem_message(Problem::stale_revision));
            element.name = input.get(0);
            element.description = input.get(1);
            element.technology = input.get(2);
            return apply(PutElement{id, element}) ||
                   input.fail(problem_message(issue_->problem));
-         });
+         },
+         std::nullopt, true);
   } else if (const auto relation = model.relationships.find(id);
              relation != model.relationships.end()) {
     auto relationship = relation->second;
-    form(_("Model properties"), _("Changes apply in every view."), _("Apply"),
+    form(_("Model properties"), describe_shared_edit(model, id), _("Apply"),
          {{_("Relationship label"), relationship.label, 512},
           {_("Technology"), relationship.technology, 512}},
-         [this, id, relationship](Form &input) mutable {
+         [this, id, relationship, revision](Form &input) mutable {
+           if (document_.revision() != revision)
+             return input.fail(problem_message(Problem::stale_revision));
            relationship.label = input.get(0);
            relationship.technology = input.get(1);
            return apply(PutRelationship{id, relationship}) ||
                   input.fail(problem_message(issue_->problem));
-         });
+         },
+         std::nullopt, true);
   }
 }
 
@@ -472,8 +497,11 @@ void Workspace::rename_item(Id id) {
     return;
   }
 
-  form(_("Rename"), shared ? _("Changes apply in every view.") : "", _("Apply"),
-       {{caption, std::move(name), 512}}, [this, id](Form &input) {
+  form(_("Rename"), shared ? describe_shared_edit(model, id) : "", _("Apply"),
+       {{caption, std::move(name), 512}},
+       [this, id, revision = document_.revision()](Form &input) {
+         if (document_.revision() != revision)
+           return input.fail(problem_message(Problem::stale_revision));
          const auto &current = document_.model();
          const auto name = input.get(0);
          Command command = RenameElement{id, name};
@@ -495,7 +523,8 @@ void Workspace::rename_item(Id id) {
                                            tree_nodes_.contains(id) ? id : 0);
          };
          return true;
-       });
+       },
+       std::nullopt, shared);
 }
 
 void Workspace::edit_route() {

@@ -21,6 +21,9 @@ msgstr "إضافة"
 msgid "Add a software system, then create a context or container view."
 msgstr "أضف نظاماً برمجياً، ثم أنشئ عرض سياق أو حاويات."
 
+msgid "Affected views"
+msgstr "طرق العرض المتأثرة"
+
 msgid "Agent summary"
 msgstr "ملخّص الوكيل"
 
@@ -36,8 +39,8 @@ msgstr "يجب أن يكون طرفا العلاقة موجودين وظاهري
 msgid "Cancel"
 msgstr "إلغاء"
 
-msgid "Changes apply in every view."
-msgstr "تُطبَّق التغييرات في كل طرق العرض."
+msgid "Changes apply to the shared model."
+msgstr "تُطبَّق التغييرات على النموذج المشترك."
 
 msgid "Choose a proposal to review."
 msgstr "اختر اقتراحاً لمراجعته."
@@ -173,6 +176,9 @@ msgstr "لا توجد عناصر مطابقة"
 
 msgid "No model items"
 msgstr "لا توجد عناصر في النموذج"
+
+msgid "No views currently use this item."
+msgstr "لا يُستخدم هذا العنصر حاليًا في أي عرض."
 
 msgid "Only this view changes."
 msgstr "يتغير هذا العرض وحده."

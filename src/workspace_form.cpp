@@ -102,16 +102,19 @@ void Workspace::form(const char *title, std::string_view explanation,
       return;
     }
   }
-  if (!explanation.empty()) {
+  const auto add_explanation = [&](plainroot_ui_widget *parent) {
+    if (explanation.empty())
+      return true;
     auto *body = plainroot_ui_rich_text_create_v1(context_, 420, 0);
-    if (!add(scroll_body ? stack : panel, body) ||
-        plainroot_ui_rich_text_append_v1(
-            body, explanation.data(), length(explanation),
-            PLAINROOT_UI_COLOR_TEXT_PRIMARY, 0, nullptr, 0, nullptr,
-            nullptr) != PLAINROOT_UI_RESULT_OK) {
-      discard();
-      return;
-    }
+    return add(parent, body) &&
+           plainroot_ui_rich_text_append_v1(
+               body, explanation.data(), length(explanation),
+               PLAINROOT_UI_COLOR_TEXT_PRIMARY, 0, nullptr, 0, nullptr,
+               nullptr) == PLAINROOT_UI_RESULT_OK;
+  };
+  if (!scroll_body && !add_explanation(panel)) {
+    discard();
+    return;
   }
 
   for (const auto &field : fields) {
@@ -161,6 +164,10 @@ void Workspace::form(const char *title, std::string_view explanation,
     state->controls.push_back(control);
     state->choices.push_back(field.choices);
   }
+  if (scroll_body && !add_explanation(stack)) {
+    discard();
+    return;
+  }
   state->error = label(panel, "", PLAINROOT_UI_LABEL_BODY_SMALL);
   const auto *action_name = _("Dialog actions");
   auto *actions = plainroot_ui_toolbar_create_v1(context_, action_name,
@@ -208,11 +215,12 @@ void Workspace::form(const char *title, std::string_view explanation,
                                      PLAINROOT_UI_BUTTON_STYLE_OUTLINED);
   state->confirmation = accept;
   plainroot_ui_button_set_style_v1(dismiss, PLAINROOT_UI_BUTTON_STYLE_TEXT);
+  const float height = fields.size() == 0
+                           ? (scroll_body ? 560.0f : 0.0f)
+                           : 212.0f + 78.0f * fields.size() +
+                                 (scroll_body ? 104.0f : 0.0f);
   const plainroot_ui_modal_options_v1 options{
-      sizeof(options), 1, 0, scroll_body ? 560.0f : 488.0f,
-      scroll_body          ? 560.0f
-      : fields.size() == 0 ? 0.0f
-                           : static_cast<float>(212 + 78 * fields.size())};
+      sizeof(options), 1, 0, scroll_body ? 560.0f : 488.0f, height};
   if (plainroot_ui_context_show_modal_v1(
           context_, state->root, &options,
           [](void *data, std::uint32_t) {

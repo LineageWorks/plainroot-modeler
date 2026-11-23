@@ -21,6 +21,9 @@ msgstr "Hinzufügen"
 msgid "Add a software system, then create a context or container view."
 msgstr "Fügen Sie ein Softwaresystem hinzu und erstellen Sie dann eine Kontext- oder Containeransicht."
 
+msgid "Affected views"
+msgstr "Betroffene Ansichten"
+
 msgid "Agent summary"
 msgstr "Zusammenfassung des Agenten"
 
@@ -36,8 +39,8 @@ msgstr "Beide Endpunkte müssen vorhanden und in dieser Ansicht sichtbar sein."
 msgid "Cancel"
 msgstr "Abbrechen"
 
-msgid "Changes apply in every view."
-msgstr "Die Änderungen gelten in allen Ansichten."
+msgid "Changes apply to the shared model."
+msgstr "Die Änderungen gelten für das gemeinsame Modell."
 
 msgid "Choose a proposal to review."
 msgstr "Wählen Sie einen Vorschlag zur Prüfung aus."
@@ -173,6 +176,9 @@ msgstr "Keine Treffer"
 
 msgid "No model items"
 msgstr "Keine Modellelemente"
+
+msgid "No views currently use this item."
+msgstr "Dieses Element wird derzeit in keiner Ansicht verwendet."
 
 msgid "Only this view changes."
 msgstr "Nur diese Ansicht wird geändert."

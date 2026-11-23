@@ -614,6 +614,113 @@ struct WorkspaceTest {
           "scoped search, selection, and reveal leave the document untouched");
   }
 
+  void verify_shared_edit_scope() {
+    auto &document = workspace.document_;
+    const auto baseline = encode(document.model());
+    const auto revision = document.revision();
+    const auto report = [&] {
+      check(workspace.form_ != nullptr, "shared edit opens a dialog");
+      const auto *body =
+          find_role(workspace.form_->root, PLAINROOT_UI_WIDGET_RICH_TEXT);
+      check(body != nullptr, "scope is in the dialog's semantic tree");
+      const auto info = semantics(body);
+      return std::string_view(info.name_utf8, info.name_length);
+    };
+
+    size(390, 844);
+    click(named_child(workspace.toolbar_, "Inspector"));
+    workspace.select(1, false);
+    click(workspace.edit_);
+    const auto person = report();
+    check(person.find("Changes apply to the shared model.") != person.npos &&
+              person.find("Notes service system context #8") != person.npos &&
+              person.find("Notes service containers #9") != person.npos &&
+              focused(workspace.form_->controls.front()),
+          "the property dialog names both Reader views with input focus");
+    key(PLAINROOT_UI_KEY_ESCAPE);
+    check(focused(workspace.edit_), "cancel returns to Edit properties");
+    check(document.revision() == revision && encode(document.model()) == baseline,
+          "opening and canceling a shared edit preserves the document");
+
+    size(768, 1024);
+    focus_model_row(2);
+    key(PLAINROOT_UI_KEY_F2);
+    key(PLAINROOT_UI_KEY_ENTER);
+    const auto system = report();
+    check(system.find("Notes service system context #8") != system.npos &&
+              system.find("Notes service containers #9") != system.npos &&
+              !document.model().views.at(9).placements.contains(2),
+          "the system's rename includes the view where it owns the boundary");
+    key(PLAINROOT_UI_KEY_ESCAPE);
+    check(navigator_focused(2) ||
+              focused(rename_action(find_role(workspace.tree_,
+                                              PLAINROOT_UI_WIDGET_TREE_ITEM,
+                                              "Notes service"))),
+          "the rename dialog returns focus to the invoking row or action");
+
+    size(1366, 768);
+    workspace.select(5, false);
+    activate(workspace.edit_);
+    const auto relationship = report();
+    check(relationship.find("Notes service system context #8") !=
+                  relationship.npos &&
+              relationship.find("Notes service containers #9") ==
+                  relationship.npos,
+          "a relationship edit lists its routed view only");
+    key(PLAINROOT_UI_KEY_ESCAPE);
+
+    const Id unplaced_id = document.next_id();
+    const Element unplaced{ElementKind::person, 0, "Unplaced reader", "", ""};
+    std::vector<Command> setup{PutElement{unplaced_id, unplaced}};
+    const auto context = document.model().views.at(8);
+    for (Id offset = 1; offset <= 24; ++offset) {
+      auto view = context;
+      view.title = "Study copy\nwith a duplicate title";
+      setup.emplace_back(PutView{unplaced_id + offset, std::move(view)});
+    }
+    check(workspace.apply(setup), "prepare unplaced item and long view list");
+    workspace.select(unplaced_id, false);
+    activate(workspace.edit_);
+    check(report().find("No views currently use this item.") !=
+              std::string_view::npos,
+          "the dialog still explains the shared scope for a hidden item");
+    key(PLAINROOT_UI_KEY_ESCAPE);
+
+    size(390, 844);
+    click(named_child(workspace.toolbar_, "Inspector"));
+    workspace.select(1, false);
+    click(workspace.edit_);
+    const auto last_id = unplaced_id + 24;
+    check(report().find("Study copy with a duplicate title #" +
+                        std::to_string(last_id)) != std::string_view::npos,
+          "all view names remain available and duplicate titles carry IDs");
+    const auto *scope =
+        find_role(workspace.form_->root, PLAINROOT_UI_WIDGET_RICH_TEXT);
+    const auto *scroll =
+        find_role(workspace.form_->root, PLAINROOT_UI_WIDGET_SCROLL_AREA);
+    tab_to(scope);
+    key(PLAINROOT_UI_KEY_PAGE_DOWN);
+    float x{}, y{};
+    check(plainroot_ui_scroll_area_get_offset_v1(scroll, &x, &y) ==
+                  PLAINROOT_UI_RESULT_OK &&
+              y > 0,
+          "the long scope list scrolls by keyboard from the compact editor");
+    check(workspace.apply(RemovePlacement{last_id, 1}),
+          "simulate a layout change while the scope is visible");
+    const auto changed = encode(document.model());
+    enter(workspace.form_->controls.front(), "Stale rename");
+    activate(workspace.form_->confirmation);
+    check(workspace.form_ && encode(document.model()) == changed &&
+              document.model().elements.at(1).name == "Reader",
+          "a changed revision prevents application of the reviewed edit");
+    key(PLAINROOT_UI_KEY_ESCAPE);
+    activate(workspace.undo_);
+    activate(workspace.undo_);
+    check(encode(document.model()) == baseline,
+          "undo restores the model after the intervening edit and setup");
+    size(1366, 768);
+  }
+
   void verify_pane_sizes() {
     const auto revision = workspace.document_.revision();
     const auto bytes = encode(workspace.document_.model());
@@ -830,6 +937,7 @@ struct WorkspaceTest {
     verify_route_editing();
     verify_model_row_actions();
     verify_view_filter();
+    verify_shared_edit_scope();
     select_reader();
     activate(workspace.edit_);
     check(workspace.form_ && focused(workspace.form_->controls.at(0)),

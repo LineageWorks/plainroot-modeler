@@ -21,6 +21,9 @@ msgstr "Добавить"
 msgid "Add a software system, then create a context or container view."
 msgstr "Добавьте программную систему, затем создайте представление контекста или контейнеров."
 
+msgid "Affected views"
+msgstr "Затронутые представления"
+
 msgid "Agent summary"
 msgstr "Сводка агента"
 
@@ -36,8 +39,8 @@ msgstr "Оба конца связи должны существовать и б
 msgid "Cancel"
 msgstr "Отмена"
 
-msgid "Changes apply in every view."
-msgstr "Изменения действуют во всех представлениях."
+msgid "Changes apply to the shared model."
+msgstr "Изменения применяются к общей модели."
 
 msgid "Choose a proposal to review."
 msgstr "Выберите предложение для проверки."
@@ -173,6 +176,9 @@ msgstr "Совпадений нет"
 
 msgid "No model items"
 msgstr "В модели нет элементов"
+
+msgid "No views currently use this item."
+msgstr "Этот элемент пока не используется ни в одном представлении."
 
 msgid "Only this view changes."
 msgstr "Изменится только это представление."

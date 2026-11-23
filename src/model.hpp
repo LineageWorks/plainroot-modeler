@@ -107,6 +107,7 @@ struct DeletionImpact {
 
 std::optional<Issue> validate(const Model &model);
 bool in_scope(const View &view, Id id, const Element &element);
+bool references_shared_item(const View &view, Id id);
 DeletionImpact deletion_impact(const Model &model, Id id);
 
 struct PutElement {

@@ -21,6 +21,9 @@ msgstr "הוספה"
 msgid "Add a software system, then create a context or container view."
 msgstr "יש להוסיף מערכת תוכנה ואז ליצור תצוגת הקשר או מכולות."
 
+msgid "Affected views"
+msgstr "תצוגות מושפעות"
+
 msgid "Agent summary"
 msgstr "סיכום הסוכן"
 
@@ -36,8 +39,8 @@ msgstr "שני קצות הקשר חייבים להתקיים ולהופיע בת
 msgid "Cancel"
 msgstr "ביטול"
 
-msgid "Changes apply in every view."
-msgstr "השינויים חלים בכל התצוגות."
+msgid "Changes apply to the shared model."
+msgstr "השינויים חלים על המודל המשותף."
 
 msgid "Choose a proposal to review."
 msgstr "יש לבחור הצעה לבדיקה."
@@ -173,6 +176,9 @@ msgstr "לא נמצאו פריטים תואמים"
 
 msgid "No model items"
 msgstr "אין פריטים במודל"
+
+msgid "No views currently use this item."
+msgstr "פריט זה אינו נמצא כרגע בשימוש באף תצוגה."
 
 msgid "Only this view changes."
 msgstr "רק תצוגה זו משתנה."
