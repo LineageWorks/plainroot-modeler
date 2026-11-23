@@ -111,6 +111,7 @@ private:
   void place_selection();
   void remove_selection();
   void delete_selection();
+  void focus_after_delete(Id id, std::optional<Id> element_parent);
   void undo();
   void redo();
   void fit();

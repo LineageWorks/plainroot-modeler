@@ -138,6 +138,14 @@ struct WorkspaceTest {
     check(workspace.selected_ == 1, "keyboard selected Reader from model tree");
   }
 
+  bool navigator_focused(std::uint64_t id) const {
+    plainroot_ui_tree_node_info_v1 row{};
+    row.struct_size = sizeof(row);
+    return plainroot_ui_tree_get_node_info_v1(workspace.tree_, id, &row) ==
+               PLAINROOT_UI_RESULT_OK &&
+           row.focused && focused(workspace.tree_);
+  }
+
   void add_from_keyboard(int menu_steps) {
     activate(named_child(workspace.toolbar_, "Add"));
     key(PLAINROOT_UI_KEY_HOME);
@@ -233,12 +241,31 @@ struct WorkspaceTest {
           "navigation leaves the revision and native document unchanged");
   }
 
+  void verify_compact_delete() {
+    const auto bytes = encode(workspace.document_.model());
+    size(390, 844);
+    workspace.select(4, false);
+    click(named_child(workspace.toolbar_, "Inspector"));
+    click(workspace.delete_);
+    check(workspace.form_ != nullptr, "compact deletion asks for confirmation");
+    click(workspace.form_->confirmation);
+    layout();
+    check(workspace.model_visible_ && !workspace.inspector_visible_ &&
+              navigator_focused(2),
+          "when there is no next sibling, deletion focuses the parent");
+    click(workspace.undo_);
+    check(bytes == encode(workspace.document_.model()),
+          "compact undo restores the full model");
+    size(1366, 768);
+  }
+
   void verify() {
     size(1366, 768);
     const auto &doc = workspace.document_;
     check(doc.model().views.size() == 2, "fixture has two views");
     const auto original = *encode(doc.model());
     verify_view_navigation();
+    verify_compact_delete();
     select_reader();
     activate(workspace.edit_);
     check(workspace.form_ && focused(workspace.form_->controls.at(0)),
@@ -292,6 +319,8 @@ struct WorkspaceTest {
           "delete needs explicit confirmation");
     click(workspace.form_->confirmation);
     check(!doc.model().elements.contains(1), "delete affects model");
+    check(navigator_focused(2),
+          "click-confirmed deletion focuses the next sibling");
     plainroot_ui_context_dismiss_modal_immediately_v1(ui);
     for (int i = 0; i < 5; ++i)
       activate(workspace.undo_);
@@ -396,6 +425,8 @@ struct WorkspaceTest {
     activate(workspace.form_->confirmation);
     check(!doc.model().elements.contains(1),
           "keyboard confirms deletion from the shared model");
+    check(navigator_focused(2),
+          "keyboard-confirmed deletion focuses the next sibling");
     for (int i = 0; i < 3; ++i)
       activate(workspace.undo_);
     check(encode(doc.model()) == original,

@@ -557,19 +557,25 @@ void Workspace::remove_selection() {
 
 void Workspace::delete_selection() {
   const auto id = selected_;
-  const bool is_element = document_.model().elements.contains(id);
-  if (!is_element && !document_.model().relationships.contains(id))
+  const auto &model = document_.model();
+  const auto element = model.elements.find(id);
+  const auto parent = element == model.elements.end()
+                          ? std::nullopt
+                          : std::optional<Id>{element->second.parent};
+  if (!parent && !model.relationships.contains(id))
     return;
   form(_("Delete from model"),
-       is_element
+       parent
            ? _("This removes the element and its connections from every view. "
                "Deleting a system also removes its containers and the views "
                "scoped to it.")
            : _("This removes the relationship from the model and every view."),
-       _("Delete from model"), {}, [this, id, is_element](Form &input) {
-         return apply(is_element ? Command{DeleteElement{id}}
-                                 : Command{DeleteRelationship{id}}) ||
-                input.fail(problem_message(issue_->problem));
+       _("Delete from model"), {}, [this, id, parent](Form &input) {
+         if (!apply(parent ? Command{DeleteElement{id}}
+                           : Command{DeleteRelationship{id}}))
+           return input.fail(problem_message(issue_->problem));
+         input.after = [this, id, parent] { focus_after_delete(id, parent); };
+         return true;
        });
 }
 

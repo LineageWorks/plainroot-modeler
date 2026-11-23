@@ -217,6 +217,23 @@ void Workspace::toggle_inspector() {
   update_panels();
 }
 
+void Workspace::focus_after_delete(Id id, std::optional<Id> element_parent) {
+  if (!model_visible_)
+    toggle_model();
+  const auto group = element_parent ? element_group : relationship_group;
+  const auto parent =
+      element_parent && *element_parent ? *element_parent : group;
+  for (auto row = tree_parents_.upper_bound(id); row != tree_parents_.end();
+       ++row) {
+    if (row->second == parent &&
+        plainroot_ui_tree_focus_node_v1(tree_, row->first) ==
+            PLAINROOT_UI_RESULT_OK)
+      return;
+  }
+  if (plainroot_ui_tree_focus_node_v1(tree_, parent) != PLAINROOT_UI_RESULT_OK)
+    plainroot_ui_tree_focus_node_v1(tree_, group);
+}
+
 void Workspace::update_panels() {
   plainroot_ui_widget_set_visible_v1(navigator_, model_visible_);
   plainroot_ui_widget_set_visible_v1(inspector_, inspector_visible_);

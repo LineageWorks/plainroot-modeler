@@ -34,6 +34,9 @@ element using the keyboard and finding an absent relationship by click at
 390×844. The item stays selected and receives a canvas reveal. Returning to a
 previous view restores its pan and zoom after resize. The model revision and
 canonical document bytes stay the same through view navigation.
+After model-wide deletion, pointer and keyboard tests verify focus moves to
+the next surviving sibling. At 390×844, deleting the last child opens the
+navigator with focus on the parent, and undo restores the original bytes.
 
 ## Installed screenshots
 
