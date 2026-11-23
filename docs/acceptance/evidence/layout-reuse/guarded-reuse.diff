@@ -1,0 +1,15 @@
+--- a/src/widget_layout.cpp
++++ b/src/widget_layout.cpp
+@@ -857 +857,2 @@
+-  if (context->laid_out && previous.x == bounds->x &&
++  if (context->laid_out && previous.struct_size != 0 &&
++      previous.x == bounds->x &&
+@@ -860,0 +862 @@
++  context->cached_layout_bounds = {};
+--- a/src/widget_tree.cpp
++++ b/src/widget_tree.cpp
+@@ -323,0 +324 @@
++  context->cached_layout_bounds = {};
+@@ -768 +769 @@
+-  context->laid_out = false;
++  plainroot::ui::widgets::mark_dirty(context);

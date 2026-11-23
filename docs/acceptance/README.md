@@ -515,10 +515,29 @@ the prototype used to decide that layout was current.
 
 The camera benchmark requests redraw directly. Modeler's real canvas key
 and scroll handlers use the existing custom-input result that also
-invalidates layout. The prototype stays out of the installed build. A
-production change needs to retain geometry invalidation through deferred
-input and exercise keyboard and scroll in the measured workload.
+invalidates layout. The prototype stays out of the installed build.
 [Results, profile logs, and reproduction](evidence/layout-reuse/)
+
+### Canvas input follow-up
+
+A second prototype clears the cached viewport on geometry invalidation.
+The deferred-keyboard check then passed, as did all 21 UI tests. A
+separate profiled pair used the new input diagnostic and matched all 600
+samples to jobs queued after their actions.
+
+| Action | Staged UI median action to queue | Guarded cache median action to queue | Guarded cache action to present p95 |
+| --- | ---: | ---: | ---: |
+| Keyboard pan | 8.74 ms | 10.40 ms | 49.38 ms |
+| Wheel pan | 9.02 ms | 10.01 ms | 49.35 ms |
+| Direct zoom | 8.72 ms | 0.79 ms | 32.86 ms |
+
+Both input handlers still returned a result that invalidated layout.
+The guarded cache test shows that fixing deferred
+invalidation alone leaves normal canvas panning above the target on this
+reference. The entire profiled diagnostic measured 49.21 ms p95 with
+staged UI and 49.32 ms p95 with the guarded cache. The standard release
+build passed all seven Modeler tests.
+[Action breakdown](evidence/layout-reuse/input-action-summary.csv) · [Deferred-keyboard check](evidence/layout-reuse/deferred-layout-guarded.txt)
 
 ## Reproduce
 
@@ -535,6 +554,13 @@ staged-app/bin/plainroot-modeler
 timeout 120 build/modeler-presentation-probe build/scale-100.model.json
 timeout 120 build/modeler-presentation-probe build/scale-1000.model.json
 ```
+
+Append `--canvas-input` for a diagnostic that alternates focused canvas arrow
+events and wheel dispatch for pan. The probe verifies that each input
+moves the camera and labels the samples `pan-key` or `pan-scroll`. This
+mode uses the normal canvas input handlers and keeps the direct zoom
+actions. It measures from in-process dispatch to presentation.
+Meson generates both benchmark fixtures during the default build.
 
 Run the presentation probe on a compositor output that supplies Wayland
 presentation feedback. The isolated headless output used for screenshots

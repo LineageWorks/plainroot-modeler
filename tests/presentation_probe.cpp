@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <string_view>
 
 namespace plainroot::modeler {
 namespace {
@@ -50,6 +51,7 @@ constexpr std::uint64_t nanoseconds_per_second = 1'000'000'000;
 struct PresentationProbe {
   Workspace &workspace;
   Clock::time_point cold;
+  bool dispatch_canvas_input{};
   std::uint64_t frame_watermark{};
   std::uint64_t action_ns{};
   unsigned index{};
@@ -60,6 +62,34 @@ struct PresentationProbe {
   std::vector<double> zoom{};
   bool complete{};
   bool failed{};
+
+  bool pan_with_input() {
+    auto &canvas = workspace.canvas_;
+    auto *context = workspace.context_;
+    const auto before = canvas.near_center();
+    if (index % 4 == 0) {
+      plainroot_ui_event_v1 key{};
+      key.struct_size = sizeof(key);
+      key.type = PLAINROOT_UI_EVENT_KEY_DOWN;
+      key.key = PLAINROOT_UI_KEY_LEFT;
+      std::uint8_t handled{};
+      if (plainroot_ui_context_handle_event_v2(context, &key, &handled) !=
+              PLAINROOT_UI_RESULT_OK ||
+          handled == PLAINROOT_UI_EVENT_UNHANDLED)
+        return false;
+    } else {
+      plainroot_ui_rect_v1 bounds{};
+      bounds.struct_size = sizeof(bounds);
+      if (plainroot_ui_widget_visual_bounds_v1(canvas.widget(), &bounds) !=
+              PLAINROOT_UI_RESULT_OK ||
+          plainroot_ui_context_handle_scroll_v1(
+              context, bounds.x + bounds.width / 2,
+              bounds.y + bounds.height / 2, 48, 0) != PLAINROOT_UI_RESULT_OK)
+        return false;
+    }
+    const auto after = canvas.near_center();
+    return before.x != after.x;
+  }
 
   void measure(plainroot_toolkit_window *window,
                const plainroot_toolkit_presentation_feedback_v1 &feedback) {
@@ -86,6 +116,16 @@ struct PresentationProbe {
       return;
     }
     if (!frame_watermark) {
+      if (dispatch_canvas_input) {
+        const auto focus = plainroot_ui_widget_accessibility_perform_action_v1(
+            workspace.canvas_.widget(), PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+        if (focus != PLAINROOT_UI_RESULT_OK) {
+          std::fprintf(stderr, "could not focus the canvas for input dispatch\n");
+          failed = true;
+          plainroot_toolkit_window_request_close(window);
+          return;
+        }
+      }
       const auto cold_ms = milliseconds(cold);
       plainroot_toolkit_window_state_v1 state{};
       state.struct_size = sizeof(state);
@@ -109,8 +149,14 @@ struct PresentationProbe {
       const double latency = (presented_ns - action_ns) / 1e6;
       if (index >= warmup) {
         const bool is_pan = index % 2 == 0;
+        const char *action = "zoom";
+        if (is_pan) {
+          action = "pan";
+          if (dispatch_canvas_input)
+            action = index % 4 == 0 ? "pan-key" : "pan-scroll";
+        }
         std::printf("%u,%s,%lu,%.3f,%lu,%lu\n", index - warmup,
-                    is_pan ? "pan" : "zoom", feedback.frame_sequence, latency,
+                    action, feedback.frame_sequence, latency,
                     action_ns, frame_watermark);
         samples.push_back(latency);
         (is_pan ? pan : zoom).push_back(latency);
@@ -146,10 +192,18 @@ struct PresentationProbe {
     action_ns = static_cast<std::uint64_t>(timestamp.tv_sec) *
                     nanoseconds_per_second +
                 timestamp.tv_nsec;
-    if (index % 2 == 0)
+    if (index % 2 == 0 && dispatch_canvas_input) {
+      if (!pan_with_input()) {
+        std::fprintf(stderr, "canvas input did not pan the view\n");
+        failed = true;
+        plainroot_toolkit_window_request_close(window);
+        return;
+      }
+    } else if (index % 2 == 0) {
       workspace.canvas_.pan({index % 4 == 0 ? 18.0 : -18.0, 0});
-    else
+    } else {
       workspace.canvas_.zoom(index % 4 == 1 ? 1.12 : 1.0 / 1.12);
+    }
     if (plainroot_toolkit_window_request_redraw(window) !=
         PLAINROOT_TOOLKIT_RESULT_OK) {
       failed = true;
@@ -165,8 +219,12 @@ int main(int argc, char **argv) {
   using namespace plainroot::modeler;
   const auto started = Clock::now();
   std::setvbuf(stdout, nullptr, _IOLBF, 0);
-  if (argc != 2)
+  const bool dispatch_canvas_input =
+      argc == 3 && std::string_view(argv[2]) == "--canvas-input";
+  if (argc != 2 && !dispatch_canvas_input) {
+    std::fprintf(stderr, "usage: %s FIXTURE [--canvas-input]\n", argv[0]);
     return 2;
+  }
   std::string log_error;
   if (plainroot::core::logging::configure(
           {"modeler-presentation-probe", PLAINROOT_LOG_LEVEL_INFO},
@@ -243,7 +301,7 @@ int main(int argc, char **argv) {
     return 1;
   }
   workspace.attach(window);
-  PresentationProbe probe{workspace, started};
+  PresentationProbe probe{workspace, started, dispatch_canvas_input};
   plainroot_toolkit_window_set_presentation_callback_v1(
       window,
       [](void *data, plainroot_toolkit_window *window,

@@ -1,0 +1,2 @@
+control exit=0 before_y=42.0 deferred_y=42.0 refreshed_y=0.0
+guarded exit=0 before_y=42.0 deferred_y=42.0 refreshed_y=0.0

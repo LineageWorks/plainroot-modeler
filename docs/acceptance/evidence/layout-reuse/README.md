@@ -62,3 +62,16 @@ LD_LIBRARY_PATH="$UI_COPY/build:$LD_LIBRARY_PATH" ./deferred-layout
 ```
 
 [Deferred-input results](deferred-layout.txt) · [UI tests](ui-tests.txt) · [Modeler tests](modeler-tests.txt)
+
+## Guarded cache and canvas input
+
+The follow-up uses the same staged dependencies and output. Modeler
+uses the probe source committed with this report and the common medium
+fixture. The first UI variant is the staged control. The second applies
+`guarded-reuse.diff` after `ui-layout-reuse.diff` in the UI copy and
+rebuilds. Run both variants with
+`PLAINROOT_PROFILE_RENDER=1 PLAINROOT_PROFILE_RENDER_STAGES=1` and append
+`--canvas-input` after the fixture argument. The two 300-sample profiles
+each include 75 keyboard pans, 75 wheel pans, and 150 direct zooms.
+
+[Action breakdown](input-action-summary.csv) · [Guard patch](guarded-reuse.diff) · [Deferred-keyboard check](deferred-layout-guarded.txt) · [Guarded UI tests](guarded-ui-tests.txt) · [Modeler release tests](input-modeler-tests.txt)

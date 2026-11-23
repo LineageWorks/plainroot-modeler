@@ -1,0 +1,23 @@
+ 1/21 UI text area visual paragraph worker cancellation  OK              0.11s
+ 2/21 UI widgets and controls                            OK              0.25s
+ 3/21 UI dropdown menu                                   OK              0.13s
+ 4/21 UI text area source-resolved bidi windows          OK              0.26s
+ 5/21 UI layout containers                               OK              0.40s
+ 6/21 UI stylesheet media queries                        OK              0.14s
+ 7/21 UI text area avoids redundant identity offset maps OK              0.36s
+ 8/21 UI stylesheet typography and motion effects        OK              0.19s
+ 9/21 UI input handled reporting                         OK              0.17s
+10/21 UI view switcher and tabs                          OK              0.36s
+11/21 UI button text alignment                           OK              0.17s
+12/21 UI widget lifetime                                 OK              0.18s
+13/21 UI text area uses cached paragraph summaries       OK              0.68s
+14/21 UI calendar API guarantees                         OK              0.20s
+15/21 UI motion theme contract                           OK              0.12s
+16/21 UI deterministic transition timeline               OK              0.06s
+17/21 UI RTL rich text input                             OK              0.21s
+18/21 UI motion evaluation                               OK              0.15s
+19/21 UI presence transitions                            OK              0.13s
+20/21 UI text area async paragraph analysis              OK              0.79s
+21/21 UI adaptive overlays                               OK              0.82s
+Ok:                21
+Fail:              0

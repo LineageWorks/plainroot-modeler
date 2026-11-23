@@ -1,0 +1,7 @@
+variant,action,count,median_action_to_first_queue_ms,presented_p95_ms
+control,pan-key,75,8.739,49.260
+control,pan-scroll,75,9.015,49.274
+control,zoom,150,8.716,49.210
+guarded,pan-key,75,10.395,49.382
+guarded,pan-scroll,75,10.008,49.354
+guarded,zoom,150,0.791,32.859

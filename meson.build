@@ -104,6 +104,7 @@ scale_fixtures = custom_target('modeler-scale-fixtures',
   input: 'tests/scale_fixtures.py',
   output: ['scale-100.model.json', 'scale-1000.model.json'],
   command: [python, '@INPUT@', '@OUTDIR@'],
+  build_by_default: true,
 )
 scale_test = executable('modeler-scale-test', 'tests/scale_test.cpp',
   dependencies: diagram_dep,
