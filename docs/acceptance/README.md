@@ -69,6 +69,13 @@ Toolkit link entries stayed the same. A screen-reader session and
 absolute screen coordinates remain open.
 [Text geometry evidence](evidence/atspi-geometry/)
 
+UI `f2a670e` and Toolkit `919bee1` restored the keyboard target on Wayland
+window reactivation. The independent client reproduced the loss on the
+previous build and verified that Modeler's Name field and its mixed-script
+selection returned on the updated build. Backspace sent by the compositor
+edited that selection.
+[Window reactivation evidence](evidence/window-reactivation/)
+
 To repeat the registration check in an isolated desktop session, run the
 installed Modeler with the Toolkit review library. Use `gtk4-demo` as the
 control and Python with PyGObject and the AT-SPI introspection bindings

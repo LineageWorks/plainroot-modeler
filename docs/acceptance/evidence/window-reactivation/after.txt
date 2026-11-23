@@ -1,0 +1,5 @@
+AT-SPI round-tripped a visible character and range in the review paragraph.
+AT-SPI traversed both proposal dialogs, read both edit scopes, blocked the background action, approved the proposal, restored focus, and undid it.
+AT-SPI round-tripped all four mixed-script characters in window coordinates and checked the parent-coordinate form.
+Wayland window switching restored the Name field and its selection. Compositor BackSpace edited the selected text.
+AT-SPI read Unicode offsets, moved the caret and selection, edited the shared name through Modeler, and undid the edit.

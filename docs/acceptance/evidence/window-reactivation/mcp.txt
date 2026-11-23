@@ -1,0 +1,5 @@
+Negotiated 2025-11-25
+Pending and unchanged. Accept the proposal in Modeler.
+{"accepted": {"requestId": "sdk-1", "status": "accepted", "retry": false, "baseRevision": 2, "acceptedRevision": 3}, "context": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [110.0, 120.0]}, "container": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [28.0, 160.0]}}
+Use Undo in Modeler.
+GUI undo matches baseline model at revision 2

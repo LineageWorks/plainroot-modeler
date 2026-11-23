@@ -2,7 +2,10 @@
 """Drive proposal review and shared text editing through Modeler's AT-SPI bridge."""
 
 import argparse
+import json
+import os
 from pathlib import Path
+import subprocess
 import time
 
 from platform_accessibility_tree_probe import Atspi, GLib, children, find, find_application
@@ -99,7 +102,39 @@ def check_review(window, transcript, events, geometry):
           flush=True)
 
 
-def check_text_edit(window, events, geometry):
+def check_window_reactivation(name, text, modeler_pid, peer_pid):
+    def hypr_dispatch(action):
+        result = subprocess.check_output(["hyprctl", "dispatch", action], text=True,
+                                         timeout=3)
+        assert result.strip() == "ok", result
+
+    def active_pid():
+        result = subprocess.check_output(["hyprctl", "-j", "activewindow"], text=True,
+                                         timeout=3)
+        return json.loads(result).get("pid")
+
+    def focused():
+        name.clear_cache_single()
+        return name.get_state_set().contains(Atspi.StateType.FOCUSED)
+
+    assert focused()
+    hypr_dispatch(f'hl.dsp.focus({{ window = "pid:{peer_pid}" }})')
+    wait_for(lambda: active_pid() == peer_pid, "compositor switched to the peer")
+    wait_for(lambda: not focused(), "focus left the Name field")
+    hypr_dispatch(f'hl.dsp.focus({{ window = "pid:{modeler_pid}" }})')
+    wait_for(lambda: active_pid() == modeler_pid, "compositor returned to Modeler")
+    wait_for(focused, "focus returned to the Name field")
+    selection = Atspi.Text.get_selection(text, 0)
+    assert (selection.start_offset, selection.end_offset) == (1, 3)
+    hypr_dispatch(f'hl.dsp.send_shortcut({{ mods = "", key = "BackSpace", '
+                  f'window = "pid:{modeler_pid}" }})')
+    wait_for(lambda: Atspi.Text.get_text(text, 0, -1) == "A🙂",
+             "compositor BackSpace edited the restored field")
+    print("Wayland window switching restored the Name field and its selection. "
+          "Compositor BackSpace edited the selected text.", flush=True)
+
+
+def check_text_edit(window, events, geometry, modeler_pid, focus_peer):
     activate(window, "Reader", Atspi.Role.TREE_ITEM)
     activate(window, "Edit properties")
     properties = dialog(window, "Model properties")
@@ -128,6 +163,9 @@ def check_text_edit(window, events, geometry):
     assert text.add_selection(1, 3)
     selection = Atspi.Text.get_selection(text, 0)
     assert (selection.start_offset, selection.end_offset) == (1, 3)
+    if focus_peer:
+        check_window_reactivation(name, text, modeler_pid, focus_peer)
+        assert edit.set_text_contents("Aéא🙂")
     assert text.set_caret_offset(2) and text.get_caret_offset() == 2
     assert edit.delete_text(1, 2)
     assert edit.insert_text(1, "é", len("é".encode()))
@@ -148,7 +186,15 @@ def main():
     parser.add_argument("modeler_pid", type=int)
     parser.add_argument("mcp_transcript", type=Path)
     parser.add_argument("--geometry", action="store_true")
+    parser.add_argument("--focus-peer", type=int,
+                        help="second window PID in an isolated Hyprland debug session")
     args = parser.parse_args()
+    if args.focus_peer:
+        runtime = os.environ.get("PLAINROOT_DEBUG_SESSION_RUNTIME_DIR")
+        if not runtime or runtime != os.environ.get("XDG_RUNTIME_DIR"):
+            parser.error("--focus-peer requires an isolated Hyprland debug session")
+        if args.modeler_pid == args.focus_peer:
+            parser.error("--focus-peer requires a different window process")
     Atspi.set_timeout(1200, 3500)
     assert Atspi.init() == 0
     events = []
@@ -160,7 +206,7 @@ def main():
         app = wait_for(lambda: find_application(args.modeler_pid), "AT-SPI registration")
         window, = children(app)
         check_review(window, args.mcp_transcript, events, args.geometry)
-        check_text_edit(window, events, args.geometry)
+        check_text_edit(window, events, args.geometry, args.modeler_pid, args.focus_peer)
     finally:
         for signal in signals:
             listener.deregister(signal)
