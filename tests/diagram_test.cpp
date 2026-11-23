@@ -111,6 +111,44 @@ void test_scene(Model model) {
   }
 }
 
+void test_crowded_relationship(Model model) {
+  const auto initial = make_scene(model, 8, measure, kind);
+  const auto &clear = initial.edges.front();
+  const auto offset = model.views.at(8).routes.at(5).label_offset;
+  const Point preferred{
+      (clear.path.front().x + clear.path.back().x) / 2 + offset.x,
+      (clear.path.front().y + clear.path.back().y) / 2 + offset.y};
+  require(difference(clear.label.box.center(), preferred) < 0.001,
+          "keep the author's preferred offset when the label fits");
+
+  model.elements.at(1).name = "Subscriber";
+  model.views.at(8).placements.at(1) = {110, 120};
+  const auto before = encode(model);
+  const auto scene = make_scene(model, 8, measure, kind);
+  const auto &edge = scene.edges.front();
+  const auto label = edge.label.box;
+  const Point cramped{(edge.path.front().x + edge.path.back().x) / 2 + offset.x,
+                      (edge.path.front().y + edge.path.back().y) / 2 +
+                          offset.y};
+  require(difference(label.center(), cramped) > 4,
+          "move a label that would cover an endpoint");
+  for (const auto &node : scene.nodes)
+    require(label.x + label.width + 4 <= node.box.x ||
+                node.box.x + node.box.width + 4 <= label.x ||
+                label.y + label.height + 4 <= node.box.y ||
+                node.box.y + node.box.height + 4 <= label.y,
+            "keep the painted label and its pick area clear of both cards");
+
+  require(scene.pick(Camera{}, label.center()) == Hit{HitKind::label, 5},
+          "pick the relationship at its adjusted label");
+  for (const auto &node : scene.nodes)
+    require(scene.pick(Camera{}, node.box.center()) ==
+                Hit{HitKind::node, node.id},
+            "keep each card independently selectable");
+  require(encode(model) == before,
+          "leave the saved placement and route intact");
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -121,6 +159,7 @@ int main(int argc, char **argv) {
     require(model.has_value(), "read the C4 fixture");
     test_camera();
     test_scene(*model);
+    test_crowded_relationship(*model);
     return 0;
   } catch (const std::exception &error) {
     std::cerr << error.what() << '\n';

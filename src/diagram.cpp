@@ -1,8 +1,10 @@
 #include "diagram.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iterator>
+#include <limits>
 #include <utility>
 
 namespace plainroot::modeler {
@@ -38,6 +40,43 @@ Rect unite(Rect a, Rect b) {
 Rect pad(Rect box, double padding) {
   return {box.x - padding, box.y - padding, box.width + 2 * padding,
           box.height + 2 * padding};
+}
+
+bool overlaps(Rect a, Rect b) {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height &&
+         b.y < a.y + a.height;
+}
+
+Rect clear_endpoints(Rect preferred, Rect source, Rect target) {
+  constexpr double clearance = label_padding + 4;
+  source = pad(source, clearance);
+  target = pad(target, clearance);
+  const auto is_clear = [&](Rect box) {
+    return !overlaps(box, source) && !overlaps(box, target);
+  };
+  if (is_clear(preferred))
+    return preferred;
+
+  Rect best = preferred;
+  double closest = std::numeric_limits<double>::infinity();
+  for (const Rect endpoint : {source, target}) {
+    const std::array<Point, 4> origins{{
+        {preferred.x, endpoint.y - preferred.height},
+        {preferred.x, endpoint.y + endpoint.height},
+        {endpoint.x - preferred.width, preferred.y},
+        {endpoint.x + endpoint.width, preferred.y},
+    }};
+    for (const auto origin : origins) {
+      const Rect candidate{origin.x, origin.y, preferred.width,
+                           preferred.height};
+      const double displacement = distance(origin, {preferred.x, preferred.y});
+      if (displacement < closest && is_clear(candidate)) {
+        best = candidate;
+        closest = displacement;
+      }
+    }
+  }
+  return best;
 }
 
 double segment_distance(Point point, Point a, Point b) {
@@ -238,6 +277,8 @@ Scene make_scene(const Model &model, Id id, const MeasureLabel &measure,
                              midpoint(path) + route.label_offset, measure);
     label.box.x -= label.box.width / 2;
     label.box.y -= label.box.height / 2;
+    label.box = clear_endpoints(label.box, boxes.at(relationship.source),
+                                boxes.at(relationship.target));
     for (Point point : path)
       scene.bounds = unite(scene.bounds, {point.x - 1, point.y - 1, 2, 2});
     scene.bounds = unite(scene.bounds, pad(label.box, label_padding));
