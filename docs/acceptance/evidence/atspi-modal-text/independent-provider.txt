@@ -1,0 +1,3 @@
+Private sd-bus peer accepted Socket.Embed.
+Accessible.GetRole returned application (75).
+Accessible.ChildCount returned one window.

@@ -15,7 +15,7 @@ This report records local verification and the remaining participant checks.
 | MCP review | Pass locally | Proposal tests cover no mutation before approval, reject, stale revisions, identical retries, conflicting request IDs, missing IDs, invalid mixed batches, and a single exact undo of an accepted batch. The [external SDK probe](../../tests/mcp_sdk_probe.py) exercised submission, approval through the native window, reading both scopes, and undo. |
 | Scale and installation | Pass on the UI review build | Both scale fixtures preserve edits, pick stable IDs, and undo exactly. The independent release checkout passed all seven tests against installed libraries. With opt-in layout reuse, all five medium runs measured 33.008–33.034 ms p95 on the named reference. See [Camera repaint verification](#camera-repaint-verification) for the dependency revisions and large-fixture distribution. |
 | Six-person formative study | Open | Use the [participant and moderation sheet](formative-session.md). |
-| Platform screen reader | Protocol verified on the Toolkit review build | Modeler registered in all eight AT-SPI samples. An independent client read the tree, received a focus event, and drove a native action. Text and modal coverage and a real screen-reader session remain open. |
+| Platform screen reader | Protocol verified on the Toolkit review build | An independent AT-SPI client traversed both proposal dialogs, read their contents, verified focus restoration, and edited and undid a mixed-script model name. A real screen-reader session remains open. |
 
 The German, Russian, Arabic, and Hebrew catalogs passed `msgfmt --check` and
 comparison against the extracted English messages. The installed binary
@@ -39,9 +39,27 @@ search entry kept its ID after restoration.
 
 A private sd-bus test peer also accepted Modeler's registration and
 queried the application and window. The Toolkit shared-library
-dependency list matched the earlier release. Modal traversal, text
-interfaces, and end-to-end screen-reader coverage remain open.
+dependency list for the registration build matched the earlier release.
 [Review evidence](evidence/atspi-review/) · [Plainroot accessibility roadmap](../../../../plainroot-desktop/plainroot-docs/plainroot-accessibility-roadmap.md#4-platform-assistive-technology-bridge)
+
+### Modal and text coverage
+
+UI `18f6e30` and Toolkit `c62d7cd` exported Modeler's active modal
+subtree and Unicode text operations over the same sd-bus transport.
+The independent client opened the proposal chooser and review, read
+the shared rename and view-local position change, rejected a background
+action while the modal was open, then approved the proposal and restored
+focus to the Proposals button. The external MCP client verified that
+both views reflected the rename, only the context placement moved, and
+Undo restored the baseline.
+
+The same client edited a shared name through the Model properties form.
+It verified Unicode character offsets, word lookup, caret movement,
+selection, insertion, deletion, and the edit events before applying
+and undoing the change. UI tests verified that protected text is excluded
+and that a modal blocks edits in the workspace. Character geometry and
+end-to-end screen-reader operation remain unverified.
+[Modal and text evidence](evidence/atspi-modal-text/)
 
 To repeat the registration check in an isolated desktop session, run the
 installed Modeler with the Toolkit review library. Use `gtk4-demo` as the
