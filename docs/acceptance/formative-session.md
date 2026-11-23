@@ -58,5 +58,4 @@ or a primary action that is unreachable with the participant’s input device.
 
 Review the findings after all six sessions. Address blocking issues and
 repeat affected tasks with fresh participants. Record platform screen-reader
-testing separately, with the screen reader and accessibility bridge versions,
-the controls announced, and any unreachable action.
+testing separately. [Screen-reader session](platform-screen-reader-session.md)

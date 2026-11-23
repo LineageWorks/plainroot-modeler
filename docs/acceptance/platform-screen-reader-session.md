@@ -1,0 +1,33 @@
+# Modeler screen-reader session
+
+Use a desktop screen reader with the participant's usual speech or braille
+settings. Verify that the reader reports keyboard focus and editable text in
+an application it already supports on the same desktop session.
+
+Use the installed Modeler with the Plainroot UI and Toolkit revisions recorded
+in the text geometry evidence. Start Modeler with
+`PLAINROOT_TOOLKIT_ATSPI=1`, and follow the formative setup to open a copy
+of the Notes model with a pending proposal. Leave the desktop screen reader
+running before Modeler opens. Start with the English UI so the control names
+below match the application. Record the screen reader and its version, the
+compositor, the Modeler, UI, and Toolkit revisions, and the locale.
+[Bridge revisions](evidence/atspi-geometry/) · [Fixture and proposal setup](formative-session.md)
+
+| Task | What to check in speech or braille | Result to verify |
+| --- | --- | --- |
+| Find Reader and Note storage | Move from the toolbar to the model tree, find Reader in the context, then switch to the container view and find Note storage. Record the view, tree item, selection, and changes in focus as announced. | The participant can identify both model elements and the view containing each. |
+| Rename Reader | Open **Edit properties**, identify the name field and its value, and edit it to **Subscriber**. Read the updated field with the reader's character or word commands. Apply the change, check both views, then Undo before the next task. | Both views show the edited name. Undo restores the name and both original placements. |
+| Review an agent proposal | Reset to a new model and queue the proposal again. Open **Proposals**, enter the review, and use the reader's text navigation to explain both edit scopes. Accept the proposal, check where focus lands, and use Undo. | The shared name changes in both views. Only the context placement moves. Focus returns to **Proposals**, and Undo restores the original model. |
+| Review a stale proposal | Reset and queue the proposal again. Close the review, change the model manually, and reopen the proposal. Read its status and say how to obtain another proposal. | The participant identifies the proposal as stale and asks for a new one. The manual edit remains intact. |
+
+Use keyboard controls and the reader's usual navigation commands. Record
+the actual speech or braille output and any action that requires assistance.
+Repeat the rename and review in one of the right-to-left locales if the
+reader and its speech or braille settings support that language.
+
+| Task and locale | Output and focus | Independent completion | Missing or unreachable control |
+| --- | --- | --- | --- |
+| | | | |
+
+The protocol probes are recorded separately from this session.
+[AT-SPI transcripts](evidence/atspi-geometry/)
