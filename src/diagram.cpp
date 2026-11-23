@@ -8,7 +8,7 @@
 namespace plainroot::modeler {
 namespace {
 
-constexpr double minimum_zoom = 0.125;
+constexpr double minimum_zoom = 0.025;
 constexpr double maximum_zoom = 4;
 constexpr double node_padding = 12;
 constexpr double boundary_padding = 22;
@@ -259,9 +259,11 @@ std::optional<Hit> Scene::pick(const Camera &camera, Point screen_position,
         return Hit{HitKind::bend, edge.id, index - 1};
     }
   }
-  for (auto edge = edges.rbegin(); edge != edges.rend(); ++edge) {
-    if (pad(edge->label.box, label_padding).contains(point))
-      return Hit{HitKind::label, edge->id};
+  if (camera.scale() >= minimum_label_zoom) {
+    for (auto edge = edges.rbegin(); edge != edges.rend(); ++edge) {
+      if (pad(edge->label.box, label_padding).contains(point))
+        return Hit{HitKind::label, edge->id};
+    }
   }
   for (auto node = nodes.rbegin(); node != nodes.rend(); ++node) {
     if (node->box.contains(point))

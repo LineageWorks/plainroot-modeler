@@ -59,6 +59,7 @@ void Workspace::new_model() {
     document_.open(std::move(model));
     path_.clear();
     view_ = selected_ = 0;
+    page_index_ = 0;
     issue_.reset();
     status(
         _("Add a software system, then create a context or container view."));
@@ -154,6 +155,7 @@ bool Workspace::load(std::string path) {
     return false;
   path_ = std::move(path);
   view_ = selected_ = 0;
+  page_index_ = 0;
   issue_.reset();
   status(_("Model opened"));
   refresh(true);
@@ -190,6 +192,8 @@ void Workspace::install_shortcuts() {
       {"navigator", "Ctrl+1", &Workspace::toggle_model},
       {"inspector", "Ctrl+2", &Workspace::toggle_inspector},
       {"fit", "Ctrl+0", &Workspace::fit},
+      {"next-region", "F6", &Workspace::focus_next_region},
+      {"previous-region", "Shift+F6", &Workspace::focus_previous_region},
   };
   std::vector<plainroot_toolkit_shortcut_v1> shortcuts;
   for (const auto &binding : bindings) {

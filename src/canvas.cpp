@@ -30,15 +30,13 @@ rendering::Rect render_rect(Rect rect) {
 
 rendering::Point render_point(Point point) { return {point.x, point.y}; }
 
-void outline(rendering::Canvas2D &canvas, Rect rect, rendering::Color tint,
-             float width) {
-  rendering::Path path;
-  path.move_to({rect.x, rect.y})
-      .line_to({rect.x + rect.width, rect.y})
-      .line_to({rect.x + rect.width, rect.y + rect.height})
-      .line_to({rect.x, rect.y + rect.height})
-      .close();
-  canvas.stroke_path(path, tint, width);
+void card(rendering::Canvas2D &canvas, Rect rect, rendering::Color background,
+          rendering::Color border, float width) {
+  canvas.fill_rect(render_rect(rect), border);
+  if (rect.width > width * 2 && rect.height > width * 2)
+    canvas.fill_rect({rect.x + width, rect.y + width, rect.width - width * 2,
+                      rect.height - width * 2},
+                     background);
 }
 
 void arrow(rendering::Canvas2D &canvas, const Camera &camera, const Edge &edge,
@@ -236,6 +234,7 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands) {
   canvas.fill_rect(render_rect(viewport_), surface);
   const auto top_left = camera_.unproject({viewport_.x, viewport_.y});
   const double zoom = camera_.scale();
+  const bool show_labels = zoom >= minimum_label_zoom;
   const Rect visible{top_left.x, top_left.y, viewport_.width / zoom,
                      viewport_.height / zoom};
   // Project path coordinates explicitly so the base bounds and the path
@@ -245,7 +244,7 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands) {
     return Rect{start.x, start.y, rect.width * zoom, rect.height * zoom};
   };
   const auto label = [&](const Label &label, rendering::Color tint) {
-    if (!intersects(label.box, visible))
+    if (!show_labels || !intersects(label.box, visible))
       return;
     const auto &shape = shaped(label.text, label.role);
     const auto offset = camera_.offset();
@@ -264,10 +263,9 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands) {
   };
   if (scene_.boundary && intersects(scene_.boundary->box, visible)) {
     const auto &boundary = *scene_.boundary;
-    canvas.fill_rect(
-        render_rect(project_rect(boundary.box)),
-        color(context_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3));
-    outline(canvas, project_rect(boundary.box), border, 1);
+    card(canvas, project_rect(boundary.box),
+         color(context_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3), border,
+         1);
     label(boundary.label, foreground);
   }
   const auto draw_edge = [&](const Edge &edge) {
@@ -290,17 +288,15 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands) {
                      : node.kind == ElementKind::system
                          ? PLAINROOT_UI_COLOR_ON_TERTIARY_CONTAINER_V3
                          : PLAINROOT_UI_COLOR_ON_PRIMARY_CONTAINER_V3;
-    canvas.fill_rect(render_rect(project_rect(node.box)),
-                     color(context_, fill));
-    outline(canvas, project_rect(node.box),
-            node.id == selection_ ? primary : border,
-            node.id == selection_ ? 3.0f : 1.0f);
+    card(canvas, project_rect(node.box), color(context_, fill),
+         node.id == selection_ ? primary : border,
+         node.id == selection_ ? 3.0f : 1.0f);
     for (const auto &text : node.labels)
       label(text, color(context_, ink));
   }
   for (const auto &edge : scene_.edges) {
     const auto box = edge.label.box;
-    if (intersects(box, visible)) {
+    if (show_labels && intersects(box, visible)) {
       canvas.fill_rect(
           render_rect(project_rect(
               {box.x - 4, box.y - 2, box.width + 8, box.height + 4})),
@@ -333,7 +329,9 @@ plainroot_ui_result_v1 DiagramCanvas::input(void *data, plainroot_ui_widget *,
     self.press_.reset();
     if (std::hypot(start.x - position.x, start.y - position.y) <= 5 &&
         self.viewport_.contains(position)) {
-      if (self.on_select) {
+      if ((!self.on_place ||
+           !self.on_place(self.camera_.unproject(position))) &&
+          self.on_select) {
         const auto hit =
             self.scene_.pick(self.camera_, position, self.selection_);
         self.on_select(hit ? hit->id : 0);
@@ -343,6 +341,11 @@ plainroot_ui_result_v1 DiagramCanvas::input(void *data, plainroot_ui_widget *,
   } else if (event->type == PLAINROOT_UI_EVENT_FOCUS_LOST) {
     self.press_.reset();
   } else if (event->type == PLAINROOT_UI_EVENT_KEY_DOWN) {
+    if (event->key == PLAINROOT_UI_KEY_ESCAPE && self.on_cancel &&
+        self.on_cancel()) {
+      *handled = PLAINROOT_UI_EVENT_HANDLED;
+      return PLAINROOT_UI_RESULT_OK;
+    }
     Point delta;
     switch (event->key) {
     case PLAINROOT_UI_KEY_UP:
@@ -360,7 +363,8 @@ plainroot_ui_result_v1 DiagramCanvas::input(void *data, plainroot_ui_widget *,
     default:
       return PLAINROOT_UI_RESULT_OK;
     }
-    self.camera_.pan(delta);
+    if (!self.on_nudge || !self.on_nudge({-delta.x / 6, -delta.y / 6}))
+      self.pan(delta);
     *handled = PLAINROOT_UI_EVENT_HANDLED;
   }
   return PLAINROOT_UI_RESULT_OK;
@@ -370,7 +374,7 @@ plainroot_ui_result_v1 DiagramCanvas::scroll(void *data, plainroot_ui_widget *,
                                              float x, float y,
                                              uint8_t *handled) {
   auto &self = *static_cast<DiagramCanvas *>(data);
-  self.camera_.pan({-x, -y});
+  self.pan({-x, -y});
   *handled = PLAINROOT_UI_EVENT_HANDLED;
   return PLAINROOT_UI_RESULT_OK;
 }

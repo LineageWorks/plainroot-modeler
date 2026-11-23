@@ -89,6 +89,10 @@ struct WorkspaceTest {
   void enter(plainroot_ui_widget *widget, std::string_view value) {
     focus(widget);
     key(PLAINROOT_UI_KEY_SELECT_ALL);
+    if (value.empty()) {
+      key(PLAINROOT_UI_KEY_BACKSPACE);
+      return;
+    }
     check(plainroot_ui_context_insert_text_v1(ui, value.data(), value.size()) ==
               PLAINROOT_UI_RESULT_OK,
           "enter text in focused field");
@@ -184,6 +188,53 @@ struct WorkspaceTest {
     activate(workspace.undo_);
     check(encode(doc.model()) == original, "undo creation and connection");
 
+    enter(workspace.search_, "reaDER");
+    check(workspace.tree_nodes_.contains(1) &&
+              !workspace.tree_nodes_.contains(4),
+          "Unicode folded search filters stable model rows");
+    enter(workspace.search_, "");
+    check(workspace.tree_nodes_.contains(1) &&
+              workspace.tree_nodes_.contains(4),
+          "clearing search restores the model rows and hierarchy");
+    plainroot_ui_tree_focus_node_v1(workspace.tree_, 1);
+    key(PLAINROOT_UI_KEY_ENTER);
+    click(workspace.move_click_);
+    check(workspace.click_move_.has_value(), "click placement armed");
+    click(workspace.canvas_.widget());
+    check(!workspace.click_move_ &&
+              doc.model().views.at(8).placements.at(1) != Point{52, 110} &&
+              doc.model().views.at(9).placements.at(1) == Point{28, 160},
+          "click-only movement edits one view");
+    activate(workspace.undo_);
+    focus(workspace.canvas_.widget());
+    key(PLAINROOT_UI_KEY_RIGHT);
+    check(doc.model().views.at(8).placements.at(1) == Point{60, 110},
+          "canvas arrows nudge the selected placement");
+    activate(workspace.undo_);
+    check(encode(doc.model()) == original,
+          "undo both pointer and keyboard movement");
+
+    workspace.focus_next_region();
+    plainroot_ui_accessibility_info_v1 focused{};
+    focused.struct_size = sizeof(focused);
+    plainroot_ui_widget_accessibility_v1(workspace.file_action_, &focused);
+    check((focused.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED) == 0,
+          "region navigation leaves the toolbar after an undo action");
+    click(workspace.move_);
+    enter(workspace.form_->controls[0], "9999999");
+    click(workspace.form_->confirmation);
+    check(workspace.issue_ &&
+              workspace.issue_->problem == Problem::invalid_position &&
+              encode(doc.model()) == original,
+          "form validation preserves the document");
+    plainroot_ui_context_dismiss_modal_immediately_v1(ui);
+    click(workspace.problems_);
+    check(workspace.form_ && workspace.form_->confirmation,
+          "problem offers reveal action");
+    click(workspace.form_->confirmation);
+    check(workspace.selected_ == 1 && workspace.view_ == 8,
+          "problem reveals its item and view");
+
     McpSession session;
     const auto call = [&](std::string_view message) {
       return session.message(message, [&](std::string_view request) {
@@ -252,7 +303,7 @@ struct WorkspaceTest {
 
 int main(int argc, char **argv) {
   using namespace plainroot::modeler;
-  check(argc == 2, "fixture path");
+  check(argc == 2 || argc == 3, "fixture path");
   const auto fixture = read_model(argv[1]);
   check(fixture.has_value(), "read fixture");
   for (const auto direction : {PLAINROOT_UI_TEXT_LTR, PLAINROOT_UI_TEXT_RTL}) {
@@ -281,6 +332,10 @@ int main(int argc, char **argv) {
     check(ui != nullptr, "construct UI context");
     Workspace workspace(ui.get(), fonts.get(), language, *fixture);
     check(workspace.build(), "build workspace");
-    WorkspaceTest{workspace, ui.get()}.verify();
+    WorkspaceTest probe{workspace, ui.get()};
+    if (argc == 3)
+      probe.size(1366, 768);
+    else
+      probe.verify();
   }
 }

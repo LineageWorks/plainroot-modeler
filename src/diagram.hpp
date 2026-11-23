@@ -32,6 +32,8 @@ private:
   Point offset_;
 };
 
+inline constexpr double minimum_label_zoom = 0.4;
+
 enum class LabelRole { title, detail, relationship };
 
 struct Label {

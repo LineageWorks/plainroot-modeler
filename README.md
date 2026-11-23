@@ -34,7 +34,10 @@ example. Model-wide deletion asks for confirmation and can be undone.
 
 Use Tab to reach the toolbar, tree, canvas, and inspector. The tree and menus
 support arrow keys and Enter. Ctrl+1 and Ctrl+2 toggle the navigator and
-inspector, and Ctrl+0 fits the current view. Ctrl+Z and Ctrl+Shift+Z undo and
+inspector. F6 and Shift+F6 cycle focus through the visible workspace
+regions, and Ctrl+0 fits the current view. With an element selected on the
+canvas, arrow keys nudge it. **Move here** supports click-only placement, and
+**Set position** accepts exact coordinates. Ctrl+Z and Ctrl+Shift+Z undo and
 redo.
 
 ## Connect an MCP client

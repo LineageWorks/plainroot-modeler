@@ -3,6 +3,9 @@
 #include "strings.hpp"
 
 #include <plainroot/ui/style.h>
+#include <unicode/unistr.h>
+
+#include <algorithm>
 
 namespace plainroot::modeler {
 namespace {
@@ -10,6 +13,13 @@ namespace {
 constexpr std::uint64_t view_group = std::uint64_t{1} << 32;
 constexpr std::uint64_t element_group = view_group + 1;
 constexpr std::uint64_t relationship_group = view_group + 2;
+constexpr std::size_t rows_per_page = 32;
+
+icu::UnicodeString case_fold(std::string_view text) {
+  auto result =
+      icu::UnicodeString::fromUTF8(icu::StringPiece(text.data(), length(text)));
+  return result.foldCase();
+}
 
 void set_text(plainroot_ui_widget *widget, std::string_view value) {
   plainroot_ui_widget_set_text_v1(widget, value.data(), length(value));
@@ -26,6 +36,11 @@ Workspace::Workspace(plainroot_ui_context *context,
   if (!document_.model().views.empty())
     view_ = document_.model().views.begin()->first;
   canvas_.on_select = [this](Id id) { select(id, false); };
+  canvas_.on_place = [this](Point position) {
+    return commit_click_move(position);
+  };
+  canvas_.on_nudge = [this](Point delta) { return nudge_placement(delta); };
+  canvas_.on_cancel = [this] { return cancel_click_move(); };
 }
 
 bool Workspace::build() {
@@ -37,17 +52,46 @@ bool Workspace::build() {
   navigator_ = box(PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
   surface_ = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
   auto *viewport_actions = box(PLAINROOT_UI_AXIS_HORIZONTAL, 4, 0);
+  auto *navigation_scroll =
+      plainroot_ui_vertical_scroll_area_create_v1(context_, 244, 0, 1);
   auto *footer = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
   auto *padding = plainroot_ui_padding_create_v1(context_, 12, 8, 12, 8, 0);
+  toolbar_ = toolbar;
   if (!root || !toolbar || !body || !navigator_ || !surface_ ||
-      !viewport_actions || !footer || !padding || !canvas_.widget())
+      !viewport_actions || !navigation_scroll || !footer || !padding ||
+      !canvas_.widget())
     return false;
 
   const auto *navigator_name = _("Model & Views");
   tree_ = plainroot_ui_tree_create_v1(
       context_, navigator_name, length(navigator_name), 1, tree_event, this);
-  if (!tree_)
+  const auto *search_name = _("Search model");
+  search_ = plainroot_ui_text_field_create_v1(
+      context_, nullptr, 0, search_name, length(search_name), 512, 0,
+      [](void *data, plainroot_ui_widget *) {
+        auto &self = *static_cast<Workspace *>(data);
+        self.page_index_ = 0;
+        self.sync_navigator();
+      },
+      this);
+  const auto *previous = _("Previous");
+  const auto *next = _("Next");
+  const auto *pages = _("Model pages");
+  pages_ = plainroot_ui_pagination_create_v1(
+      context_, previous, length(previous), next, length(next), pages,
+      length(pages), 0,
+      [](void *data, plainroot_ui_widget *, std::uint32_t page, std::uint32_t) {
+        auto &self = *static_cast<Workspace *>(data);
+        if (self.page_index_ != page) {
+          self.page_index_ = page;
+          self.sync_navigator();
+        }
+      },
+      this);
+  if (!tree_ || !search_ || !pages_)
     return false;
+  plainroot_ui_widget_set_accessible_name_v1(search_, search_name,
+                                             length(search_name));
   plainroot_ui_widget_set_minimum_size_v1(navigator_, 244, 0);
   plainroot_ui_widget_set_surface_color_role_v1(
       navigator_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
@@ -61,7 +105,12 @@ bool Workspace::build() {
 
   title_ = label(padding, "", PLAINROOT_UI_LABEL_TITLE_MEDIUM);
   status_ = label(footer, "", PLAINROOT_UI_LABEL_BODY_MEDIUM);
-  if (!title_ || !status_)
+  auto *legend_padding =
+      plainroot_ui_padding_create_v1(context_, 12, 0, 12, 8, 0);
+  legend_ = legend_padding
+                ? label(legend_padding, "", PLAINROOT_UI_LABEL_BODY_SMALL)
+                : nullptr;
+  if (!title_ || !status_ || !legend_)
     return false;
   const auto add = [](auto *parent, auto *child) {
     return plainroot_ui_widget_add_child_v1(parent, child) ==
@@ -70,7 +119,9 @@ bool Workspace::build() {
   if (!add(root, toolbar) || !add(root, body) || !add(root, footer) ||
       !add(body, navigator_) || !add(body, surface_) ||
       !add(surface_, padding) || !add(surface_, canvas_.widget()) ||
-      !add(surface_, viewport_actions) || !add(navigator_, tree_) ||
+      !add(surface_, viewport_actions) || !add(surface_, legend_padding) ||
+      !add(navigator_, search_) || !add(navigator_, navigation_scroll) ||
+      !add(navigation_scroll, tree_) || !add(navigator_, pages_) ||
       !build_inspector(body) ||
       plainroot_ui_context_set_root_v1(context_, root) !=
           PLAINROOT_UI_RESULT_OK)
@@ -141,8 +192,10 @@ void Workspace::toggle_model() {
   if (!wide_ && model_visible_)
     inspector_visible_ = false;
   update_panels();
-  if (model_visible_)
-    plainroot_ui_tree_focus_node_v1(tree_, selected_ ? selected_ : view_);
+  if (model_visible_) {
+    const auto id = selected_ ? selected_ : view_;
+    plainroot_ui_tree_focus_node_v1(tree_, tree_nodes_.contains(id) ? id : 0);
+  }
 }
 
 void Workspace::toggle_inspector() {
@@ -156,10 +209,10 @@ void Workspace::update_panels() {
   plainroot_ui_widget_set_visible_v1(navigator_, model_visible_);
   plainroot_ui_widget_set_visible_v1(inspector_, inspector_visible_);
   const bool show_diagram =
-      (!compact_ || !model_visible_) && (wide_ || !inspector_visible_);
+      !compact_ || (!model_visible_ && !inspector_visible_);
   plainroot_ui_widget_set_visible_v1(surface_, show_diagram);
   plainroot_ui_widget_set_flex_v1(navigator_, compact_ ? 1 : 0);
-  plainroot_ui_widget_set_flex_v1(inspector_, wide_ ? 0 : 1);
+  plainroot_ui_widget_set_flex_v1(inspector_, compact_ ? 1 : 0);
   redraw();
 }
 
@@ -181,6 +234,7 @@ void Workspace::zoom_out() {
 void Workspace::set_view(Id id) {
   if (view_ == id || !document_.model().views.contains(id))
     return;
+  cancel_click_move();
   view_ = id;
   set_title();
   canvas_.show(document_.model(), id, true);
@@ -197,7 +251,7 @@ void Workspace::select(Id id, bool from_navigator) {
   selected_ = id;
   canvas_.select(id);
   if (!from_navigator)
-    plainroot_ui_tree_set_selected_v1(tree_, id);
+    plainroot_ui_tree_set_selected_v1(tree_, tree_nodes_.contains(id) ? id : 0);
   update_inspector();
   redraw();
 }
@@ -207,6 +261,11 @@ void Workspace::set_title() {
   const auto view = model.views.find(view_);
   set_text(title_, view == model.views.end() ? _("No active view")
                                              : view->second.title);
+  set_text(legend_,
+           view == model.views.end() ? ""
+           : view->second.kind == ViewKind::container
+               ? _("Person · Container · Directed relationship")
+               : _("Person · Software system · Directed relationship"));
 }
 
 void Workspace::resize(std::uint32_t width) {
@@ -219,7 +278,6 @@ void Workspace::resize(std::uint32_t width) {
   model_visible_ = !compact;
   inspector_visible_ = wide;
   update_panels();
-  canvas_.fit();
 }
 
 void Workspace::tree_event(void *data, plainroot_ui_widget *,
@@ -248,8 +306,51 @@ void Workspace::tree_event(void *data, plainroot_ui_widget *,
 
 void Workspace::sync_navigator() {
   const auto &model = document_.model();
+  const char *search{};
+  std::uint32_t search_length{};
+  plainroot_ui_text_field_get_text_v1(search_, &search, &search_length);
+  const auto query =
+      case_fold(search_length ? std::string_view(search, search_length)
+                              : std::string_view{});
+  const auto matches = [&](std::string_view name) {
+    return query.isEmpty() || case_fold(name).indexOf(query) >= 0;
+  };
+  std::vector<Id> matching;
+  for (const auto &[id, view] : model.views)
+    if (matches(view.title))
+      matching.push_back(id);
+  std::set<Id> matching_elements;
+  for (const auto &[id, element] : model.elements) {
+    if (matches(element.name) || matches(kind_name(element.kind))) {
+      matching_elements.insert(id);
+      matching.push_back(id);
+    }
+  }
+  for (const auto &[id, relationship] : model.relationships)
+    if (matches(relationship.label) ||
+        matching_elements.contains(relationship.source) ||
+        matching_elements.contains(relationship.target))
+      matching.push_back(id);
+
+  const auto page_count = (matching.size() + rows_per_page - 1) / rows_per_page;
+  page_index_ = page_count ? std::min(page_index_, page_count - 1) : 0;
+  plainroot_ui_pagination_set_page_count_v1(pages_, page_count);
+  if (page_count)
+    plainroot_ui_pagination_set_page_v1(pages_, page_index_);
+  plainroot_ui_widget_set_visible_v1(pages_, page_count > 1);
+  std::set<Id> page;
+  const auto page_start = page_index_ * rows_per_page;
+  const auto page_end = std::min(matching.size(), page_start + rows_per_page);
+  for (std::size_t index = page_start; index < page_end; ++index) {
+    const auto id = matching[index];
+    page.insert(id);
+    auto element = model.elements.find(id);
+    if (element != model.elements.end() && element->second.parent)
+      page.insert(element->second.parent);
+  }
   std::set<std::uint64_t> next_nodes;
   std::vector<plainroot_ui_tree_node_v1> rows;
+  std::map<std::uint64_t, std::uint64_t> parents;
   const auto row = [&](std::uint64_t id, std::uint64_t parent,
                        std::string_view label, std::string_view description,
                        bool expandable) {
@@ -276,28 +377,39 @@ void Workspace::sync_navigator() {
     }
     config.children_state = PLAINROOT_UI_TREE_CHILDREN_LOADED;
     next_nodes.insert(id);
+    parents.emplace(id, parent);
     rows.push_back(config);
   };
 
   row(view_group, 0, _("Views"), {}, true);
   for (const auto &[id, view] : model.views)
-    row(id, view_group, view.title, {}, false);
+    if (page.contains(id))
+      row(id, view_group, view.title, {}, false);
   row(element_group, 0, _("Elements"), {}, true);
   for (const auto &[id, element] : model.elements)
-    row(id, element.parent ? element.parent : element_group, element.name,
-        kind_name(element.kind), element.kind == ElementKind::system);
+    if (page.contains(id))
+      row(id, element.parent ? element.parent : element_group, element.name,
+          kind_name(element.kind), element.kind == ElementKind::system);
   row(relationship_group, 0, _("Relationships"), {}, true);
   for (const auto &[id, relationship] : model.relationships)
-    row(id, relationship_group, relationship.label, {}, false);
+    if (page.contains(id))
+      row(id, relationship_group, relationship.label, {}, false);
   std::vector<std::uint64_t> removed;
   for (const auto id : tree_nodes_)
-    if (!next_nodes.contains(id))
+    if (!next_nodes.contains(id)) {
+      const auto old = tree_parents_.find(id);
+      if (old != tree_parents_.end() && old->second &&
+          !next_nodes.contains(old->second))
+        continue;
       removed.push_back(id);
+    }
   if (!removed.empty())
     plainroot_ui_tree_remove_nodes_v1(tree_, removed.data(), removed.size());
   if (plainroot_ui_tree_apply_nodes_v1(tree_, rows.data(), rows.size()) ==
-      PLAINROOT_UI_RESULT_OK)
+      PLAINROOT_UI_RESULT_OK) {
     tree_nodes_ = std::move(next_nodes);
+    tree_parents_ = std::move(parents);
+  }
 }
 
 } // namespace plainroot::modeler

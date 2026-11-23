@@ -23,6 +23,7 @@ public:
 
 private:
   friend struct WorkspaceTest;
+  friend struct PresentationProbe;
   using Action = void (Workspace::*)();
   struct ButtonBinding {
     Workspace *owner;
@@ -97,6 +98,13 @@ private:
   element_choices(std::optional<ElementKind> kind = std::nullopt) const;
   void edit_selection();
   void move_selection();
+  void move_by_click();
+  bool commit_click_move(Point position);
+  bool nudge_placement(Point delta);
+  bool cancel_click_move();
+  void focus_next_region();
+  void focus_previous_region();
+  void focus_region(bool backwards);
   void reveal_selection();
   Point introduction_point() const;
   void place_selection();
@@ -127,6 +135,8 @@ private:
   bool wide_{true};
   bool model_visible_{true};
   plainroot_ui_widget *navigator_{};
+  plainroot_ui_widget *toolbar_{};
+  plainroot_ui_widget *file_action_{};
   plainroot_ui_widget *surface_{};
   plainroot_ui_widget *inspector_{};
   plainroot_ui_widget *kind_{};
@@ -134,6 +144,7 @@ private:
   plainroot_ui_widget *edit_{};
   plainroot_ui_widget *place_{};
   plainroot_ui_widget *move_{};
+  plainroot_ui_widget *move_click_{};
   plainroot_ui_widget *remove_{};
   plainroot_ui_widget *reveal_{};
   plainroot_ui_widget *delete_{};
@@ -150,9 +161,15 @@ private:
   std::optional<Issue> issue_;
   std::shared_ptr<Form> form_;
   plainroot_ui_widget *tree_{};
+  plainroot_ui_widget *search_{};
+  plainroot_ui_widget *pages_{};
+  std::size_t page_index_{};
+  plainroot_ui_widget *legend_{};
+  std::optional<std::pair<Id, Id>> click_move_;
   plainroot_ui_widget *title_{};
   plainroot_ui_widget *selection_{};
   std::set<std::uint64_t> tree_nodes_;
+  std::map<std::uint64_t, std::uint64_t> tree_parents_;
   std::vector<std::unique_ptr<ButtonBinding>> buttons_;
 };
 

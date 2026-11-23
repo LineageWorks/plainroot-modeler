@@ -1,0 +1,243 @@
+#include "model_file.hpp"
+#include "workspace.hpp"
+
+#include <plainroot/core/log.hpp>
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+
+namespace plainroot::modeler {
+namespace {
+
+using Clock = std::chrono::steady_clock;
+
+double milliseconds(Clock::time_point start) {
+  return std::chrono::duration<double, std::milli>(Clock::now() - start)
+      .count();
+}
+
+std::uint64_t private_kib() {
+  std::ifstream source("/proc/self/smaps_rollup");
+  std::uint64_t total{};
+  for (std::string line; std::getline(source, line);) {
+    if (line.starts_with("Private_Clean:") ||
+        line.starts_with("Private_Dirty:") ||
+        line.starts_with("Private_Hugetlb:"))
+      total += std::stoull(line.substr(line.find(':') + 1));
+  }
+  return total;
+}
+
+double quantile(std::vector<double> samples, double fraction) {
+  std::ranges::sort(samples);
+  if (samples.empty())
+    return 0;
+  return samples[static_cast<std::size_t>(
+                     std::ceil(samples.size() * fraction)) -
+                 1];
+}
+
+constexpr int warmup = 30;
+constexpr int sample_count = 300;
+
+} // namespace
+
+struct PresentationProbe {
+  Workspace &workspace;
+  Clock::time_point cold;
+  std::uint64_t requested{};
+  double action_time{};
+  unsigned index{};
+  unsigned discarded{};
+  std::vector<double> samples;
+  std::vector<double> pan;
+  std::vector<double> zoom;
+  bool complete{};
+  bool failed{};
+
+  void measure(plainroot_toolkit_window *window,
+               const plainroot_toolkit_presentation_feedback_v1 &feedback) {
+    if (complete || failed)
+      return;
+    if (feedback.outcome == PLAINROOT_TOOLKIT_PRESENTATION_DISCARDED) {
+      ++discarded;
+      if (requested && feedback.frame_sequence > requested) {
+        std::fprintf(stderr, "discarded frame %lu after an action\n",
+                     feedback.frame_sequence);
+        failed = true;
+        plainroot_toolkit_window_request_close(window);
+      }
+      return;
+    }
+    if (!requested) {
+      const auto cold_ms = milliseconds(cold);
+      plainroot_toolkit_window_state_v1 state{};
+      state.struct_size = sizeof(state);
+      plainroot_toolkit_window_get_state(window, &state);
+      std::printf("cold_ms=%.3f private_kib=%lu width=%u height=%u scale=%.2f "
+                  "refresh_ns=%u\n",
+                  cold_ms, private_kib(), state.width, state.height,
+                  state.scale, feedback.refresh_nanoseconds);
+      std::puts("sample,action,frame,action_to_present_ms");
+    } else if (feedback.frame_sequence <= requested) {
+      return;
+    } else {
+      const std::uint64_t seconds =
+          (static_cast<std::uint64_t>(feedback.seconds_high) << 32) |
+          feedback.seconds_low;
+      const double latency =
+          seconds * 1000.0 + feedback.nanoseconds / 1e6 - action_time;
+      if (latency < 0) {
+        failed = true;
+        plainroot_toolkit_window_request_close(window);
+        return;
+      }
+      if (index >= warmup) {
+        const bool is_pan = index % 2 == 0;
+        std::printf("%u,%s,%lu,%.3f\n", index - warmup, is_pan ? "pan" : "zoom",
+                    feedback.frame_sequence, latency);
+        samples.push_back(latency);
+        (is_pan ? pan : zoom).push_back(latency);
+      }
+      ++index;
+    }
+    if (index >= warmup + sample_count) {
+      std::printf(
+          "warm_count=%zu discarded=%u private_kib=%lu p50=%.3f p95=%.3f "
+          "pan_p50=%.3f pan_p95=%.3f zoom_p50=%.3f zoom_p95=%.3f\n",
+          samples.size(), discarded, private_kib(), quantile(samples, 0.5),
+          quantile(samples, 0.95), quantile(pan, 0.5), quantile(pan, 0.95),
+          quantile(zoom, 0.5), quantile(zoom, 0.95));
+      complete = true;
+      plainroot_toolkit_window_request_close(window);
+      return;
+    }
+
+    timespec timestamp{};
+    if (clock_gettime(static_cast<clockid_t>(feedback.clock_id), &timestamp) !=
+        0) {
+      failed = true;
+      plainroot_toolkit_window_request_close(window);
+      return;
+    }
+    action_time = timestamp.tv_sec * 1000.0 + timestamp.tv_nsec / 1e6;
+    if (index % 2 == 0)
+      workspace.canvas_.pan({index % 4 == 0 ? 18.0 : -18.0, 0});
+    else
+      workspace.canvas_.zoom(index % 4 == 1 ? 1.12 : 1.0 / 1.12);
+    if (plainroot_toolkit_window_request_redraw(window) !=
+        PLAINROOT_TOOLKIT_RESULT_OK) {
+      failed = true;
+      plainroot_toolkit_window_request_close(window);
+      return;
+    }
+    // Toolkit defers explicit redraw while dispatching presentation events.
+    // The next advancing feedback in this otherwise idle window represents
+    // the action just submitted.
+    requested = feedback.frame_sequence;
+  }
+};
+
+} // namespace plainroot::modeler
+
+int main(int argc, char **argv) {
+  using namespace plainroot::modeler;
+  const auto started = Clock::now();
+  std::setvbuf(stdout, nullptr, _IOLBF, 0);
+  if (argc != 2)
+    return 2;
+  std::string log_error;
+  if (plainroot::core::logging::configure(
+          {"modeler-presentation-probe", PLAINROOT_LOG_LEVEL_INFO},
+          &log_error) != PLAINROOT_LOG_RESULT_OK) {
+    std::fprintf(stderr, "%s\n", log_error.c_str());
+    return 1;
+  }
+  struct Logging {
+    ~Logging() { plainroot::core::logging::shutdown(); }
+  } logging;
+  const auto model = read_model(argv[1]);
+  if (!model) {
+    std::fprintf(stderr, "could not load fixture %s\n", argv[1]);
+    return 1;
+  }
+  const plainroot_toolkit_font_resolver_options_v1 fonts_options{
+      sizeof(fonts_options), nullptr, "en", nullptr};
+  const std::unique_ptr<plainroot_toolkit_font_set,
+                        decltype(&plainroot_toolkit_font_set_destroy)>
+      fonts(plainroot_toolkit_font_set_create_v1(&fonts_options),
+            plainroot_toolkit_font_set_destroy);
+  plainroot_ui_context_options_v5 ui{};
+  ui.struct_size = sizeof(ui);
+  ui.base.struct_size = sizeof(ui.base);
+  ui.base.base.struct_size = sizeof(ui.base.base);
+  ui.base.base.base.struct_size = sizeof(ui.base.base.base);
+  ui.base.base.base.base.struct_size = sizeof(ui.base.base.base.base);
+  ui.base.base.base.base.language = "en";
+  ui.base.base.base.base.text_direction = PLAINROOT_UI_TEXT_LTR;
+  const std::unique_ptr<plainroot_ui_context,
+                        decltype(&plainroot_ui_context_destroy)>
+      context(
+          plainroot_toolkit_ui_context_create_with_fonts_v1(fonts.get(), &ui),
+          plainroot_ui_context_destroy);
+  if (!context) {
+    std::fprintf(stderr, "could not create UI context\n");
+    return 1;
+  }
+  Workspace workspace(context.get(), fonts.get(), "en", *model);
+  if (!workspace.build()) {
+    std::fprintf(stderr, "could not construct workspace\n");
+    return 1;
+  }
+
+  std::array<char, 512> error{};
+  plainroot_toolkit_application_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.flags = PLAINROOT_TOOLKIT_APPLICATION_MANUAL_THEME;
+  const std::unique_ptr<plainroot_toolkit_application,
+                        decltype(&plainroot_toolkit_application_destroy)>
+      app(plainroot_toolkit_application_create_v1(&options, error.data(),
+                                                  error.size()),
+          plainroot_toolkit_application_destroy);
+  if (!app) {
+    std::fprintf(stderr, "%s\n", error.data());
+    return 1;
+  }
+
+  plainroot_toolkit_window_options_v1 window_options{};
+  window_options.struct_size = sizeof(window_options);
+  window_options.title = "Modeler Presentation Probe";
+  window_options.app_id = "org.plainroot.modeler.acceptance";
+  window_options.initial_width = 1366;
+  window_options.initial_height = 768;
+  window_options.maximum_width = 1366;
+  window_options.maximum_height = 768;
+  window_options.content_max_width = 1366;
+  window_options.ui_context = context.get();
+  plainroot_toolkit_window *window{};
+  if (plainroot_toolkit_window_create_v1(
+          app.get(), &window_options, nullptr, nullptr, &window, error.data(),
+          error.size()) != PLAINROOT_TOOLKIT_RESULT_OK) {
+    std::fprintf(stderr, "%s\n", error.data());
+    return 1;
+  }
+  workspace.attach(window);
+  PresentationProbe probe{workspace, started, 0, 0, 0, 0, {}, {}, {}};
+  plainroot_toolkit_window_set_presentation_callback_v1(
+      window,
+      [](void *data, plainroot_toolkit_window *window,
+         const plainroot_toolkit_presentation_feedback_v1 *feedback) {
+        static_cast<PresentationProbe *>(data)->measure(window, *feedback);
+      },
+      &probe);
+  const auto result = plainroot_toolkit_application_run_v1(
+      app.get(), error.data(), error.size());
+  plainroot_toolkit_window_destroy(window);
+  if (result != PLAINROOT_TOOLKIT_RESULT_OK)
+    std::fprintf(stderr, "%s\n", error.data());
+  return result == PLAINROOT_TOOLKIT_RESULT_OK && probe.complete ? 0 : 1;
+}

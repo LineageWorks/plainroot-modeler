@@ -45,6 +45,9 @@ msgstr "اختر اقتراحاً لمراجعته."
 msgid "Choose a software system for this container."
 msgstr "اختر نظاماً برمجياً لهذه الحاوية."
 
+msgid "Click a new position on the canvas. Escape cancels."
+msgstr "انقر على الموضع الجديد في مساحة الرسم. اضغط Escape للإلغاء."
+
 msgid "Close model"
 msgstr "إغلاق النموذج"
 
@@ -132,6 +135,9 @@ msgstr "النموذج وطرق العرض"
 msgid "Model opened"
 msgstr "فُتح النموذج"
 
+msgid "Model pages"
+msgstr "صفحات النموذج"
+
 msgid "Model properties"
 msgstr "خصائص النموذج"
 
@@ -141,11 +147,17 @@ msgstr "حُفظ النموذج"
 msgid "Model saved. Disk durability could not be confirmed."
 msgstr "حُفظ النموذج، لكن تعذّر تأكيد ثباته على القرص."
 
+msgid "Move here"
+msgstr "نقل إلى موضع"
+
 msgid "Name"
 msgstr "الاسم"
 
 msgid "New model"
 msgstr "نموذج جديد"
+
+msgid "Next"
+msgstr "التالي"
 
 msgid "No active view"
 msgstr "لا توجد طريقة عرض نشطة"
@@ -168,11 +180,20 @@ msgstr "النظام الحاوي"
 msgid "Person"
 msgstr "شخص"
 
+msgid "Person · Container · Directed relationship"
+msgstr "شخص · حاوية · علاقة موجّهة"
+
+msgid "Person · Software system · Directed relationship"
+msgstr "شخص · نظام برمجي · علاقة موجّهة"
+
 msgid "Plainroot Modeler"
 msgstr "Plainroot Modeler"
 
 msgid "Position in one view"
 msgstr "الموضع في عرض واحد"
+
+msgid "Previous"
+msgstr "السابق"
 
 msgid "Problems"
 msgstr "المشكلات"
@@ -236,6 +257,9 @@ msgstr "حفظ النموذج باسم"
 
 msgid "Save to a new file"
 msgstr "حفظ إلى ملف جديد"
+
+msgid "Search model"
+msgstr "البحث في النموذج"
 
 msgid "Select a model item"
 msgstr "حدّد عنصراً في النموذج"

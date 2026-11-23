@@ -45,6 +45,9 @@ msgstr "Выберите предложение для проверки."
 msgid "Choose a software system for this container."
 msgstr "Выберите программную систему для этого контейнера."
 
+msgid "Click a new position on the canvas. Escape cancels."
+msgstr "Щёлкните по новому месту на полотне. Escape отменяет действие."
+
 msgid "Close model"
 msgstr "Закрыть модель"
 
@@ -132,6 +135,9 @@ msgstr "Модель и представления"
 msgid "Model opened"
 msgstr "Модель открыта"
 
+msgid "Model pages"
+msgstr "Страницы модели"
+
 msgid "Model properties"
 msgstr "Свойства модели"
 
@@ -141,11 +147,17 @@ msgstr "Модель сохранена"
 msgid "Model saved. Disk durability could not be confirmed."
 msgstr "Модель сохранена. Не удалось подтвердить запись на диск."
 
+msgid "Move here"
+msgstr "Переместить сюда"
+
 msgid "Name"
 msgstr "Имя"
 
 msgid "New model"
 msgstr "Новая модель"
+
+msgid "Next"
+msgstr "Далее"
 
 msgid "No active view"
 msgstr "Нет активного представления"
@@ -168,11 +180,20 @@ msgstr "Родительская система"
 msgid "Person"
 msgstr "Пользователь"
 
+msgid "Person · Container · Directed relationship"
+msgstr "Пользователь · Контейнер · Направленная связь"
+
+msgid "Person · Software system · Directed relationship"
+msgstr "Пользователь · Программная система · Направленная связь"
+
 msgid "Plainroot Modeler"
 msgstr "Plainroot Modeler"
 
 msgid "Position in one view"
 msgstr "Положение в одном представлении"
+
+msgid "Previous"
+msgstr "Назад"
 
 msgid "Problems"
 msgstr "Проблемы"
@@ -236,6 +257,9 @@ msgstr "Сохранить модель как"
 
 msgid "Save to a new file"
 msgstr "Сохранить в новый файл"
+
+msgid "Search model"
+msgstr "Поиск по модели"
 
 msgid "Select a model item"
 msgstr "Выберите элемент модели"

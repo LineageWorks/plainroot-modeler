@@ -59,6 +59,7 @@ test('C4 proposal revision and review', proposal_test,
 ui_dep = dependency('plainroot-ui', method: 'pkg-config')
 render_dep = dependency('plainroot-render', method: 'pkg-config')
 i18n_dep = dependency('plainroot-i18n', method: 'pkg-config')
+icu_dep = dependency('icu-uc', method: 'pkg-config')
 data_path = get_option('prefix') / get_option('datadir') / 'plainroot-modeler'
 locale_path = get_option('prefix') / get_option('localedir')
 threads_dep = dependency('threads')
@@ -72,10 +73,10 @@ mcp_dep = declare_dependency(link_with: mcp_library,
 workspace_library = static_library('modeler-workspace',
   ['src/workspace.cpp', 'src/workspace_edit.cpp', 'src/workspace_form.cpp',
    'src/workspace_files.cpp', 'src/workspace_proposals.cpp', 'src/canvas.cpp'],
-  dependencies: [diagram_dep, toolkit_dep, ui_dep, render_dep, i18n_dep, mcp_dep],
+  dependencies: [diagram_dep, toolkit_dep, ui_dep, render_dep, i18n_dep, mcp_dep, icu_dep],
 )
 workspace_dep = declare_dependency(link_with: workspace_library,
-  dependencies: [diagram_dep, toolkit_dep, ui_dep, render_dep, i18n_dep, mcp_dep],
+  dependencies: [diagram_dep, toolkit_dep, ui_dep, render_dep, i18n_dep, mcp_dep, icu_dep],
 )
 workspace_test = executable('modeler-workspace-test', 'tests/workspace_test.cpp',
   dependencies: workspace_dep,
@@ -97,3 +98,23 @@ install_data('data/org.plainroot.modeler.desktop',
   install_dir: get_option('datadir') / 'applications',
 )
 subdir('po')
+
+python = import('python').find_installation()
+scale_fixtures = custom_target('modeler-scale-fixtures',
+  input: 'tests/scale_fixtures.py',
+  output: ['scale-100.model.json', 'scale-1000.model.json'],
+  command: [python, '@INPUT@', '@OUTDIR@'],
+)
+scale_test = executable('modeler-scale-test', 'tests/scale_test.cpp',
+  dependencies: diagram_dep,
+)
+test('C4 scale picks and persistence', scale_test, args: scale_fixtures)
+test('C4 medium fixture workspace layout', workspace_test,
+  args: [scale_fixtures[0], '--layout-only'],
+)
+test('C4 large fixture workspace layout', workspace_test,
+  args: [scale_fixtures[1], '--layout-only'],
+)
+executable('modeler-presentation-probe', 'tests/presentation_probe.cpp',
+  dependencies: workspace_dep,
+)

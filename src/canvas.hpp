@@ -21,9 +21,13 @@ public:
   void select(Id id) { selection_ = id; }
   void fit();
   void zoom(double factor);
+  void pan(Point logical_delta) { camera_.pan(logical_delta); }
   Point near_center() const { return camera_.unproject(viewport_.center()); }
   void reveal(Id id);
   std::function<void(Id)> on_select;
+  std::function<bool(Point)> on_place;
+  std::function<bool(Point)> on_nudge;
+  std::function<bool()> on_cancel;
 
 private:
   struct Text;

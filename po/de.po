@@ -45,6 +45,9 @@ msgstr "Wählen Sie einen Vorschlag zur Prüfung aus."
 msgid "Choose a software system for this container."
 msgstr "Wählen Sie ein Softwaresystem für diesen Container."
 
+msgid "Click a new position on the canvas. Escape cancels."
+msgstr "Klicken Sie auf die neue Position auf der Zeichenfläche. Mit Escape brechen Sie ab."
+
 msgid "Close model"
 msgstr "Modell schließen"
 
@@ -132,6 +135,9 @@ msgstr "Modell und Ansichten"
 msgid "Model opened"
 msgstr "Modell geöffnet"
 
+msgid "Model pages"
+msgstr "Modellseiten"
+
 msgid "Model properties"
 msgstr "Modelleigenschaften"
 
@@ -141,11 +147,17 @@ msgstr "Modell gespeichert"
 msgid "Model saved. Disk durability could not be confirmed."
 msgstr "Das Modell wurde gespeichert. Die dauerhafte Speicherung konnte nicht bestätigt werden."
 
+msgid "Move here"
+msgstr "An neue Position verschieben"
+
 msgid "Name"
 msgstr "Name"
 
 msgid "New model"
 msgstr "Neues Modell"
+
+msgid "Next"
+msgstr "Weiter"
 
 msgid "No active view"
 msgstr "Keine aktive Ansicht"
@@ -168,11 +180,20 @@ msgstr "Übergeordnetes System"
 msgid "Person"
 msgstr "Person"
 
+msgid "Person · Container · Directed relationship"
+msgstr "Person · Container · Gerichtete Beziehung"
+
+msgid "Person · Software system · Directed relationship"
+msgstr "Person · Softwaresystem · Gerichtete Beziehung"
+
 msgid "Plainroot Modeler"
 msgstr "Plainroot Modeler"
 
 msgid "Position in one view"
 msgstr "Position in einer Ansicht"
+
+msgid "Previous"
+msgstr "Zurück"
 
 msgid "Problems"
 msgstr "Probleme"
@@ -236,6 +257,9 @@ msgstr "Modell speichern unter"
 
 msgid "Save to a new file"
 msgstr "In neuer Datei speichern"
+
+msgid "Search model"
+msgstr "Modell durchsuchen"
 
 msgid "Select a model item"
 msgstr "Modellelement auswählen"

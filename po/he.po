@@ -45,6 +45,9 @@ msgstr "יש לבחור הצעה לבדיקה."
 msgid "Choose a software system for this container."
 msgstr "יש לבחור מערכת תוכנה למכולה זו."
 
+msgid "Click a new position on the canvas. Escape cancels."
+msgstr "יש ללחוץ על המיקום החדש במשטח התרשים. אפשר לבטל עם Escape."
+
 msgid "Close model"
 msgstr "סגירת המודל"
 
@@ -132,6 +135,9 @@ msgstr "מודל ותצוגות"
 msgid "Model opened"
 msgstr "המודל נפתח"
 
+msgid "Model pages"
+msgstr "עמודי המודל"
+
 msgid "Model properties"
 msgstr "מאפייני המודל"
 
@@ -141,11 +147,17 @@ msgstr "המודל נשמר"
 msgid "Model saved. Disk durability could not be confirmed."
 msgstr "המודל נשמר. לא ניתן לאמת שהכתיבה לכונן הושלמה."
 
+msgid "Move here"
+msgstr "העברה למיקום חדש"
+
 msgid "Name"
 msgstr "שם"
 
 msgid "New model"
 msgstr "מודל חדש"
+
+msgid "Next"
+msgstr "הבא"
 
 msgid "No active view"
 msgstr "אין תצוגה פעילה"
@@ -168,11 +180,20 @@ msgstr "מערכת אב"
 msgid "Person"
 msgstr "אדם"
 
+msgid "Person · Container · Directed relationship"
+msgstr "אדם · מכולה · קשר מכוון"
+
+msgid "Person · Software system · Directed relationship"
+msgstr "אדם · מערכת תוכנה · קשר מכוון"
+
 msgid "Plainroot Modeler"
 msgstr "Plainroot Modeler"
 
 msgid "Position in one view"
 msgstr "מיקום בתצוגה אחת"
+
+msgid "Previous"
+msgstr "הקודם"
 
 msgid "Problems"
 msgstr "בעיות"
@@ -236,6 +257,9 @@ msgstr "שמירת המודל בשם"
 
 msgid "Save to a new file"
 msgstr "שמירה בקובץ חדש"
+
+msgid "Search model"
+msgstr "חיפוש במודל"
 
 msgid "Select a model item"
 msgstr "יש לבחור פריט במודל"

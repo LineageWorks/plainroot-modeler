@@ -85,10 +85,10 @@ plainroot_ui_widget *Workspace::menu_item(plainroot_ui_widget *menu,
 }
 
 bool Workspace::build_tools(plainroot_ui_widget *toolbar) {
-  auto *file = button(toolbar, _("File"), &Workspace::show_file_menu);
-  if (!file)
+  file_action_ = button(toolbar, _("File"), &Workspace::show_file_menu);
+  if (!file_action_)
     return false;
-  file_menu_ = plainroot_ui_menu_create_v1(context_, file, 0);
+  file_menu_ = plainroot_ui_menu_create_v1(context_, file_action_, 0);
   if (!file_menu_ ||
       !menu_item(file_menu_, _("New model"), &Workspace::new_model) ||
       !menu_item(file_menu_, _("Open model"), &Workspace::open_model) ||
@@ -139,6 +139,7 @@ bool Workspace::build_inspector(plainroot_ui_widget *body) {
   place_ = button(panel, _("Show in view"), &Workspace::place_selection);
   reveal_ = button(panel, _("Reveal on canvas"), &Workspace::reveal_selection);
   move_ = button(panel, _("Set position"), &Workspace::move_selection);
+  move_click_ = button(panel, _("Move here"), &Workspace::move_by_click);
   remove_ = button(panel, _("Remove from view"), &Workspace::remove_selection);
   return selection_ && kind_ && edit_ && delete_ && view_state_ && place_ &&
          move_ && remove_ && reveal_;
@@ -182,6 +183,7 @@ void Workspace::update_inspector() {
   enabled(place_, !shown && can_place);
   enabled(reveal_, shown);
   enabled(move_, shown && is_element);
+  enabled(move_click_, shown && is_element);
   enabled(remove_, shown);
   enabled(undo_, document_.can_undo());
   enabled(redo_, document_.can_redo());
@@ -199,7 +201,9 @@ void Workspace::refresh(bool refit) {
     selected_ = 0;
   set_title();
   sync_navigator();
-  plainroot_ui_tree_set_selected_v1(tree_, selected_ ? selected_ : view_);
+  const auto tree_selection = selected_ ? selected_ : view_;
+  plainroot_ui_tree_set_selected_v1(
+      tree_, tree_nodes_.contains(tree_selection) ? tree_selection : 0);
   canvas_.select(selected_);
   canvas_.show(model, view_, refit);
   update_inspector();
@@ -386,8 +390,95 @@ void Workspace::move_selection() {
        });
 }
 
+void Workspace::move_by_click() {
+  if (!compact_ && !wide_ && model_visible_)
+    toggle_model();
+  if (compact_ && inspector_visible_)
+    toggle_inspector();
+  click_move_ = std::pair{view_, selected_};
+  const auto *message =
+      _("Click a new position on the canvas. Escape cancels.");
+  status(message);
+  plainroot_ui_widget_accessibility_perform_action_v1(
+      canvas_.widget(), PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+}
+
+bool Workspace::commit_click_move(Point position) {
+  if (!click_move_)
+    return false;
+  const auto [view, element] = *click_move_;
+  click_move_.reset();
+  apply(MovePlacement{view, element, position});
+  return true;
+}
+
+bool Workspace::nudge_placement(Point delta) {
+  const auto view = document_.model().views.find(view_);
+  if (view == document_.model().views.end() ||
+      !view->second.placements.contains(selected_))
+    return false;
+  const auto position = view->second.placements.at(selected_);
+  apply(MovePlacement{
+      view_, selected_, {position.x + delta.x, position.y + delta.y}});
+  return true;
+}
+
+bool Workspace::cancel_click_move() {
+  if (!click_move_)
+    return false;
+  click_move_.reset();
+  status(document_.dirty() ? _("Unsaved changes") : "");
+  return true;
+}
+
+void Workspace::focus_next_region() { focus_region(false); }
+void Workspace::focus_previous_region() { focus_region(true); }
+
+void Workspace::focus_region(bool backwards) {
+  const auto focused_in = [](auto &&self,
+                             const plainroot_ui_widget *widget) -> bool {
+    plainroot_ui_accessibility_info_v1 information{};
+    information.struct_size = sizeof(information);
+    if (plainroot_ui_widget_accessibility_v1(widget, &information) ==
+            PLAINROOT_UI_RESULT_OK &&
+        (information.state & PLAINROOT_UI_WIDGET_STATE_FOCUSED))
+      return true;
+    std::size_t count{};
+    plainroot_ui_widget_accessibility_child_count_v1(widget, &count);
+    for (std::size_t i = 0; i < count; ++i) {
+      const plainroot_ui_widget *child{};
+      if (plainroot_ui_widget_accessibility_child_at_v1(widget, i, &child) ==
+              PLAINROOT_UI_RESULT_OK &&
+          self(self, child))
+        return true;
+    }
+    return false;
+  };
+  struct Region {
+    plainroot_ui_widget *root;
+    plainroot_ui_widget *entry;
+  };
+  const std::array regions{
+      Region{toolbar_, file_action_}, Region{navigator_, search_},
+      Region{canvas_.widget(), canvas_.widget()}, Region{inspector_, edit_}};
+  std::size_t index = backwards ? 0 : regions.size() - 1;
+  for (std::size_t i = 0; i < regions.size(); ++i) {
+    if (focused_in(focused_in, regions[i].root)) {
+      index = i;
+      break;
+    }
+  }
+  for (std::size_t attempt = 0; attempt < regions.size(); ++attempt) {
+    index = (index + (backwards ? regions.size() - 1 : 1)) % regions.size();
+    if (plainroot_ui_widget_accessibility_perform_action_v1(
+            regions[index].entry, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS) ==
+        PLAINROOT_UI_RESULT_OK)
+      return;
+  }
+}
+
 void Workspace::reveal_selection() {
-  if (!wide_ && inspector_visible_)
+  if (compact_ && inspector_visible_)
     toggle_inspector();
   canvas_.reveal(selected_);
   plainroot_ui_widget_accessibility_perform_action_v1(
