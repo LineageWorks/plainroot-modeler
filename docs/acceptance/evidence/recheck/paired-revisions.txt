@@ -1,0 +1,5 @@
+Control app revision aefb4a8df4e83c19c82bdf70e3ce6de2d07e029e
+Candidate app revision b8105513edaa72ef6e73a20938dc3fe9d33e9a4d
+Run order control-1, candidate-1, candidate-2, control-2
+Fixture scale-100.model.json
+Each trial used 30 warmup actions and 300 measured actions on the named Intel reference output.

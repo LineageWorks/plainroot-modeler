@@ -10,9 +10,9 @@ This report records local verification and the remaining participant checks.
 | --- | --- | --- |
 | Document and C4 rules | Pass | Native JSON tests cover shared identity, an isolated placement change, round trips, ten canonical no-op saves, exact deletion undo and redo, malformed data, schema versions, and a failed replacement. |
 | Readable canvas | Pass locally | Geometry tests use 50%, 100%, and 200% zoom, check node, stroke, label and bend picks, and keep camera round-trip error below 0.5 logical pixel. The [visual fixture](../../fixtures/canvas-acceptance.model.json) includes two parallel edges, a return edge, a boundary, duplicate names, and mixed-script labels. |
-| Manual editor | Pass locally | Toolkit event tests exercise named keyboard and pointer targets in LTR and RTL at 390×844, 768×1024, and 1366×768. They cover creating and connecting, editing shared names, click-only placement, keyboard nudges, reveal, removal, scoped deletion and undo, resizing with a field in progress, and navigation from a validation problem. |
+| Manual editor | Pass locally | Toolkit event tests exercise actual Tab, tree and menu keys, and click targets in LTR and RTL at 390×844, 768×1024, and 1366×768. They cover creating and connecting, editing shared names, click-only placement, keyboard nudges, reveal, removal, scoped deletion and undo, resizing with a field in progress, modal focus restoration, and navigation from a validation problem. The compact test opens the Add menu and picks an endpoint without dragging. |
 | MCP review | Pass locally | Proposal tests cover no mutation before approval, reject, stale revisions, identical retries, conflicting request IDs, missing IDs, invalid mixed batches, and a single exact undo of an accepted batch. The [external SDK probe](../../tests/mcp_sdk_probe.py) exercised submission, approval through the native window, reading both scopes, and undo. |
-| Scale and installation | Pass on the named reference | Both deterministic scale fixtures open, preserve edited coordinates and names across reopen, pick stable IDs, and undo exactly. The independent release checkout built and passed seven tests against staged installed libraries. The installed package opened the bundled example and shipped an application launcher and four translation catalogs. |
+| Scale and installation | Installation and correctness pass. Timing varies on repeat | Both deterministic scale fixtures open, preserve edited coordinates and names across reopen, pick stable IDs, and undo exactly. The independent release checkout built and passed seven tests against staged installed libraries. The installed package opened the bundled example and shipped an application launcher and four translation catalogs. |
 | Six-person formative study | Open | Use the [participant and moderation sheet](formative-session.md). |
 | Platform screen reader | Open | The in-process Toolkit semantic-tree tests passed. The tested UI and Toolkit revisions expose semantics inside the app. Cross-process screen-reader verification needs a platform accessibility bridge. |
 
@@ -20,6 +20,12 @@ The German, Russian, Arabic, and Hebrew catalogs passed `msgfmt --check` and
 comparison against the extracted English messages. The installed binary
 returned localized help in all four locales. The screenshots and raw
 presentation traces are in [evidence](evidence/).
+
+The local environment exposes AT-SPI 2.58.0 package metadata. The pinned UI
+and Toolkit sources lack the adapter that would publish the Modeler tree
+to a platform screen reader. The keyboard and semantic tests remain
+application-side evidence.
+[Plainroot accessibility roadmap](../../../../plainroot-desktop/plainroot-docs/plainroot-accessibility-roadmap.md#4-platform-assistive-technology-bridge)
 
 ## Installed screenshots
 
@@ -32,8 +38,12 @@ presentation traces are in [evidence](evidence/).
 - The installed MCP review and approval through the local Python SDK 1.25.0.
   [Review dialog](evidence/mcp-review.png) · [Accepted state](evidence/mcp-accepted.png) · [Undone context](evidence/context-en-1366x768.png) · [SDK transcript](evidence/mcp-sdk-1.25.0.txt)
 
-Close node placement can crowd edge labels. At zoom below 40%, the canvas
-shows the map geometry and suppresses label paint and label-specific picks.
+When a relationship label would cover one of its endpoint cards, the canvas
+chooses the nearest clear position and uses it for painting and hit testing.
+The preferred offset stays in the document. The MCP accepted-state screenshot
+was recaptured with this behavior using app revision `d718649`. Below 40%
+zoom, the canvas shows the map geometry and suppresses label paint and
+label-specific picks.
 [Acceptance trial notes](evidence/trial-notes.txt)
 
 ## Presentation measurements
@@ -81,6 +91,26 @@ the pick and save checks at its measured presentation rate. Large-fixture
 performance is characterized here for a future support decision. The CSV
 summary includes separate pan and zoom results and the per-trial private
 memory before warm-up. [Presentation summary](evidence/presentation-summary.csv)
+
+## Follow-up on endpoint labels and input
+
+Release revision `b810551` passed all seven tests against the same installed
+libraries. Both scale fixtures retained their pick and persistence behavior.
+[Installed test output](evidence/recheck/installed-tests.txt)
+
+The five medium presentation rechecks measured 16.4, 16.3, 32.8, 80.8, and
+32.8 ms p95. Four met the 33.3 ms target. In the slow trial, median latency
+fell from about 81 ms in the first 30 samples to about 33 ms in the final 30.
+All large rechecks were between 82.646 and 82.733 ms p95. The original passing
+baseline and the slower recheck are both included.
+[Follow-up presentation traces](evidence/recheck/) · [Follow-up summary](evidence/recheck/presentation-summary.csv)
+
+Two interleaved 300-action comparisons used the original release as the
+control. The current build measured 16.307 and 16.326 ms p95. The control
+measured 16.391 and 32.627 ms. All four repeats met the target and the
+cause of the slow trial remains unresolved.
+[Paired run revisions and order](evidence/recheck/paired-revisions.txt) ·
+[Control traces](evidence/recheck/paired-control-1.csv) · [Current build traces](evidence/recheck/paired-candidate-1.csv)
 
 ## Reproduce
 

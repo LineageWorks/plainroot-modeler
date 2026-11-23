@@ -14,3 +14,14 @@ fragment extents. The final compact screenshot was reviewed after that fix.
 The installed SDK subprocess initially lacked the staged dynamic-library
 path. The acceptance probe now passes the explicit staged loader path, and
 the live approval and undo completed in the installed window.
+
+The live SDK replay exposed an overlap between the relationship label and a
+card title when the Subscriber moved closer to the Notes service. The scene
+now clears both endpoint cards while retaining the saved preferred offset.
+The exact rename and move passed live approval and undo after the change.
+
+A stricter compact pointer test found that a canvas callback could consume a
+menu click. Plainroot UI 704ab1e called custom input before resolving the
+menu target in plainroot_ui_context_handle_event_v1. Modeler now leaves
+pointer events to its open menus. The compact test then reached both the
+Add menu items and the relationship endpoint dropdown by clicking.
