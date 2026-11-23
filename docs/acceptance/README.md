@@ -12,7 +12,7 @@ This report records local verification and the remaining participant checks.
 | Readable canvas | Pass locally | Geometry tests use 50%, 100%, and 200% zoom, check node, stroke, label and bend picks, and keep camera round-trip error below 0.5 logical pixel. The [visual fixture](../../fixtures/canvas-acceptance.model.json) includes two parallel edges, a return edge, a boundary, duplicate names, and mixed-script labels. |
 | Manual editor | Pass locally | Toolkit event tests exercise actual Tab, tree and menu keys, and click targets in LTR and RTL at 390×844, 768×1024, and 1366×768. They cover creating and connecting, editing shared names, click-only placement, keyboard nudges, reveal, removal, scoped deletion and undo, resizing with a field in progress, modal focus restoration, and navigation from a validation problem. The compact test opens the Add menu and picks an endpoint without dragging. |
 | MCP review | Pass locally | Proposal tests cover no mutation before approval, reject, stale revisions, identical retries, conflicting request IDs, missing IDs, invalid mixed batches, and a single exact undo of an accepted batch. The [external SDK probe](../../tests/mcp_sdk_probe.py) exercised submission, approval through the native window, reading both scopes, and undo. |
-| Scale and installation | Pass in latest local sweep | Both deterministic scale fixtures open, preserve edited coordinates and names across reopen, pick stable IDs, and undo exactly. The independent release checkout built and passed seven tests against staged installed libraries. The installed package ships an application launcher and four translation catalogs. Five current medium trials met the 33.3 ms p95 target. The earlier 80.8 ms trial is retained below. |
+| Scale and installation | Timing target intermittently missed | Both deterministic scale fixtures open, preserve edited coordinates and names across reopen, pick stable IDs, and undo exactly. The independent release checkout passed all seven tests against installed libraries. Four of five medium runs met the 33.3 ms p95 target in the latest sweep. |
 | Six-person formative study | Open | Use the [participant and moderation sheet](formative-session.md). |
 | Platform screen reader | Open | Both native windows were mapped in the same private session. AT-SPI reported the GTK control window and zero Modeler windows in all eight samples. The in-process Toolkit semantic-tree tests passed. |
 
@@ -410,6 +410,26 @@ comparison. The large fixture remains a characterization of this machine.
 The archive includes cold-open times, action-specific percentiles, and
 every sample in run order.
 [Summary](evidence/route-rendering/summary.csv) · [Environment and revisions](evidence/route-rendering/environment.txt) · [Raw traces](evidence/route-rendering/)
+
+## Scope and legend scale recheck
+
+Release `1b18128` ran five fresh processes per fixture on the same local
+59.977 Hz output. Each trial measured 300 warm actions. The medium fixture
+met the 33.3 ms p95 target in four runs and measured 49.34 ms in the fifth.
+Both fixtures continued to pass picking, round-trip persistence, and undo
+in the independent release build.
+
+| Fixture | Cold open | Warm private memory | Warm p50 | Warm p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 100 nodes and 150 edges | 201.3–614.8 ms | 94.3–94.4 MiB | 16.02–32.77 ms | 16.20–49.34 ms |
+| 1,000 nodes and 1,500 edges | 426.6–471.8 ms | 119.8–120.1 MiB | 49.26–49.36 ms | 49.51–163.43 ms |
+
+Three interleaved medium comparisons used pre-legend release `f5acffb` as
+the control. The new build measured 16.24, 16.23, and 49.02 ms p95. The
+control measured 16.23, 16.23, and 65.28 ms. Both missed the target once in
+this comparison. The cause of the intermittent presentation delays remains
+unresolved.
+[Environment and revisions](evidence/legend-timing/environment.txt) · [Summary](evidence/legend-timing/summary.csv) · [Raw traces and run order](evidence/legend-timing/)
 
 ## Reproduce
 

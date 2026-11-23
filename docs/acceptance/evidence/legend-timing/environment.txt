@@ -1,0 +1,11 @@
+Measured Modeler 1b181282dc5d11720b715d7d8c60bbc59df042e3
+Comparison build f5acffb3150fe60aa739c409b5afff7512ef1d4d
+Release app and probe staged against the baseline Plainroot libraries listed in the acceptance report.
+Dell Vostro 5590, Intel UHD CML GT2 through the Intel Vulkan ICD.
+Local output eDP-1, 1920x1080 at 59.977 Hz, 1x scale, VRR disabled.
+Probe requested at 1366x768, compositor configured 1910x922. Content capped at 1366 logical pixels.
+Compiler c++ (GCC) 16.1.0
+Medium fixture SHA-256 1aab76f34972a12f7ef399e02fda3d3508d19b5930b639dea789d1eb3cfe4b03
+Large fixture SHA-256 e3af4689edd900337617b56fbb61ea4dce0e987cc5c22588f6ed57b45b2cc053
+Captured visual fixture SHA-256 8ada033219846e38add82e919640f94d3982872ca86676a976b461dada9a0978
+runs.txt records the order and command exit status. Each run contains 300 warm actions.

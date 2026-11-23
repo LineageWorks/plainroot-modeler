@@ -1,0 +1,16 @@
+medium 1 0
+large 1 0
+medium 2 0
+large 2 0
+medium 3 0
+large 3 0
+medium 4 0
+large 4 0
+medium 5 0
+large 5 0
+control medium 1 0
+candidate medium 1 0
+candidate medium 2 0
+control medium 2 0
+control medium 3 0
+candidate medium 3 0
