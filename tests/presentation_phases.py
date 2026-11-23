@@ -41,19 +41,28 @@ def presentation_ns(feedback):
     return ((high << 32) | low) * 1_000_000_000 + int(nanoseconds)
 
 
+def output_sequence(feedback):
+    high, low = map(int, feedback.get("output_sequence", "0:0").split(":"))
+    return (high << 32) | low
+
+
 def join(samples, profile):
     jobs, completions, feedback, stages = profile
     queue_times = sorted(int(entry["steady_ns"]) for entry in jobs.values())
     stages.sort(key=lambda entry: int(entry["steady_ns"]))
     stage_times = [int(entry["steady_ns"]) for entry in stages]
+    previous_presented = None
+    previous_output_sequence = 0
     for sample in samples:
         frame = int(sample["frame"])
         action = int(sample["action_ns"])
         queued = int(jobs[frame]["steady_ns"])
         complete = completions[frame]
-        presented = presentation_ns(feedback[frame])
+        frame_feedback = feedback[frame]
+        presented = presentation_ns(frame_feedback)
+        current_output_sequence = output_sequence(frame_feedback)
         if (frame <= int(sample["frame_watermark"]) or queued < action or
-                complete["presented"] != "1" or feedback[frame]["outcome"] != "1"):
+                complete["presented"] != "1" or frame_feedback["outcome"] != "1"):
             raise ValueError(f"frame {frame} does not represent its sampled action")
         latency = (presented - action) / 1e6
         if abs(latency - float(sample["action_to_present_ms"])) > 0.00051:
@@ -75,7 +84,21 @@ def join(samples, profile):
             "record_ms": float(phases["command_recording"]["elapsed_ms"]),
             "present_call_ms": float(present_call["elapsed_ms"]),
             "post_present_call_ms": (presented - int(present_call["steady_ns"])) / 1e6,
+            "output_sequence": current_output_sequence or "",
+            "output_intervals_since_previous_sample": (
+                current_output_sequence - previous_output_sequence
+                if current_output_sequence and previous_output_sequence else ""
+            ),
+            "action_since_previous_sample_present_ms": (
+                (action - previous_presented) / 1e6
+                if previous_presented is not None else ""
+            ),
+            "feedback_after_presentation_ms": (
+                (int(frame_feedback["steady_ns"]) - presented) / 1e6
+            ),
         }
+        previous_presented = presented
+        previous_output_sequence = current_output_sequence
 
 
 def main():
