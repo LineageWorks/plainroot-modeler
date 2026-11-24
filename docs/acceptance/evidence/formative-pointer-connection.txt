@@ -1,0 +1,24 @@
+Compact Modeler relationship rehearsal, 2026-11-24
+
+The installed build used Modeler b5af354, Desktop 6a4cad0, UI 4a8b6fe,
+and Toolkit b32d932. The English Modeler window matched the private
+Wayland output at 390×844 logical pixels and scale 1. An independent
+AT-SPI client located visible controls by their window-relative bounds.
+The test sent a virtual Wayland pointer press and release to each
+control. Compositor keyboard events supplied the entry text.
+
+The test opened Model & Views and selected Notes service containers.
+Through Add, Relationship, Source, and Target, it picked Reader #1
+and Notes application #3. It typed "list saved notes" as the label,
+then clicked Create and Save. It reopened Model & Views, searched for
+"saved notes", and clicked the new relationship in the filtered tree.
+
+The resulting file contained relationship 10, directed from Reader
+(1) to Notes application (3). The context view still routed only
+relationship 5. The container view kept routes 6 and 7 and gained
+route 10. The formative document probe's connect checkpoint passed,
+including its check of unrelated document content. The private
+consumer exited with status 0.
+
+This is an automated rehearsal of task 2. Participant completion
+times, answers, and observations remain pending.

@@ -41,8 +41,10 @@ the original values, and the fixture bytes were unchanged.
 
 An installed-app rehearsal used separate copies for all five tasks, then
 checked the saved outcomes and the queue-only stale-review setup. The
-stale-recovery protocol was also exercised at all three reference sizes.
-[Moderator rehearsal](evidence/formative-moderator-rehearsal.txt) · [Stale recovery at three sizes](evidence/review-text-navigation/)
+compact app also created, saved, and found the task 2 relationship using
+Wayland pointer clicks for navigation and both dropdown selections. The
+stale-recovery protocol was exercised at all three reference sizes.
+[Moderator rehearsal](evidence/formative-moderator-rehearsal.txt) · [Compact pointer rehearsal](evidence/formative-pointer-connection.txt) · [Stale recovery at three sizes](evidence/review-text-navigation/)
 
 ## Participant tasks
 
