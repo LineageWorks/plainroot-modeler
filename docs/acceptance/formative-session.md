@@ -8,7 +8,7 @@ Start each task with a fresh window and a separate copy of
 [the Notes model](../../fixtures/notes.model.json). From the Modeler checkout,
 prepare a copy for each task with the verified installed Modeler on `PATH`.
 Record the actual application and library revisions with the observations.
-[Reference build pins](evidence/review-text-navigation/)
+[Reference build pins](evidence/proposal-heading-speech.md)
 
 The prepared local study copy supplies `./start-task 1` through
 `./start-task 5`. Each command prints the path to its own writable fixture
