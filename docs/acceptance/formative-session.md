@@ -40,8 +40,8 @@ assistance before pointing out a control.
 | Task | Goal to read | Evidence to check |
 | --- | --- | --- |
 | Read the architecture | Show who uses the service. Then find where a note is stored. | The participant identifies Reader from the context and Note storage from the container view. |
-| Connect elements | Show that the Reader can get a list of saved notes from the Notes application. Label the connection and find it again. | A directed relationship connects Reader to Notes application, has a verb label, and is visible in the container view. |
-| Change name and placement | Rename the Reader to Subscriber. Move the Subscriber only in the context view. | The shared name changes in both views. The container-view placement stays at its original coordinates. |
+| Connect elements | Add a connection showing that the Reader can get a list of saved notes from the Notes application. Label the connection and find it again. | A new relationship ID connects Reader to Notes application, has a label about listing saved notes, and has a visible route in the container view. The existing Edits notes relationship is still present. |
+| Change name and placement | Rename the Reader to Subscriber. Move the Subscriber only in the context view. | The same element ID is named Subscriber in both views. Its context coordinates change and its container coordinates stay at their original values. |
 | Remove, delete, and recover | Remove the Reader from one view, then restore it. Explain what deleting it from the model will change, do so, and recover the model. | The local removal preserves the Reader in the model and other view. Before confirming model-wide deletion, the participant identifies the Reader, Manages notes, and Edits notes as the deleted items. The two views remain and lose the Reader placements and their attached routes. Undo restores all of those items. |
 | Review a stale suggestion | Look at the queued suggestion, close the review, make a manual edit, then return to the suggestion. Explain the status and how to proceed. | The suggestion displays as stale. The participant knows to ask for a fresh proposal against the current revision. The manual edit remains intact. |
 
@@ -50,6 +50,12 @@ assistance before pointing out a control.
 Use one row per participant and task. Mark a task independent when the
 participant reaches the expected document state and can explain the scope
 without moderator help.
+
+Compare the saved result with the starting fixture after the task. Use the
+relationship IDs, view routes, and placement coordinates to score changes.
+For the remove and recover task, also observe the intermediate states and
+record the participant's scope prediction before confirmation. The final
+model alone cannot show whether those steps were completed.
 
 | Participant | Task | Input and settings | Independent | Time | First wrong action | Assistance | Recovery or scope confusion |
 | --- | --- | --- | --- | --- | --- | --- | --- |

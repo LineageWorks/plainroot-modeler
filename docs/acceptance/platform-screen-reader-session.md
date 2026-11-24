@@ -4,14 +4,19 @@ Use a desktop screen reader with the participant's usual speech or braille
 settings. Verify that the reader reports keyboard focus and editable text in
 an application it already supports on the same desktop session.
 
-Use the installed Modeler with the Plainroot UI and Toolkit revisions recorded
-in the native editing evidence. Start Modeler with
+Use the installed Modeler with the Plainroot UI and Toolkit revisions pinned
+in the native File menu review. Start Modeler with
 `PLAINROOT_TOOLKIT_ATSPI=1`, and follow the formative setup to open a copy
 of the Notes model with a pending proposal. Leave the desktop screen reader
 running before Modeler opens. Start with the English UI so the control names
 below match the application. Record the screen reader and its version, the
 compositor, the Modeler, UI, and Toolkit revisions, and the locale.
-[Bridge revisions](evidence/native-text-events/) · [Fixture and proposal setup](formative-session.md)
+[Review pins](evidence/native-file-menu.md) · [Fixture and proposal setup](formative-session.md)
+
+Before the model tasks, open **File**, read its commands, and press Escape.
+Record the command names the reader reports and where focus lands after
+dismissal. The native provider checks already verified order and focus
+restoration through AT-SPI. Record the actual reader output here.
 
 | Task | What to check in speech or braille | Result to verify |
 | --- | --- | --- |
