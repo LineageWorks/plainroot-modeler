@@ -90,6 +90,23 @@ double segment_distance(Point point, Point a, Point b) {
   return distance(point, a + delta * t);
 }
 
+std::optional<std::array<Point, 3>> arrowhead(const std::vector<Point> &path) {
+  if (path.size() < 2)
+    return std::nullopt;
+  const auto tip = path.back();
+  for (std::size_t i = path.size() - 1; i > 0; --i) {
+    const auto delta = tip - path[i - 1];
+    const double size = std::hypot(delta.x, delta.y);
+    if (size < 0.01)
+      continue;
+    const Point unit{delta.x / size, delta.y / size};
+    const auto base = tip - unit * std::min(11.0, size);
+    const auto wing = Point{-unit.y, unit.x} * 4.5;
+    return std::array{base + wing, tip, base - wing};
+  }
+  return std::nullopt;
+}
+
 Point anchor(Rect box, Point toward) {
   const auto center = box.center();
   const auto delta = toward - center;
@@ -279,11 +296,15 @@ Scene make_scene(const Model &model, Id id, const MeasureLabel &measure,
     label.box.y -= label.box.height / 2;
     label.box = clear_endpoints(label.box, boxes.at(relationship.source),
                                 boxes.at(relationship.target));
-    for (Point point : path)
+    Rect stroke_bounds;
+    for (Point point : path) {
       scene.bounds = unite(scene.bounds, {point.x - 1, point.y - 1, 2, 2});
+      stroke_bounds = unite(stroke_bounds, {point.x - 10, point.y - 10, 20, 20});
+    }
     scene.bounds = unite(scene.bounds, pad(label.box, label_padding));
-    scene.edges.push_back(
-        {relationship_id, std::move(path), route.bends, std::move(label)});
+    auto head = arrowhead(path);
+    scene.edges.push_back({relationship_id, std::move(path), route.bends,
+                           std::move(label), stroke_bounds, std::move(head)});
   }
   return scene;
 }

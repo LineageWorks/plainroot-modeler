@@ -68,6 +68,8 @@ void card(rendering::Canvas2D &canvas, Rect rect, rendering::Color background,
 
 void arrow(rendering::Canvas2D &canvas, const Camera &camera, const Edge &edge,
            rendering::Color tint, float width) {
+  if (edge.path.size() < 2)
+    return;
   const auto vertex = [&](Point point) {
     const auto p = camera.project(point);
     return rendering::PolylinePoint{
@@ -88,24 +90,16 @@ void arrow(rendering::Canvas2D &canvas, const Camera &camera, const Edge &edge,
     canvas.stroke_path(path, tint, width);
   }
 
-  const auto tip = edge.path.back();
-  for (std::size_t i = edge.path.size() - 1; i > 0; --i) {
-    const auto from = edge.path[i - 1];
-    const double size = std::hypot(tip.x - from.x, tip.y - from.y);
-    if (size < 0.01)
-      continue;
-    const Point unit{(tip.x - from.x) / size, (tip.y - from.y) / size};
-    const double length = std::min(11.0, size);
-    const Point base{tip.x - length * unit.x, tip.y - length * unit.y};
-    const std::array head{
-        vertex({base.x - 4.5 * unit.y, base.y + 4.5 * unit.x}), vertex(tip),
-        vertex({base.x + 4.5 * unit.y, base.y - 4.5 * unit.x})};
+  if (edge.arrowhead) {
+    std::array<rendering::PolylinePoint, 3> head;
+    std::ranges::transform(*edge.arrowhead, head.begin(), vertex);
     canvas.stroke_polyline(head, width);
-    return;
   }
 }
 
 bool visible_edge(const Edge &edge, Rect visible) {
+  if (!intersects(edge.stroke_bounds, visible))
+    return false;
   for (std::size_t i = 1; i < edge.path.size(); ++i) {
     const auto a = edge.path[i - 1];
     const auto b = edge.path[i];
@@ -168,55 +162,58 @@ DiagramCanvas::~DiagramCanvas() {
 
 DiagramCanvas::Text &DiagramCanvas::shaped(std::string_view text,
                                            LabelRole role) {
-  TextKey key{std::string(text), role};
-  auto [item, inserted] = text_.try_emplace(key);
-  if (inserted) {
-    auto layout = std::make_unique<Text>();
-    const plainroot_render_text_run_v1 run{sizeof(run), text.data(),
-                                           length(text)};
-    plainroot_render_text_paragraph_options_v1 options{};
-    options.struct_size = sizeof(options);
-    options.max_width = role == LabelRole::relationship ? 156.0f : 210.0f;
-    options.font_size =
-        (role == LabelRole::title ? 16.0f : 12.0f) * text_scale_;
-    options.line_spacing = 1;
-    const auto direction =
-        plainroot_i18n_get_layout_direction_for_tag_v1(language_.c_str());
-    options.direction = direction == PLAINROOT_I18N_LAYOUT_DIRECTION_RTL
-                            ? PLAINROOT_RENDER_TEXT_RTL
-                            : PLAINROOT_RENDER_TEXT_LTR;
-    options.language = language_.c_str();
-    layout->layout.reset(plainroot_render_text_paragraph_layout_create_v1(
-        fonts_, &options, &run, 1));
-    if (layout->layout && plainroot_render_text_paragraph_layout_metrics_v1(
-                              layout->layout.get(), &layout->metrics)) {
-      double left = std::numeric_limits<double>::infinity();
-      double right = -std::numeric_limits<double>::infinity();
-      for (std::size_t i = 0; i < layout->metrics.fragment_count; ++i) {
-        plainroot_render_text_paragraph_fragment_v1 fragment{};
-        fragment.struct_size = sizeof(fragment);
-        plainroot_render_text_metrics_v1 bounds{};
-        bounds.struct_size = sizeof(bounds);
-        if (plainroot_render_text_paragraph_layout_fragment_v1(
-                layout->layout.get(), i, &fragment) &&
-            plainroot_render_text_layout_metrics_v1(fragment.layout, &bounds)) {
-          left = std::min(left, static_cast<double>(fragment.x));
-          right = std::max(right,
-                           static_cast<double>(fragment.x) + bounds.advance_x);
-          layout->fragments.push_back(fragment);
-        }
-      }
-      if (!layout->fragments.empty()) {
-        // RTL lines can start near the far edge of the wrapping width.
-        // Normalize the visual run coordinates to the measured label box.
-        layout->inline_origin = left;
-        layout->metrics.width = static_cast<float>(right - left);
+  if (const auto cached = text_.find(TextKeyView{text, role});
+      cached != text_.end()) {
+    cached->second->used = true;
+    return *cached->second;
+  }
+
+  auto layout = std::make_unique<Text>();
+  const plainroot_render_text_run_v1 run{sizeof(run), text.data(),
+                                         length(text)};
+  plainroot_render_text_paragraph_options_v1 options{};
+  options.struct_size = sizeof(options);
+  options.max_width = role == LabelRole::relationship ? 156.0f : 210.0f;
+  options.font_size =
+      (role == LabelRole::title ? 16.0f : 12.0f) * text_scale_;
+  options.line_spacing = 1;
+  const auto direction =
+      plainroot_i18n_get_layout_direction_for_tag_v1(language_.c_str());
+  options.direction = direction == PLAINROOT_I18N_LAYOUT_DIRECTION_RTL
+                          ? PLAINROOT_RENDER_TEXT_RTL
+                          : PLAINROOT_RENDER_TEXT_LTR;
+  options.language = language_.c_str();
+  layout->layout.reset(plainroot_render_text_paragraph_layout_create_v1(
+      fonts_, &options, &run, 1));
+  if (layout->layout && plainroot_render_text_paragraph_layout_metrics_v1(
+                            layout->layout.get(), &layout->metrics)) {
+    double left = std::numeric_limits<double>::infinity();
+    double right = -std::numeric_limits<double>::infinity();
+    for (std::size_t i = 0; i < layout->metrics.fragment_count; ++i) {
+      plainroot_render_text_paragraph_fragment_v1 fragment{};
+      fragment.struct_size = sizeof(fragment);
+      plainroot_render_text_metrics_v1 bounds{};
+      bounds.struct_size = sizeof(bounds);
+      if (plainroot_render_text_paragraph_layout_fragment_v1(
+              layout->layout.get(), i, &fragment) &&
+          plainroot_render_text_layout_metrics_v1(fragment.layout, &bounds)) {
+        left = std::min(left, static_cast<double>(fragment.x));
+        right = std::max(right,
+                         static_cast<double>(fragment.x) + bounds.advance_x);
+        layout->fragments.push_back(fragment);
       }
     }
-    item->second = std::move(layout);
+    if (!layout->fragments.empty()) {
+      // RTL lines can start near the far edge of the wrapping width.
+      // Normalize the visual run coordinates to the measured label box.
+      layout->inline_origin = left;
+      layout->metrics.width = static_cast<float>(right - left);
+    }
   }
-  item->second->used = true;
-  return *item->second;
+  layout->used = true;
+  const auto found =
+      text_.emplace(TextKey{std::string(text), role}, std::move(layout)).first;
+  return *found->second;
 }
 
 void DiagramCanvas::show(std::shared_ptr<const Model> model, Id view,

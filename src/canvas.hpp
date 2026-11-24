@@ -51,6 +51,13 @@ private:
     std::optional<ViewportCamera> original_camera;
   };
   using TextKey = std::pair<std::string, LabelRole>;
+  using TextKeyView = std::pair<std::string_view, LabelRole>;
+  struct TextOrder {
+    using is_transparent = void;
+    bool operator()(TextKeyView left, TextKeyView right) const {
+      return left < right;
+    }
+  };
   Text &shaped(std::string_view text, LabelRole role);
   static int render(void *data, const plainroot_ui_rect_v1 *bounds,
                     const plainroot_ui_theme_v1 *,
@@ -69,7 +76,7 @@ private:
   std::string language_;
   std::shared_ptr<const Model> model_;
   float text_scale_{1};
-  std::map<TextKey, std::unique_ptr<Text>> text_;
+  std::map<TextKey, std::unique_ptr<Text>, TextOrder> text_;
   Scene scene_;
   Camera camera_;
   Rect viewport_;

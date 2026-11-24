@@ -2,6 +2,7 @@
 
 #include "model.hpp"
 
+#include <array>
 #include <functional>
 #include <string_view>
 
@@ -54,6 +55,8 @@ struct Edge {
   std::vector<Point> path;
   std::vector<Point> bends;
   Label label;
+  Rect stroke_bounds;
+  std::optional<std::array<Point, 3>> arrowhead;
 };
 
 struct Boundary {

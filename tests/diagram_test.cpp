@@ -74,6 +74,22 @@ void test_scene(Model model) {
               scene.edges[0].path != scene.edges[2].path &&
               scene.edges[0].path != scene.edges[3].path,
           "distinguish explicit parallel and return routes");
+  for (const auto &edge : scene.edges) {
+    require(edge.arrowhead && (*edge.arrowhead)[1] == edge.path.back(),
+            "prepare each arrowhead at its route target");
+    const auto &head = *edge.arrowhead;
+    const auto prior = edge.path[edge.path.size() - 2];
+    const Point base{(head[0].x + head[2].x) / 2,
+                     (head[0].y + head[2].y) / 2};
+    const auto tip = head[1];
+    require((tip.x - base.x) * (tip.x - prior.x) +
+                    (tip.y - base.y) * (tip.y - prior.y) >
+                0,
+            "point the arrowhead along the last route segment");
+    for (const auto point : edge.path)
+      require(edge.stroke_bounds.contains(point),
+              "classify the whole route in its conservative stroke bounds");
+  }
   require(scene.nodes[1].labels.front().text ==
                   scene.nodes[2].labels.front().text &&
               scene.nodes[1].id != scene.nodes[2].id,
