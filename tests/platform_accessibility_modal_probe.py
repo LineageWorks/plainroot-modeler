@@ -398,8 +398,17 @@ def check_text_edit(window, events, geometry, modeler_pid, focus_peer, native_ev
              "text and caret events")
     activate(properties, "Apply")
     assert find(window, "Aéא🙂", Atspi.Role.TREE_ITEM) is not None
-    activate(window, "Undo")
-    assert find(window, "Reader", Atspi.Role.TREE_ITEM) is not None
+    if native_events is not None:
+        for modifiers, expected in (("CTRL", "Reader"), ("CTRL SHIFT", "Aéא🙂"),
+                                    ("CTRL", "Reader")):
+            compositor_key(modeler_pid, "z", modifiers)
+            wait_for(lambda: find(window, expected, Atspi.Role.TREE_ITEM),
+                     f"history shortcut restoring {expected}")
+        print("Compositor Ctrl+Z, Ctrl+Shift+Z, and Ctrl+Z undid, redid, and "
+              "restored the original name.", flush=True)
+    else:
+        activate(window, "Undo")
+        assert find(window, "Reader", Atspi.Role.TREE_ITEM) is not None
     print("AT-SPI read Unicode offsets, moved the caret and selection, edited the "
           "shared name through Modeler, and undid the edit.", flush=True)
 
@@ -414,7 +423,7 @@ def main():
     parser.add_argument("--focus-peer", type=int,
                         help="second window PID in an isolated Hyprland debug session")
     parser.add_argument("--native-text-events", action="store_true",
-                        help="verify compositor-driven text and selection events")
+                        help="verify compositor-driven text, selection, and history shortcuts")
     parser.add_argument("--review-text-navigation", action="store_true",
                         help="verify keyboard caret and selection in read-only proposal text")
     parser.add_argument("--stale-recovery", type=Path, metavar="MARKER",

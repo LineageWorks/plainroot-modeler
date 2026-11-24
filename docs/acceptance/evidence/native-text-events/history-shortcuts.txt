@@ -1,0 +1,24 @@
+Modeler native keyboard history check, 2026-11-24
+
+The installed study executable was Modeler b5af354 with Desktop 6a4cad0,
+Toolkit b32d932, and UI 4a8b6fe. The probe used a private 1366×768
+Hyprland Wayland session, English UI, native DMA-BUF presentation, and
+the application's native AT-SPI provider. The client observed the
+model tree over AT-SPI.
+
+After applying a mixed-script name to Reader, the probe sent these
+shortcuts to the Modeler toplevel through the compositor:
+
+Ctrl+Z         Reader
+Ctrl+Shift+Z   Aéא🙂
+Ctrl+Z         Reader
+
+The session repeated the selection and text events, window focus
+recovery, and read-only proposal navigation checks. The external MCP
+SDK verified approval and restoration of both views after Undo. The
+working fixture on disk matched its initial bytes. The session
+reported exit status 0.
+
+This check verifies the installed application's keyboard history
+commands. The participant and assistive-technology sessions are
+still pending.
