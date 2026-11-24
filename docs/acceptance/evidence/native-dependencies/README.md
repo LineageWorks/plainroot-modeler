@@ -124,10 +124,9 @@ and one GUI Undo restored the SDK's exact baseline in both views. The
 process mapping audit ran after these operations.
 
 A diagnostic run found that opening Modeler's **File** menu exposed
-none of its items in the bulk cache. The UI's active accessibility root
-still points at the workspace when a detached menu is open. This remains
-an accessibility gap. The open workflow above used Ctrl+O, and the probe
-does not establish participant screen-reader coverage.
+none of its items in the bulk cache. The open workflow for this build used
+Ctrl+O. A subsequent native review repaired the menu and verified it through
+AT-SPI. [File menu follow-up](../native-file-menu.md)
 
 ## Physical presentation on the native build
 

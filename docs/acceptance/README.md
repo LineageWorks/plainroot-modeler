@@ -720,6 +720,15 @@ at 33.395–33.610 ms p95, leaving the 33.3 ms target open. The large fixture
 ran at 50.278–50.317 ms p95.
 [Dependency paths and native build results](evidence/native-dependencies/)
 
+### File menu accessibility
+
+The installed standalone build exposed Modeler's File commands through
+AT-SPI in all five shipped languages at all three reference sizes. Escape
+restored focus to File, and activating Open model over AT-SPI loaded the
+selected file through the local path dialog. This was a protocol-level
+test of the native provider. The participant checks remain open.
+[File menu verification](evidence/native-file-menu.md)
+
 ## Reproduce
 
 Build with installed Plainroot libraries available through `pkg-config` and
