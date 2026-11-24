@@ -1,0 +1,7 @@
+build,refresh_gap,samples,median_action_to_first_queue_ms,median_worker_render_ms,median_post_present_call_ms,median_feedback_after_presentation_ms
+initial,1,282,1.375,6.010,9.152,0.013
+initial,2,17,1.518,8.084,23.876,0.299
+original,1,259,0.591,2.425,13.914,-0.317
+original,2,40,1.595,6.599,24.839,0.117
+refreshed,1,45,1.297,4.464,10.723,-0.094
+refreshed,2,254,1.592,6.476,24.972,0.156

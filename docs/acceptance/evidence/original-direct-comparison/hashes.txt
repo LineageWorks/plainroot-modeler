@@ -1,0 +1,19 @@
+Shared probe and fixture
+c383b587d77b71854046f58d76884edfd53a1bb3b0084dd9261b5c7cd6d1b4b6  modeler-presentation-probe
+1aab76f34972a12f7ef399e02fda3d3508d19b5930b639dea789d1eb3cfe4b03  scale-100.model.json
+
+original
+82a6bf469e6c12d1a9d12af61d95cd0b11cd66a15f1a0fd4fc7e6a55aff9892a  lib/libplainroot-ui.so.0
+bb5f01fe0bf1b772a5f280fe6a4aed5b6a7ec3dbe16492403cc10f37c35a03a6  lib/libplainroot-toolkit.so.0
+357038c2c45a1029e4a1722cdf0b544cf7167acd9494d15a5ecc10d92be787ac  lib/libplainroot-gfx-vulkan.so.0
+ac86a1a824df78ef7856266b52c14ac3a0f27fd367eeffab2cf36dda1bb23ff2  lib/libplainroot-wayland.so.0
+Digest of sorted shader SHA-256 listing from the installed prefix
+e200cd563e6cc7293b5a83b839cbcdcad014042d13fc81682d2f5db8090f4f6e  -
+
+refreshed
+883ff09a5322822b799d4a2bf5548357404c595e4dec01e053ea7a79c4af57ec  lib/libplainroot-ui.so.0
+d6af6c853c77d0ed586a4409cd4ee0894447a2ffe5400a2fc7969207f2516d0a  lib/libplainroot-toolkit.so.0
+357038c2c45a1029e4a1722cdf0b544cf7167acd9494d15a5ecc10d92be787ac  lib/libplainroot-gfx-vulkan.so.0
+ac86a1a824df78ef7856266b52c14ac3a0f27fd367eeffab2cf36dda1bb23ff2  lib/libplainroot-wayland.so.0
+Digest of sorted shader SHA-256 listing from the installed prefix
+e200cd563e6cc7293b5a83b839cbcdcad014042d13fc81682d2f5db8090f4f6e  -

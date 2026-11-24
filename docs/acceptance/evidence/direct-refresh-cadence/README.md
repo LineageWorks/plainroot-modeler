@@ -67,3 +67,8 @@ The follow-up tested the installed Hyprland renderer and alternate
 scheduler in a private Wayland-backed session. It found a small paired
 timing difference while the physical output's commit and flip path
 remained unobserved. [Nested scheduler comparison](../hyprland-scheduling/)
+
+A five-pair physical comparison retested the original native build
+that had passed all five trials and the refreshed study build. Both
+showed two-interval cadence in the majority of updates and missed the
+target in every matched run. [Original and refreshed comparison](../original-direct-comparison/)
