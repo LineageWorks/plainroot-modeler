@@ -7,9 +7,14 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
+#include <mutex>
+#include <optional>
 #include <string_view>
+#include <thread>
 
 namespace plainroot::modeler {
 namespace {
@@ -45,6 +50,61 @@ double quantile(std::vector<double> samples, double fraction) {
 constexpr int warmup = 30;
 constexpr int sample_count = 300;
 constexpr std::uint64_t nanoseconds_per_second = 1'000'000'000;
+constexpr unsigned phase_bins = 8;
+
+std::uint64_t presented_at(
+    const plainroot_toolkit_presentation_feedback_v1 &feedback) {
+  const auto seconds =
+      (static_cast<std::uint64_t>(feedback.seconds_high) << 32) |
+      feedback.seconds_low;
+  return seconds * nanoseconds_per_second + feedback.nanoseconds;
+}
+
+std::optional<std::uint64_t> presentation_clock(std::uint32_t id) {
+  timespec timestamp{};
+  if (clock_gettime(static_cast<clockid_t>(id), &timestamp) != 0)
+    return std::nullopt;
+  return static_cast<std::uint64_t>(timestamp.tv_sec) *
+             nanoseconds_per_second +
+         timestamp.tv_nsec;
+}
+
+// Keep the event loop available to dispatch Wayland events while waiting.
+class PhasePacer {
+public:
+  PhasePacer(plainroot_toolkit_application *app,
+             plainroot_toolkit_application_task_fn task, void *data)
+      : worker_([this, app, task, data](std::stop_token stop) {
+          std::unique_lock lock(mutex_);
+          while (changed_.wait(lock, stop,
+                               [this] { return deadline_.has_value(); })) {
+            const auto deadline = *deadline_;
+            changed_.wait_until(lock, stop, deadline, [] { return false; });
+            if (stop.stop_requested())
+              return;
+            deadline_.reset();
+            lock.unlock();
+            if (plainroot_toolkit_application_post_v1(app, task, data, nullptr) !=
+                PLAINROOT_TOOLKIT_RESULT_OK) {
+              std::fputs("could not post a timed probe action\n", stderr);
+              std::_Exit(1);
+            }
+            lock.lock();
+          }
+        }) {}
+
+  void arm(Clock::time_point deadline) {
+    std::lock_guard lock(mutex_);
+    deadline_ = deadline;
+    changed_.notify_one();
+  }
+
+private:
+  std::mutex mutex_;
+  std::condition_variable_any changed_;
+  std::optional<Clock::time_point> deadline_;
+  std::jthread worker_;
+};
 
 } // namespace
 
@@ -63,6 +123,12 @@ struct PresentationProbe {
   std::vector<double> zoom{};
   bool complete{};
   bool failed{};
+  std::optional<PhasePacer> pacer{};
+  plainroot_toolkit_window *phase_window{};
+  std::optional<plainroot_toolkit_presentation_feedback_v1> pending_action{};
+  unsigned phase_bin{};
+  std::uint64_t nominal_phase_ns{};
+  std::int64_t actual_phase_ns{};
 
   bool focus_canvas() {
     auto *widget = workspace.canvas_.widget();
@@ -116,7 +182,8 @@ struct PresentationProbe {
     const bool dropped = feedback.outcome == PLAINROOT_TOOLKIT_PRESENTATION_DISCARDED;
     if (dropped)
       ++discarded;
-    if (frame_watermark && feedback.frame_sequence <= frame_watermark) {
+    if (pending_action ||
+        (frame_watermark && feedback.frame_sequence <= frame_watermark)) {
       ++ignored_feedback;
       return;
     }
@@ -148,13 +215,13 @@ struct PresentationProbe {
                   "refresh_ns=%u\n",
                   cold_ms, private_kib(), state.width, state.height,
                   state.scale, feedback.refresh_nanoseconds);
-      std::puts("sample,action,frame,action_to_present_ms,action_ns,frame_watermark");
+      std::fputs("sample,action,frame,action_to_present_ms,action_ns,frame_watermark",
+                 stdout);
+      if (pacer)
+        std::fputs(",phase_bin,nominal_phase_ns,actual_phase_ns", stdout);
+      std::putchar('\n');
     } else {
-      const std::uint64_t seconds =
-          (static_cast<std::uint64_t>(feedback.seconds_high) << 32) |
-          feedback.seconds_low;
-      const auto presented_ns =
-          seconds * nanoseconds_per_second + feedback.nanoseconds;
+      const auto presented_ns = presented_at(feedback);
       if (presented_ns < action_ns) {
         failed = true;
         plainroot_toolkit_window_request_close(window);
@@ -169,9 +236,12 @@ struct PresentationProbe {
           if (dispatch_canvas_input)
             action = index % 4 == 0 ? "pan-key" : "pan-scroll";
         }
-        std::printf("%u,%s,%lu,%.3f,%lu,%lu\n", index - warmup,
-                    action, feedback.frame_sequence, latency,
-                    action_ns, frame_watermark);
+        std::printf("%u,%s,%lu,%.3f,%lu,%lu", index - warmup, action,
+                    feedback.frame_sequence, latency, action_ns, frame_watermark);
+        if (pacer)
+          std::printf(",%u,%lu,%ld", phase_bin, nominal_phase_ns,
+                      actual_phase_ns);
+        std::putchar('\n');
         samples.push_back(latency);
         (is_pan ? pan : zoom).push_back(latency);
       }
@@ -191,7 +261,45 @@ struct PresentationProbe {
       plainroot_toolkit_window_request_close(window);
       return;
     }
+    if (pacer)
+      schedule_action(window, feedback);
+    else
+      run_action(window, feedback);
+  }
 
+  void schedule_action(
+      plainroot_toolkit_window *window,
+      const plainroot_toolkit_presentation_feedback_v1 &feedback) {
+    const auto now = presentation_clock(feedback.clock_id);
+    if (!now || !feedback.refresh_nanoseconds) {
+      std::fputs("phase sweep needs a presentation clock and refresh interval\n",
+                 stderr);
+      failed = true;
+      plainroot_toolkit_window_request_close(window);
+      return;
+    }
+    // Pair pan and zoom at each offset. Rotate the bins each cycle to sample
+    // keyboard and scroll pans in every bin.
+    const auto pair = index / 2;
+    phase_bin = (pair + pair / phase_bins) % phase_bins;
+    nominal_phase_ns = static_cast<std::uint64_t>(feedback.refresh_nanoseconds) *
+                       phase_bin / phase_bins;
+    const auto target = presented_at(feedback) + nominal_phase_ns;
+    const auto delay = target > *now ? target - *now : 0;
+    phase_window = window;
+    pending_action = feedback;
+    pacer->arm(Clock::now() + std::chrono::nanoseconds(delay));
+  }
+
+  static void dispatch_phase_action(void *data) {
+    auto &probe = *static_cast<PresentationProbe *>(data);
+    const auto feedback = *probe.pending_action;
+    probe.pending_action.reset();
+    probe.run_action(probe.phase_window, feedback);
+  }
+
+  void run_action(plainroot_toolkit_window *window,
+                  const plainroot_toolkit_presentation_feedback_v1 &feedback) {
     // This probe dispatches synthetic input into its own UI context. Prepare
     // the keyboard target before timing because the compositor can clear it.
     if (dispatch_canvas_input && index % 4 == 0 && !focus_canvas()) {
@@ -201,22 +309,21 @@ struct PresentationProbe {
       return;
     }
 
-    timespec timestamp{};
-    if (clock_gettime(static_cast<clockid_t>(feedback.clock_id), &timestamp) !=
-        0) {
+    const auto timestamp = presentation_clock(feedback.clock_id);
+    if (!timestamp) {
       failed = true;
       plainroot_toolkit_window_request_close(window);
       return;
     }
-    // Explicit redraw is deferred during presentation dispatch. The next
-    // feedback can still belong to a frame that was in flight before this
-    // action, so remember the latest request, including undelivered ones.
+    // Feedback can arrive for a frame already in flight before this action.
+    // Include undelivered requests in the watermark.
     frame_watermark = std::max(
         feedback.frame_sequence,
         plainroot_toolkit_window_last_frame_sequence_v1(window));
-    action_ns = static_cast<std::uint64_t>(timestamp.tv_sec) *
-                    nanoseconds_per_second +
-                timestamp.tv_nsec;
+    action_ns = *timestamp;
+    if (pacer)
+      actual_phase_ns = static_cast<std::int64_t>(action_ns) -
+                        static_cast<std::int64_t>(presented_at(feedback));
     if (index % 2 == 0 && dispatch_canvas_input) {
       if (!pan_with_input()) {
         std::fprintf(stderr, "canvas input did not pan the view\n");
@@ -244,10 +351,20 @@ int main(int argc, char **argv) {
   using namespace plainroot::modeler;
   const auto started = Clock::now();
   std::setvbuf(stdout, nullptr, _IOLBF, 0);
-  const bool dispatch_canvas_input =
-      argc == 3 && std::string_view(argv[2]) == "--canvas-input";
-  if (argc != 2 && !dispatch_canvas_input) {
-    std::fprintf(stderr, "usage: %s FIXTURE [--canvas-input]\n", argv[0]);
+  bool dispatch_canvas_input = false;
+  bool phase_sweep = false;
+  bool valid_arguments = argc >= 2;
+  for (int i = 2; i < argc; ++i) {
+    const std::string_view argument(argv[i]);
+    if (argument == "--canvas-input" && !dispatch_canvas_input)
+      dispatch_canvas_input = true;
+    else if (argument == "--phase-sweep" && !phase_sweep)
+      phase_sweep = true;
+    else
+      valid_arguments = false;
+  }
+  if (!valid_arguments) {
+    std::fprintf(stderr, "usage: %s FIXTURE [--canvas-input] [--phase-sweep]\n", argv[0]);
     return 2;
   }
   std::string log_error;
@@ -327,6 +444,9 @@ int main(int argc, char **argv) {
   }
   workspace.attach(window);
   PresentationProbe probe{workspace, started, dispatch_canvas_input};
+  if (phase_sweep)
+    probe.pacer.emplace(app.get(), PresentationProbe::dispatch_phase_action,
+                        &probe);
   plainroot_toolkit_window_set_presentation_callback_v1(
       window,
       [](void *data, plainroot_toolkit_window *window,
@@ -336,6 +456,7 @@ int main(int argc, char **argv) {
       &probe);
   const auto result = plainroot_toolkit_application_run_v1(
       app.get(), error.data(), error.size());
+  probe.pacer.reset();
   plainroot_toolkit_window_destroy(window);
   if (result != PLAINROOT_TOOLKIT_RESULT_OK)
     std::fprintf(stderr, "%s\n", error.data());
