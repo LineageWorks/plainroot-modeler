@@ -1,5 +1,9 @@
 # Local Odilia speech check
 
+The next review build verified native keyboard edits and reproduced speech
+with a reader that consumes the edit events.
+[Native editing evidence](../native-text-events/)
+
 On 2026-11-24, the installed Modeler release from `c9ee383` ran in a
 private Hyprland Wayland session at 1366×768 and `en_US.UTF-8`. UI
 `f2a670e5e6dc1f82bed119696627f90f9753de21` was held constant.
@@ -45,7 +49,7 @@ which this Odilia revision rejected.
 
 Both completed Odilia runs reread some initial text after the mixed-script
 replacement. This Odilia revision registers for caret movement and omits
-text-change events. Toolkit's bridge currently publishes text-change
+text-change events. Toolkit 0.22.20 publishes text-change
 signals for AT-SPI edits, and the native keyboard Backspace produced the
 updated field value through direct queries. The probe read the proposal
 body directly. Reading the proposal with the screen reader's own commands,

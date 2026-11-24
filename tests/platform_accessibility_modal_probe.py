@@ -163,7 +163,7 @@ def check_review(window, transcript, events, geometry, cache):
           flush=True)
 
 
-def check_window_reactivation(name, text, modeler_pid, peer_pid):
+def check_window_reactivation(name, text, modeler_pid, peer_pid, native_events):
     def hypr_dispatch(action):
         result = subprocess.check_output(["hyprctl", "dispatch", action], text=True,
                                          timeout=3)
@@ -173,6 +173,10 @@ def check_window_reactivation(name, text, modeler_pid, peer_pid):
         result = subprocess.check_output(["hyprctl", "-j", "activewindow"], text=True,
                                          timeout=3)
         return json.loads(result).get("pid")
+
+    def send_key(key, modifiers=""):
+        hypr_dispatch(f'hl.dsp.send_shortcut({{ mods = "{modifiers}", key = "{key}", '
+                      f'window = "pid:{modeler_pid}" }})')
 
     def focused():
         name.clear_cache_single()
@@ -187,15 +191,48 @@ def check_window_reactivation(name, text, modeler_pid, peer_pid):
     wait_for(focused, "focus returned to the Name field")
     selection = Atspi.Text.get_selection(text, 0)
     assert (selection.start_offset, selection.end_offset) == (1, 3)
-    hypr_dispatch(f'hl.dsp.send_shortcut({{ mods = "", key = "BackSpace", '
-                  f'window = "pid:{modeler_pid}" }})')
+    if native_events is not None:
+        native_events.clear()
+    send_key("BackSpace")
     wait_for(lambda: Atspi.Text.get_text(text, 0, -1) == "A🙂",
              "compositor BackSpace edited the restored field")
     print("Wayland window switching restored the Name field and its selection. "
           "Compositor BackSpace edited the selected text.", flush=True)
+    if native_events is None:
+        return
+
+    def received(kind, offset=None):
+        return any(event[0] == kind and (offset is None or event[1] == offset)
+                   for event in native_events)
+
+    wait_for(lambda: ("object:text-changed:delete", 1, 2, "éא") in native_events
+             and received("object:text-caret-moved", 1)
+             and received("object:text-selection-changed"),
+             "native deletion reports Unicode offset, length, and text")
+    native_events.clear()
+    send_key("Left")
+    wait_for(lambda: received("object:text-caret-moved", 0),
+             "native caret navigation emits its new offset")
+    assert not received("object:text-changed:delete")
+    native_events.clear()
+    send_key("Right", "SHIFT")
+    wait_for(lambda: received("object:text-caret-moved", 1)
+             and received("object:text-selection-changed"),
+             "native selection navigation emits caret and selection events")
+    selection = Atspi.Text.get_selection(text, 0)
+    assert (selection.start_offset, selection.end_offset) == (0, 1)
+    native_events.clear()
+    send_key("x")
+    wait_for(lambda: ("object:text-changed:delete", 0, 1, "A") in native_events
+             and ("object:text-changed:insert", 0, 1, "x") in native_events,
+             "native typing reports the replaced and inserted characters")
+    assert Atspi.Text.get_text(text, 0, -1) == "x🙂"
+    print("AT-SPI received native deletion of two Unicode characters and "
+          "separate caret and selection movement from compositor keys. Typing "
+          "reported the replaced and inserted characters.", flush=True)
 
 
-def check_text_edit(window, events, geometry, modeler_pid, focus_peer):
+def check_text_edit(window, events, geometry, modeler_pid, focus_peer, native_events):
     activate(window, "Reader", Atspi.Role.TREE_ITEM)
     activate(window, "Edit properties")
     properties = dialog(window, "Model properties")
@@ -225,7 +262,7 @@ def check_text_edit(window, events, geometry, modeler_pid, focus_peer):
     selection = Atspi.Text.get_selection(text, 0)
     assert (selection.start_offset, selection.end_offset) == (1, 3)
     if focus_peer:
-        check_window_reactivation(name, text, modeler_pid, focus_peer)
+        check_window_reactivation(name, text, modeler_pid, focus_peer, native_events)
         assert edit.set_text_contents("Aéא🙂")
     assert text.set_caret_offset(2) and text.get_caret_offset() == 2
     assert edit.delete_text(1, 2)
@@ -251,7 +288,11 @@ def main():
                         help="verify bulk cache transitions on Toolkit 0.22.20 or later")
     parser.add_argument("--focus-peer", type=int,
                         help="second window PID in an isolated Hyprland debug session")
+    parser.add_argument("--native-text-events", action="store_true",
+                        help="verify compositor-driven text and selection events")
     args = parser.parse_args()
+    if args.native_text_events and not args.focus_peer:
+        parser.error("--native-text-events requires --focus-peer")
     if args.focus_peer:
         runtime = os.environ.get("PLAINROOT_DEBUG_SESSION_RUNTIME_DIR")
         if not runtime or runtime != os.environ.get("XDG_RUNTIME_DIR"):
@@ -261,8 +302,17 @@ def main():
     Atspi.set_timeout(1200, 3500)
     assert Atspi.init() == 0
     events = []
-    listener = Atspi.EventListener.new(lambda event: events.append(event.type))
-    signals = ("object:children-changed", "object:text-changed", "object:text-caret-moved")
+    native_events = [] if args.native_text_events else None
+
+    def receive(event):
+        events.append(event.type)
+        if native_events is not None and event.type.startswith("object:text-"):
+            native_events.append((event.type, event.detail1, event.detail2, event.any_data))
+
+    listener = Atspi.EventListener.new(receive)
+    signals = ["object:children-changed", "object:text-changed", "object:text-caret-moved"]
+    if args.native_text_events:
+        signals.append("object:text-selection-changed")
     try:
         for signal in signals:
             assert listener.register(signal)
@@ -270,7 +320,8 @@ def main():
         window, = children(app)
         cache = BulkCache(args.modeler_pid) if args.cache else None
         check_review(window, args.mcp_transcript, events, args.geometry, cache)
-        check_text_edit(window, events, args.geometry, args.modeler_pid, args.focus_peer)
+        check_text_edit(window, events, args.geometry, args.modeler_pid, args.focus_peer,
+                        native_events)
     finally:
         for signal in signals:
             listener.deregister(signal)

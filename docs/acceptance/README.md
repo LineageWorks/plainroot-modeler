@@ -15,7 +15,7 @@ This report records local verification and the remaining participant checks.
 | MCP review | Pass locally | Proposal tests cover no mutation before approval, reject, stale revisions, identical retries, conflicting request IDs, missing IDs, invalid mixed batches, and a single exact undo of an accepted batch. The [external SDK probe](../../tests/mcp_sdk_probe.py) exercised submission, approval through the native window, reading both scopes, and undo. |
 | Scale and installation | Installation passes. Current physical timing is open. | Both scale fixtures preserve edits, pick stable IDs, and undo exactly. The independent release checkout passed all seven tests against installed libraries. The earlier UI build met the 33.3 ms target in all five medium runs. In the new comparison, both builds exceeded the target. See [Physical presentation measurements](evidence/physical-focus-sweep/). |
 | Six-person formative study | Open | Use the [participant and moderation sheet](formative-session.md). |
-| Platform screen reader | Protocol and partial local speech verified | An independent AT-SPI client completed proposal review and mixed-script editing. Odilia spoke dialog controls, restored focus, and the initial entry value. It read stale text after edits. The [participant screen-reader session](platform-screen-reader-session.md) remains open. |
+| Platform screen reader | Native events and diagnostic speech verified | An independent AT-SPI client completed proposal review and verified native mixed-script edits and caret motion. A diagnostic Odilia build spoke updated text. The reader's original event handling still spoke the initial text. The [participant screen-reader session](platform-screen-reader-session.md) remains open. |
 
 The German, Russian, Arabic, and Hebrew catalogs passed `msgfmt --check` and
 comparison against the extracted English messages. The installed binary
@@ -83,6 +83,12 @@ cache and produced focus announcements through Speech Dispatcher and
 eSpeak NG in a private session. The speech trace records stale edited text
 and covers focus announcements. The protocol probe read the review body.
 [Local speech evidence](evidence/odilia/)
+
+UI `251ccdc` and Toolkit `e5f8cc4` publish native text, caret, and
+selection changes. An independent client verified the change payloads
+after compositor shortcuts. The diagnostic Odilia build consumed
+those events and spoke the typed text on subsequent caret movement.
+[Native editing evidence](evidence/native-text-events/)
 
 To repeat the registration check in an isolated desktop session, run the
 installed Modeler with the Toolkit review library. Use `gtk4-demo` as the

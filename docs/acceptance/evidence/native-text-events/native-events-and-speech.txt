@@ -1,0 +1,60 @@
+Toolkit 0.22.20 protocol regression (exit 1)
+Wayland window switching restored the Name field and its selection. Compositor BackSpace edited the selected text.
+AssertionError: native deletion reports Unicode offset, length, and text
+
+Toolkit 0.22.21, original Odilia cache and event handling (exit 0)
+0.033613538s ["Welcome to Odilia!"]
+2.533038395s ["Cancel button"]
+3.542476494s ["Proposals button"]
+6.754255689s ["Reader entry"]
+8.757737819s ["Read"]
+9.561057112s ["d"]
+9.588685763s ["Reader entry"]
+9.605854498s ["ea"]
+10.316975070s ["R"]
+11.030668673s ["R"]
+11.050943189s ["R"]
+11.764060013s ["R"]
+12.468084119s ["ead"]
+12.472236248s ["ad"]
+13.274869350s ["e"]
+13.276810839s ["e"]
+14.092186027s ["Edit properties button"]
+409,562 captured PCM bytes
+
+Toolkit 0.22.21, diagnostic Odilia text event handling (exit 0)
+0.028436792s ["Welcome to Odilia!"]
+1.460929443s ["Proposal combo box"]
+2.501541357s ["Cancel button"]
+3.508675069s ["Proposals button"]
+6.688540095s ["Reader entry"]
+8.713211375s ["Aéא🙂"]
+9.534671191s ["🙂"]
+9.588510426s ["Aéא🙂 entry"]
+9.606769652s ["🙂"]
+10.323407331s ["A"]
+11.050975694s ["A"]
+11.075051865s ["x"]
+11.811179954s ["x"]
+12.520192360s ["éא🙂"]
+12.522202609s ["א🙂"]
+13.319285524s ["א"]
+13.320873807s ["é"]
+14.151845018s ["Edit properties button"]
+688,566 captured PCM bytes
+
+Independent native-window probe (exit 0)
+AT-SPI round-tripped a visible character and range in the review paragraph.
+AT-SPI bulk cache reports the active scope, consistent child indices, and restored workspace object identities.
+AT-SPI traversed both proposal dialogs, read both edit scopes, blocked the background action, approved the proposal, restored focus, and undid it.
+AT-SPI round-tripped all four mixed-script characters in window coordinates and checked the parent-coordinate form.
+Wayland window switching restored the Name field and its selection. Compositor BackSpace edited the selected text.
+AT-SPI received native deletion of two Unicode characters and separate caret and selection movement from compositor keys. Typing reported the replaced and inserted characters.
+AT-SPI read Unicode offsets, moved the caret and selection, edited the shared name through Modeler, and undid the edit.
+
+Independent MCP client (exit 0)
+Negotiated 2025-11-25
+Pending and unchanged. Accept the proposal in Modeler.
+{"accepted": {"requestId": "sdk-1", "status": "accepted", "retry": false, "baseRevision": 2, "acceptedRevision": 3}, "context": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [110.0, 120.0]}, "container": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [28.0, 160.0]}}
+Use Undo in Modeler.
+GUI undo matches baseline model at revision 2
