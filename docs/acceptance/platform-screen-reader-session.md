@@ -5,13 +5,13 @@ settings. Verify that the reader reports keyboard focus and editable text in
 an application it already supports on the same desktop session.
 
 Use the installed Modeler with the Plainroot UI and Toolkit revisions recorded
-in the window reactivation evidence. Start Modeler with
+in the local speech evidence. Start Modeler with
 `PLAINROOT_TOOLKIT_ATSPI=1`, and follow the formative setup to open a copy
 of the Notes model with a pending proposal. Leave the desktop screen reader
 running before Modeler opens. Start with the English UI so the control names
 below match the application. Record the screen reader and its version, the
 compositor, the Modeler, UI, and Toolkit revisions, and the locale.
-[Bridge revisions](evidence/window-reactivation/) · [Fixture and proposal setup](formative-session.md)
+[Bridge revisions](evidence/odilia/) · [Fixture and proposal setup](formative-session.md)
 
 | Task | What to check in speech or braille | Result to verify |
 | --- | --- | --- |
@@ -29,5 +29,5 @@ reader and its speech or braille settings support that language.
 | --- | --- | --- | --- |
 | | | | |
 
-The protocol probes are recorded separately from this session.
-[AT-SPI transcripts](evidence/atspi-geometry/)
+Protocol and local speech transcripts are available for comparison.
+[AT-SPI transcripts](evidence/atspi-geometry/) · [Odilia speech transcript](evidence/odilia/)

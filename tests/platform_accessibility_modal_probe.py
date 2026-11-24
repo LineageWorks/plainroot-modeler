@@ -8,6 +8,8 @@ from pathlib import Path
 import subprocess
 import time
 
+from gi.repository import Gio
+
 from platform_accessibility_tree_probe import Atspi, GLib, children, find, find_application
 
 
@@ -39,6 +41,54 @@ def dialog(window, title):
     return active
 
 
+class BulkCache:
+    def __init__(self, pid):
+        session = Gio.bus_get_sync(Gio.BusType.SESSION)
+        address, = session.call_sync(
+            "org.a11y.Bus", "/org/a11y/bus", "org.a11y.Bus", "GetAddress",
+            None, GLib.VariantType.new("(s)"), Gio.DBusCallFlags.NONE, 1500,
+        ).unpack()
+        self.bus = Gio.DBusConnection.new_for_address_sync(
+            address, Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT
+            | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION, None,
+        )
+        names, = self.call("org.freedesktop.DBus", "/org/freedesktop/DBus",
+                           "org.freedesktop.DBus", "ListNames", None, "(as)")
+        self.sender, = (
+            name for name in names if name.startswith(":")
+            and self.call("org.freedesktop.DBus", "/org/freedesktop/DBus",
+                          "org.freedesktop.DBus", "GetConnectionUnixProcessID",
+                          GLib.Variant("(s)", (name,)), "(u)") == (pid,)
+        )
+
+    def call(self, sender, path, interface, method, arguments, response):
+        return self.bus.call_sync(
+            sender, path, interface, method, arguments, GLib.VariantType.new(response),
+            Gio.DBusCallFlags.NONE, 1500,
+        ).unpack()
+
+    def check(self, expected_scope, expected_controls, hidden_controls=()):
+        rows, = self.call(self.sender, "/org/a11y/atspi/cache", "org.a11y.atspi.Cache",
+                          "GetItems", None, "(a((so)(so)(so)iiassusau))")
+        app_ref = (self.sender, "/org/a11y/atspi/accessible/root")
+        objects = {tuple(row[0]): row for row in rows}
+        assert len(objects) == len(rows) and app_ref in objects
+        child_indices = {reference: [] for reference in objects}
+        for reference, app, parent, index, _, interfaces, _, _, _, states in rows:
+            assert reference[0] == self.sender and tuple(app) == app_ref
+            assert "org.a11y.atspi.Accessible" in interfaces and len(states) == 2
+            if tuple(reference) != app_ref:
+                child_indices[tuple(parent)].append(index)
+        for reference, row in objects.items():
+            assert sorted(child_indices[reference]) == list(range(row[4])), row
+        dialogs = [row[6] for row in rows if row[7] == Atspi.Role.DIALOG]
+        assert dialogs == ([] if expected_scope is None else [expected_scope]), dialogs
+        names = {row[6] for row in rows}
+        assert set(expected_controls) <= names, names
+        assert not set(hidden_controls) & names, names
+        return {row[6]: tuple(row[0]) for row in rows if row[6] in expected_controls}
+
+
 def paragraph(node):
     pending = children(node)
     while pending:
@@ -58,11 +108,15 @@ def character_box(text, offset, coordinates=Atspi.CoordType.WINDOW):
     return rect
 
 
-def check_review(window, transcript, events, geometry):
+def check_review(window, transcript, events, geometry, cache):
     workspace, = children(window)
     workspace_id = workspace.get_accessible_id()
+    if cache:
+        workspace_objects = cache.check(None, ("Search model", "Proposals"))
     button = activate(window, "Proposals")
     chooser = dialog(window, "Proposals")
+    if cache:
+        cache.check("Proposals", ("Review",), ("Search model",))
     try:
         background_action = button.get_action_iface().do_action(0)
     except GLib.Error:
@@ -75,6 +129,8 @@ def check_review(window, transcript, events, geometry):
     assert "Shared rename" in summary and "Position in one view" in summary
     assert "Subscriber" in summary
     assert body.get_editable_text_iface() is None
+    if cache:
+        cache.check("Review proposal", ("Accept proposal",), ("Search model", "Review"))
     if geometry:
         text = body.get_text_iface()
         first = next(index for index, character in enumerate(summary) if not character.isspace())
@@ -89,6 +145,11 @@ def check_review(window, transcript, events, geometry):
     wait_for(lambda: "Use Undo in Modeler." in transcript.read_text(), "MCP approval")
     restored, = children(window)
     assert restored.get_accessible_id() == workspace_id
+    if cache:
+        assert cache.check(None, ("Search model", "Proposals"),
+                           ("Accept proposal",)) == workspace_objects
+        print("AT-SPI bulk cache reports the active scope, consistent child indices, "
+              "and restored workspace object identities.", flush=True)
     button.clear_cache_single()
     assert button.get_state_set().contains(Atspi.StateType.FOCUSED)
     wait_for(lambda: any("children-changed:add" in event for event in events)
@@ -186,6 +247,8 @@ def main():
     parser.add_argument("modeler_pid", type=int)
     parser.add_argument("mcp_transcript", type=Path)
     parser.add_argument("--geometry", action="store_true")
+    parser.add_argument("--cache", action="store_true",
+                        help="verify bulk cache transitions on Toolkit 0.22.20 or later")
     parser.add_argument("--focus-peer", type=int,
                         help="second window PID in an isolated Hyprland debug session")
     args = parser.parse_args()
@@ -205,7 +268,8 @@ def main():
             assert listener.register(signal)
         app = wait_for(lambda: find_application(args.modeler_pid), "AT-SPI registration")
         window, = children(app)
-        check_review(window, args.mcp_transcript, events, args.geometry)
+        cache = BulkCache(args.modeler_pid) if args.cache else None
+        check_review(window, args.mcp_transcript, events, args.geometry, cache)
         check_text_edit(window, events, args.geometry, args.modeler_pid, args.focus_peer)
     finally:
         for signal in signals:

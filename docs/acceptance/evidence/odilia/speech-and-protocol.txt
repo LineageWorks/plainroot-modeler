@@ -1,0 +1,62 @@
+Toolkit 0.22.19, original cache lookup
+Bulk replies with zero rows: 42
+Bulk replies with rows: 0
+0.029053451s ["Welcome to Odilia!"]
+44,264 captured PCM bytes
+
+Toolkit 0.22.20, default debug stack
+Bulk replies with zero rows: 0
+Bulk replies with rows: 3
+0.032422597s ["Welcome to Odilia!"]
+fatal runtime error: stack overflow, aborting
+44,264 captured PCM bytes
+
+Toolkit 0.22.20, original cache lookup, 16 MiB debug stack
+Bulk replies with zero rows: 0
+Bulk replies with rows: 1
+0.080821098s ["Welcome to Odilia!"]
+2.510957635s ["Cancel button"]
+3.522147949s ["Proposals button"]
+6.719133165s ["Reader entry"]
+8.748409071s ["Read"]
+9.567288801s ["d"]
+9.623836350s ["Reader entry"]
+9.644858485s ["d"]
+9.646407561s ["ad"]
+10.454959891s ["e"]
+10.463224797s ["e"]
+11.285116949s ["Edit properties button"]
+321,658 captured PCM bytes
+
+Toolkit 0.22.20, diagnostic cache keys, 16 MiB debug stack
+Bulk replies with zero rows: 0
+Bulk replies with rows: 1
+0.044614532s ["Welcome to Odilia!"]
+1.481857573s ["Proposal combo box"]
+2.520634749s ["Cancel button"]
+3.532432116s ["Proposals button"]
+6.731209614s ["Reader entry"]
+8.748892432s ["Read"]
+9.565929091s ["d"]
+9.597996952s ["Reader entry"]
+9.620352219s ["d"]
+9.622658136s ["ad"]
+10.429918029s ["e"]
+10.432198030s ["e"]
+11.261842544s ["Edit properties button"]
+378,180 captured PCM bytes
+
+Independent native-window probe
+AT-SPI round-tripped a visible character and range in the review paragraph.
+AT-SPI bulk cache reports the active scope, consistent child indices, and restored workspace object identities.
+AT-SPI traversed both proposal dialogs, read both edit scopes, blocked the background action, approved the proposal, restored focus, and undid it.
+AT-SPI round-tripped all four mixed-script characters in window coordinates and checked the parent-coordinate form.
+Wayland window switching restored the Name field and its selection. Compositor BackSpace edited the selected text.
+AT-SPI read Unicode offsets, moved the caret and selection, edited the shared name through Modeler, and undid the edit.
+
+Independent MCP client
+Negotiated 2025-11-25
+Pending and unchanged. Accept the proposal in Modeler.
+{"accepted": {"requestId": "sdk-1", "status": "accepted", "retry": false, "baseRevision": 2, "acceptedRevision": 3}, "context": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [110.0, 120.0]}, "container": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [28.0, 160.0]}}
+Use Undo in Modeler.
+GUI undo matches baseline model at revision 2
