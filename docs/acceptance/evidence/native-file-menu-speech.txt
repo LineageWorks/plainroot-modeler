@@ -1,0 +1,36 @@
+File menu speech rehearsal, 2026-11-24
+
+Modeler b5af354, Desktop 6a4cad0, UI 4a8b6fe, Toolkit b32d932.
+The English study build ran in private 1366×768 Wayland sessions.
+The same Modeler executable and libraries were used in both trials.
+Odilia 0.1.4 source revision 2267d76 used the private input stub,
+Speech Dispatcher, eSpeak NG, and an isolated PCM file sink.
+
+The compositor sent the keys to Modeler. The independent AT-SPI client
+observed focus on File, New model, Open model, Save, and Save as in that
+order. Escape closed the menu and restored File focus in both trials.
+Each session exited with status 0, and the Notes fixtures matched their
+starting bytes.
+
+Configuration-only reader, 237,656 captured PCM bytes
+New model menu item
+Open model menu item
+Save menu item
+Save as menu item
+
+The reader log received the focused event for the File object on Escape.
+Its bulk cache resolved the event to the application root. The focus
+speech handler discarded the resulting container role.
+
+Reader with the diagnostic bulk cache key correction, 306,118 PCM bytes
+File button
+New model menu item
+Open model menu item
+Save menu item
+Save as menu item
+File button
+
+The diagnostic changes Cache::prefetch_app in Odilia's cache/src/lib.rs
+to index each bulk row by its own object reference. The protocol and
+speech evidence cover a local rehearsal. Participant observations and
+braille coverage remain open.

@@ -41,7 +41,17 @@ trigger's focused state confirmed restoration after Escape. Live process
 maps omitted GTK, GDK, GLib, GIO, GObject, GModule, libadwaita, ATK, and the
 AT-SPI client library in every trial.
 
-The protocol test exercised the provider in isolation. Participant
-screen-reader or braille use and the six-person usability study remain
-open. The latest physical presentation results remain in the
+## Local File menu speech
+
+The refreshed study package verified the same four focus stops through
+Wayland keyboard input in private sessions. Odilia 0.1.4 spoke the four
+menu items. At Escape it received the restored File focus event
+and resolved it to the application root in its cache, so the trigger was
+silent. The diagnostic reader build keyed cache entries by their object
+references and spoke File after Escape. Both runs retained the same
+Modeler program and libraries.
+[Focus and speech record](native-file-menu-speech.txt)
+
+Participant screen-reader or braille use and the six-person usability
+study remain open. The latest physical presentation results are in the
 [native build acceptance record](native-dependencies/#physical-presentation-on-the-native-build).

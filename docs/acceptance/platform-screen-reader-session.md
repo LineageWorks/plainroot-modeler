@@ -20,7 +20,10 @@ PLAINROOT_TOOLKIT_ATSPI=1 python3 tests/start_formative_task.py 5
 Before the model tasks, open **File**, read its commands, and press Escape.
 Record the command names the reader reports and where focus lands after
 dismissal. The native provider checks already verified order and focus
-restoration through AT-SPI. Record the actual reader output here.
+restoration through AT-SPI. A local Odilia rehearsal recorded speech for
+all four commands and isolated a reader cache issue on focus restoration.
+Record the actual reader output with the participant's setup.
+[Local File menu speech](evidence/native-file-menu-speech.txt)
 
 | Task | What to check in speech or braille | Result to verify |
 | --- | --- | --- |
