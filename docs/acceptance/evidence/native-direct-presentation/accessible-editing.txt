@@ -1,0 +1,19 @@
+Independent accessibility client and external MCP SDK against the pinned Modeler install.
+Hyprland private Wayland and D-Bus session at 1366×768 logical pixels and 1× scale.
+Isolated Noto Sans, Noto Sans Arabic, and Noto Sans Hebrew Fontconfig profile.
+
+plainroot-gfx-vulkan-profile event=present-mode target=1 mode=wayland-dmabuf image_count=4 modifier=0x100000000000001
+AT-SPI round-tripped a visible character and range in the review paragraph.
+AT-SPI bulk cache reports the active scope, consistent child indices, and restored workspace object identities.
+AT-SPI traversed both proposal dialogs, read both edit scopes, blocked the background action, approved the proposal, restored focus, and undid it.
+AT-SPI round-tripped all four mixed-script characters in window coordinates and checked the parent-coordinate form.
+Wayland window switching restored the Name field and its selection. Compositor BackSpace edited the selected text.
+AT-SPI received native deletion of two Unicode characters and separate caret and selection movement from compositor keys. Typing reported the replaced and inserted characters.
+AT-SPI read Unicode offsets, moved the caret and selection, edited the shared name through Modeler, and undid the edit.
+
+External MCP SDK 1.25.0
+Negotiated 2025-11-25
+Pending and unchanged. Accept the proposal in Modeler.
+{"accepted": {"requestId": "sdk-1", "status": "accepted", "retry": false, "baseRevision": 2, "acceptedRevision": 3}, "context": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [110.0, 120.0]}, "container": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [28.0, 160.0]}}
+Use Undo in Modeler.
+GUI undo matches baseline model at revision 2 in both views

@@ -7,7 +7,9 @@ input device and text settings. Assign anonymous participant IDs.
 Start each task with a fresh window opened on a copy of
 [the Notes model](../../fixtures/notes.model.json). For task 5, use the
 [SDK probe](../../tests/mcp_sdk_probe.py) with MCP Python SDK 1.25.0. From
-the Modeler checkout, run the following with the installed Modeler on `PATH`.
+the Modeler checkout, run the following with the verified installed Modeler
+on `PATH`. Record the actual application and library revisions with the
+observations. [Reference build pins](evidence/native-direct-presentation/)
 
 ```sh
 session=$(mktemp -d "${XDG_RUNTIME_DIR}/modeler-study.XXXXXX")

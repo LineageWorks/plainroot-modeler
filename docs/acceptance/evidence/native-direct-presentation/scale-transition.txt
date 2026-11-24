@@ -1,0 +1,26 @@
+Window-backed Wayland scale transition on the pinned native install.
+
+Launch the Notes fixture inside an isolated nested Hyprland session at 1366×768.
+Keep its window-backed WAYLAND-1 output enabled. Apply the following command
+inside that session for SCALE=1, then 2, then 1. Wait for Toolkit to log the
+new configure and completed render before each capture.
+
+hyprctl eval "hl.monitor({output = \"WAYLAND-1\", mode = \"preferred\", position = \"0x0\", scale = $SCALE})"
+grim -o WAYLAND-1 "$CAPTURE"
+
+Run once with the pinned Gfx build and once with -Dwayland_dmabuf=disabled.
+initial: 1366×768 physical, 1366×768 logical at 1×. 1,049,086 of 1,049,088 RGB pixels match. Difference bounds (857, 29, 858, 31).
+dense: 1366×768 physical, 683×384 logical at 2×. 1,049,080 of 1,049,088 RGB pixels match. Difference bounds (415, 42, 419, 44).
+restored: 1366×768 physical, 1366×768 logical at 1×. 1,049,080 of 1,049,088 RGB pixels match. Difference bounds (900, 29, 904, 31).
+direct 1× restoration difference bounds (857, 29, 900, 31).
+fallback 1× restoration difference bounds (858, 29, 904, 31).
+
+direct presenter selections across configure generations
+plainroot-gfx-vulkan-profile event=present-mode target=1 mode=wayland-dmabuf image_count=4 modifier=0x100000000000001
+plainroot-gfx-vulkan-profile event=present-mode target=1 mode=wayland-dmabuf image_count=4 modifier=0x100000000000001
+plainroot-gfx-vulkan-profile event=present-mode target=1 mode=wayland-dmabuf image_count=4 modifier=0x100000000000001
+
+fallback presenter selections across configure generations
+plainroot-gfx-vulkan-profile event=present-mode target=1 mode=fifo image_count=3
+plainroot-gfx-vulkan-profile event=present-mode target=1 mode=fifo image_count=3
+plainroot-gfx-vulkan-profile event=present-mode target=1 mode=fifo image_count=3

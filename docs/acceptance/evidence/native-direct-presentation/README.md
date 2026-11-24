@@ -10,6 +10,7 @@ FIFO path is the fallback on unsupported configurations.
 | --- | --- |
 | Plainroot Modeler | `b5af354884aba019cb02f3f68dbaeed7c691ac1c` |
 | Plainroot Desktop review | `77ee1228354233c00ae2886d28882388dd8cc3fa` |
+| Plainroot UI 0.34.21 | `3aa339a705b50bed6b7402a9763c1af51192a4ee` |
 | Plainroot Toolkit 0.22.23 | `1f0f4cefb04f318328892fef123276bd717691e8` |
 | Plainroot Gfx Vulkan 0.5.2 | `439994ed5b1476b482ce6ccd6a302ea0478483b0` |
 
@@ -60,11 +61,19 @@ via FIFO. The `--fifo` control also completed 300 samples via FIFO.
 
 The installed app rendered the notes fixture on the physical display with
 both the direct path and the build-time FIFO fallback. The cropped captures
-matched at 1,759,671 of 1,761,020 RGB pixels (99.92%). In a nested session,
-Toolkit submitted a fresh direct frame after each resize and after a switch
-to 2× scale, then restored the original size. The nested screencopy showed
-the compositor background, so the visual comparison uses the physical
-display. [Direct capture](direct-context.png) · [FIFO fallback capture](fallback-context.png)
+matched at 1,759,671 of 1,761,020 RGB pixels (99.92%).
+[Direct capture](direct-context.png) · [FIFO fallback capture](fallback-context.png)
+
+The nested Hyprland compositor's window-backed `WAYLAND-1` output provided
+visible frames at 1× and 2× scale and after returning to 1×. Modeler moved
+from a 1366×768 logical window to 683×384 and back. Both backends rendered
+the compact workspace with the context nodes, relationship labels, and legend
+at 2×. The complete 2× captures matched at 1,049,080 of 1,049,088 RGB pixels.
+All differences were confined to the compositor's startup-warning underline.
+The same test confirmed restoration of the 1× workspace for both backends.
+The earlier headless-output run recorded frame submission at 768×1024 logical
+and 1536×2048 physical. Its screencopy showed the compositor background.
+[Direct 2× capture](direct-scale2-context.png) · [FIFO 2× capture](fallback-scale2-context.png) · [Comparison and commands](scale-transition.txt)
 
 All 15 combinations of three window sizes and five shipped languages passed
 the native File-menu probe. An independent D-Bus client checked menu order,
@@ -78,6 +87,13 @@ The installed library dependency audit and the live native workflow showed no
 GNOME toolkit or AT-SPI client libraries. The formative study and participant
 screen-reader and braille checks remain open.
 [Runtime transcript](runtime.txt) · [Linked libraries](linked-libraries.txt)
+
+An independent AT-SPI client repeated proposal review and mixed-script text
+editing against these exact installed libraries. It verified bulk cache scope
+and stable IDs, review text bounds, modal focus restoration, Unicode offset and
+selection events from compositor keys, and focus recovery after switching
+windows. The external MCP SDK verified both the accepted move and rename and
+their exact Undo. [Native accessibility transcript](accessible-editing.txt)
 
 ## Repeat the timing probe
 
