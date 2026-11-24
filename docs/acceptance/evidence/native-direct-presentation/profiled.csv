@@ -1,0 +1,4 @@
+run,samples,one_refresh,two_refreshes,three_plus_refreshes,worker_render_p50_ms,worker_render_p95_ms,post_handoff_p50_ms,post_handoff_p95_ms,action_p95_ms
+direct-100-trace,300,282,17,0,6.041,6.550,9.201,23.409,32.956
+disabled-100-trace,300,0,299,0,3.188,3.584,28.246,28.802,33.266
+fifo-100-trace,300,0,299,0,3.175,3.538,28.231,28.701,33.264

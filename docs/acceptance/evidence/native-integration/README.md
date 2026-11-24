@@ -74,7 +74,8 @@ were visible on the next refresh. This shows what direct presentation
 can achieve with a ready GPU-backed buffer. A follow-up exercised a
 fresh GPU draw and fence before each direct handoff.
 [Fresh Vulkan control](../fresh-vulkan/)
-The standard Modeler performance gate remains open.
+The later Toolkit presenter completed the reference timing gate.
+[Native direct presentation](../native-direct-presentation/)
 [Per-run results](physical.csv) · [Samples](samples/) · [DMA-BUF protocol trace](dmabuf-wayland.log.gz) · [Probe and fixture hashes](probe-sha256.txt)
 
 ### Reproduce the direct buffer controls

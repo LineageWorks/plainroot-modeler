@@ -1,0 +1,44 @@
+Native rendered frame at 1366x768 physical / 1366x768 logical, scale 1.
+Native rendered frame at 768x1024 physical / 768x1024 logical, scale 1.
+Native rendered frame at 1536x2048 physical / 768x1024 logical, scale 2.
+Native rendered frame at 1366x768 physical / 1366x768 logical, scale 1.
+
+Direct and FIFO fallback capture mode, respectively.
+plainroot-gfx-vulkan-profile event=present-mode target=1 mode=wayland-dmabuf image_count=4 modifier=0x100000000000001
+plainroot-gfx-vulkan-profile event=present-mode target=1 mode=fifo image_count=3
+
+15 installed File-menu cases on direct presentation.
+390x844-en menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+390x844-de menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+390x844-ru menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+390x844-ar menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+390x844-he menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+768x1024-en menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+768x1024-de menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+768x1024-ru menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+768x1024-ar menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+768x1024-he menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+1366x768-en menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+1366x768-de menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+1366x768-ru menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+1366x768-ar menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+1366x768-he menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+
+Private bus has no activatable file chooser or accessibility service.
+Save opened the native path form and persisted both C4 views.
+External MCP SDK approval and GUI Undo verified exact changes in both C4 views.
+Open model loaded the selected local file and rendered the changed person name.
+Live Modeler mappings omit GTK, GLib, GIO and the AT-SPI client library.
+
+gfx suite
+Ok:                44
+Fail:              0
+toolkit suite
+Ok:                16
+Fail:              0
+modeler suite
+Ok:                7
+Fail:              0
+Modeler suite with older Toolkit
+Ok:                7
+Fail:              0
