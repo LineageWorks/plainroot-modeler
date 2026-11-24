@@ -108,7 +108,70 @@ def character_box(text, offset, coordinates=Atspi.CoordType.WINDOW):
     return rect
 
 
-def check_review(window, transcript, events, geometry, cache):
+def open_review(window):
+    activate(window, "Proposals")
+    activate(dialog(window, "Proposals"), "Review")
+    return dialog(window, "Review proposal")
+
+
+def stale_record(transcript):
+    for line in transcript.read_text().splitlines():
+        if line.startswith('{"stale":') and line.endswith("}"):
+            return json.loads(line)
+    return None
+
+
+def model_row(window, name):
+    row = find(window, name, Atspi.Role.TREE_ITEM)
+    if row is None:
+        activate(window, "Model & Views")
+        row = find(window, name, Atspi.Role.TREE_ITEM)
+    assert row is not None, name
+    return row
+
+
+def check_stale_recovery(window, review, transcript, marker):
+    activate(review, "Cancel")
+    assert model_row(window, "Reader").get_action_iface().do_action(0)
+    if find(window, "Edit properties", Atspi.Role.PUSH_BUTTON) is None:
+        activate(window, "Inspector")
+    activate(window, "Edit properties")
+    properties = dialog(window, "Model properties")
+    name = find(properties, "Name", Atspi.Role.ENTRY)
+    assert name is not None
+    assert name.get_editable_text_iface().set_text_contents("Manual reader")
+    activate(properties, "Apply")
+    model_row(window, "Manual reader")
+
+    stale = open_review(window)
+    record = wait_for(lambda: stale_record(transcript), "MCP stale status")
+    assert record["stale"]["status"] == "stale"
+    summary = Atspi.Text.get_text(paragraph(stale).get_text_iface(), 0, -1)
+    assert summary.startswith("Stale\n"), summary
+    assert "Ask the agent to submit a new proposal for the current revision." in summary
+    assert f'Current revision {record["currentRevision"]}' in summary.splitlines()
+    for action in ("Accept proposal", "Reject proposal", "Preview on canvas"):
+        assert find(stale, action, Atspi.Role.PUSH_BUTTON) is None
+    close = find(stale, "Close", Atspi.Role.PUSH_BUTTON)
+    assert close is not None
+    close.clear_cache_single()
+    assert close.get_state_set().contains(Atspi.StateType.FOCUSED)
+    assert close.get_action_iface().do_action(0)
+    model_row(window, "Manual reader")
+    print(f'AT-SPI read the stale status and revision {record["currentRevision"]}. '
+          "Close preserved the manual edit.", flush=True)
+
+    marker.touch(exist_ok=False)
+    wait_for(lambda: "Fresh proposal is pending" in transcript.read_text(),
+             "MCP fresh proposal")
+    fresh = open_review(window)
+    summary = Atspi.Text.get_text(paragraph(fresh).get_text_iface(), 0, -1)
+    assert "Manual reader → Subscriber" in summary
+    assert "Position in one view" in summary
+    return fresh
+
+
+def check_review(window, transcript, events, geometry, cache, stale_marker):
     workspace, = children(window)
     workspace_id = workspace.get_accessible_id()
     if cache:
@@ -141,6 +204,8 @@ def check_review(window, transcript, events, geometry, cache):
         assert line.width > first_box.width and line.height >= first_box.height
         print("AT-SPI round-tripped a visible character and range in the review paragraph.",
               flush=True)
+    if stale_marker:
+        review = check_stale_recovery(window, review, transcript, stale_marker)
     activate(review, "Accept proposal")
     wait_for(lambda: "Use Undo in Modeler." in transcript.read_text(), "MCP approval")
     restored, = children(window)
@@ -158,9 +223,14 @@ def check_review(window, transcript, events, geometry, cache):
     activate(window, "Undo")
     wait_for(lambda: "GUI undo matches baseline model" in transcript.read_text(),
              "MCP undo")
-    print("AT-SPI traversed both proposal dialogs, read both edit scopes, blocked "
-          "the background action, approved the proposal, restored focus, and undid it.",
-          flush=True)
+    if stale_marker:
+        model_row(window, "Manual reader")
+        print("AT-SPI approved the fresh proposal and Undo restored the manual name.",
+              flush=True)
+    else:
+        print("AT-SPI traversed both proposal dialogs, read both edit scopes, blocked "
+              "the background action, approved the proposal, restored focus, and undid it.",
+              flush=True)
 
 
 def check_window_reactivation(name, text, modeler_pid, peer_pid, native_events):
@@ -290,7 +360,11 @@ def main():
                         help="second window PID in an isolated Hyprland debug session")
     parser.add_argument("--native-text-events", action="store_true",
                         help="verify compositor-driven text and selection events")
+    parser.add_argument("--stale-recovery", type=Path, metavar="MARKER",
+                        help="exercise stale review and fresh submission with the SDK probe")
     args = parser.parse_args()
+    if args.stale_recovery and args.focus_peer:
+        parser.error("--stale-recovery uses the proposal review workflow without a focus peer")
     if args.native_text_events and not args.focus_peer:
         parser.error("--native-text-events requires --focus-peer")
     if args.focus_peer:
@@ -319,9 +393,11 @@ def main():
         app = wait_for(lambda: find_application(args.modeler_pid), "AT-SPI registration")
         window, = children(app)
         cache = BulkCache(args.modeler_pid) if args.cache else None
-        check_review(window, args.mcp_transcript, events, args.geometry, cache)
-        check_text_edit(window, events, args.geometry, args.modeler_pid, args.focus_peer,
-                        native_events)
+        check_review(window, args.mcp_transcript, events, args.geometry, cache,
+                     args.stale_recovery)
+        if not args.stale_recovery:
+            check_text_edit(window, events, args.geometry, args.modeler_pid, args.focus_peer,
+                            native_events)
     finally:
         for signal in signals:
             listener.deregister(signal)

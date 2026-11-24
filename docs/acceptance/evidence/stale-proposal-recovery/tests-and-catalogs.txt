@@ -1,0 +1,26 @@
+Installed-release Meson test suite
+1/7 C4 document and atomic persistence           OK              0.02s
+2/7 C4 diagram geometry and hit testing          OK              0.02s
+3/7 C4 proposal revision and review              OK              0.02s
+4/7 C4 scale picks and persistence               OK              0.12s
+5/7 C4 medium fixture workspace layout           OK              0.34s
+6/7 C4 large fixture workspace layout            OK              0.56s
+7/7 C4 workspace input, layout and accessibility OK              0.95s
+
+Ok:                7
+Fail:              0
+
+de catalog syntax, format, and coverage pass
+ru catalog syntax, format, and coverage pass
+ar catalog syntax, format, and coverage pass
+he catalog syntax, format, and coverage pass
+de Schließen
+ru Закрыть
+ar إغلاق
+he סגירה
+
+Installed dialogs verified by independent AT-SPI client
+768x1024 de: Veraltet · Schließen · Native dismissal passed
+768x1024 ru: Устарело · Закрыть · Native dismissal passed
+390x844 ar: قديم · إغلاق · Native dismissal passed
+390x844 he: לא עדכנית · סגירה · Native dismissal passed

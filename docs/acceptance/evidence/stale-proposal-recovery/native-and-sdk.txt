@@ -1,0 +1,45 @@
+390x844
+AT-SPI read the stale status and revision 3. Close preserved the manual edit.
+AT-SPI approved the fresh proposal and Undo restored the manual name.
+Negotiated 2025-11-25
+Pending and unchanged. Make the manual edit in Modeler.
+{"stale": {"requestId": "sdk-1", "status": "stale", "retry": false, "baseRevision": 2, "acceptedRevision": 0}, "currentRevision": 3}
+Fresh proposal is pending at the manual revision.
+{"accepted": {"requestId": "sdk-2", "status": "accepted", "retry": false, "baseRevision": 3, "acceptedRevision": 4}, "context": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [110.0, 120.0]}, "container": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [28.0, 160.0]}}
+Use Undo in Modeler.
+GUI undo matches baseline model at revision 3 in both views
+Fixture file matches the original bytes.
+
+768x1024
+AT-SPI read the stale status and revision 3. Close preserved the manual edit.
+AT-SPI approved the fresh proposal and Undo restored the manual name.
+Negotiated 2025-11-25
+Pending and unchanged. Make the manual edit in Modeler.
+{"stale": {"requestId": "sdk-1", "status": "stale", "retry": false, "baseRevision": 2, "acceptedRevision": 0}, "currentRevision": 3}
+Fresh proposal is pending at the manual revision.
+{"accepted": {"requestId": "sdk-2", "status": "accepted", "retry": false, "baseRevision": 3, "acceptedRevision": 4}, "context": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [110.0, 120.0]}, "container": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [28.0, 160.0]}}
+Use Undo in Modeler.
+GUI undo matches baseline model at revision 3 in both views
+Fixture file matches the original bytes.
+
+1366x768
+AT-SPI round-tripped a visible character and range in the review paragraph.
+AT-SPI read the stale status and revision 3. Close preserved the manual edit.
+AT-SPI bulk cache reports the active scope, consistent child indices, and restored workspace object identities.
+AT-SPI approved the fresh proposal and Undo restored the manual name.
+Negotiated 2025-11-25
+Pending and unchanged. Make the manual edit in Modeler.
+{"stale": {"requestId": "sdk-1", "status": "stale", "retry": false, "baseRevision": 2, "acceptedRevision": 0}, "currentRevision": 3}
+Fresh proposal is pending at the manual revision.
+{"accepted": {"requestId": "sdk-2", "status": "accepted", "retry": false, "baseRevision": 3, "acceptedRevision": 4}, "context": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [110.0, 120.0]}, "container": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [28.0, 160.0]}}
+Use Undo in Modeler.
+GUI undo matches baseline model at revision 3 in both views
+Fixture file matches the original bytes.
+
+Existing canvas-preview approval workflow
+Negotiated 2025-11-25
+Pending and unchanged. Accept the proposal in Modeler.
+Canvas preview leaves both views and revision unchanged.
+{"accepted": {"requestId": "sdk-1", "status": "accepted", "retry": false, "baseRevision": 2, "acceptedRevision": 3}, "context": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [110.0, 120.0]}, "container": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [28.0, 160.0]}}
+Use Undo in Modeler.
+GUI undo matches baseline model at revision 2 in both views

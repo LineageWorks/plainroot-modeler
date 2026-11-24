@@ -12,7 +12,7 @@ This report records local verification and the remaining participant checks.
 | Document and C4 rules | Pass | Native JSON tests cover shared identity, an isolated placement change, round trips, ten canonical no-op saves, exact deletion undo and redo, malformed data, schema versions, and a failed replacement. |
 | Readable canvas | Pass locally | Geometry tests use 50%, 100%, and 200% zoom, check node, stroke, label and bend picks, and keep camera round-trip error below 0.5 logical pixel. The [visual fixture](../../fixtures/canvas-acceptance.model.json) includes two parallel edges, a return edge, a boundary, duplicate names, and mixed-script labels. |
 | Manual editor | Pass locally | Toolkit event tests exercise actual Tab, tree and menu keys, and click targets in LTR and RTL at 390×844, 768×1024, and 1366×768. They cover creating and connecting, editing shared names, click-only placement, keyboard nudges, reveal, removal, scoped deletion and undo, resizing with a field in progress, modal focus restoration, and navigation from a validation problem. The compact test opens the Add menu and picks an endpoint without dragging. |
-| MCP review | Pass locally | Proposal tests cover no mutation before approval, reject, stale revisions, identical retries, conflicting request IDs, missing IDs, invalid mixed batches, and a single exact undo of an accepted batch. The [external SDK probe](../../tests/mcp_sdk_probe.py) exercised submission, approval through the native window, reading both scopes, and undo. |
+| MCP review | Pass locally | Proposal tests cover no mutation before approval, reject, stale revisions, identical retries, conflicting request IDs, missing IDs, invalid mixed batches, and exact undo. The external SDK and native accessibility client also verified stale recovery and deliberate approval of a fresh request at all three reference sizes. See [Stale proposal recovery](evidence/stale-proposal-recovery/). |
 | Scale and installation | Installation passes. Current physical timing is open. | Both scale fixtures preserve edits, pick stable IDs, and undo exactly. The independent release checkout passed all seven tests against installed libraries. The standard renderer with the latest review libraries exceeded 33.3 ms p95 in five medium trials. See [Current physical measurements](evidence/wayland-presentation-controls/). |
 | Six-person formative study | Open | Use the [participant and moderation sheet](formative-session.md). |
 | Platform screen reader | Native events and diagnostic speech verified | An independent AT-SPI client completed proposal review and verified native mixed-script edits and caret motion. A diagnostic Odilia build spoke updated text. The reader's original event handling still spoke the initial text. The [participant screen-reader session](platform-screen-reader-session.md) remains open. |
@@ -178,6 +178,16 @@ before and after approval. After undo, it matched the context view to its
 baseline. The probe can take a third argument with a marker path to check
 the pending revision while the preview is visible.
 [Proposal review](evidence/move-preview-review.png) · [Canvas preview](evidence/move-preview-canvas.png) · [SDK transcript](evidence/move-preview-sdk.txt)
+
+### Stale proposal recovery
+
+The installed app exposed the stale status, recovery instructions, and
+current revision to the independent AT-SPI client at all three reference
+sizes. The MCP SDK checked both views after the manual rename, during
+stale review, after fresh submission, after approval, and after Undo.
+The read-only review uses **Close**, which the installed app exposed in
+German, Russian, Arabic, and Hebrew during native dialog checks.
+[Native workflow and transcripts](evidence/stale-proposal-recovery/)
 
 ## Canvas appearance
 

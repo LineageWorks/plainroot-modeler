@@ -30,4 +30,4 @@ reader and its speech or braille settings support that language.
 | | | | |
 
 Protocol and local speech transcripts are available for comparison.
-[AT-SPI transcripts](evidence/atspi-geometry/) · [Native editing speech transcript](evidence/native-text-events/)
+[AT-SPI transcripts](evidence/atspi-geometry/) · [Native editing speech transcript](evidence/native-text-events/) · [Stale review protocol transcript](evidence/stale-proposal-recovery/)

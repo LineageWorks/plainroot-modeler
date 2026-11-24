@@ -27,6 +27,11 @@ exited. The proposal was still pending, both Reader placements matched
 the original values, and the fixture bytes were unchanged.
 [Setup transcript](evidence/formative-proposal-setup.txt)
 
+An installed-app rehearsal verified the expected document states and the
+stale review instructions at all three reference sizes. Use the
+observation record for participant comprehension and independent
+completion. [Stale recovery rehearsal](evidence/stale-proposal-recovery/)
+
 ## Participant tasks
 
 Read the goals in this table without naming controls or shortcuts. Record
