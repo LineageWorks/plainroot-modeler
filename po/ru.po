@@ -57,6 +57,9 @@ msgstr "Выберите программную систему для этого
 msgid "Click a new position on the canvas. Escape cancels."
 msgstr "Щёлкните по новому месту на полотне. Escape отменяет действие."
 
+msgid "Close"
+msgstr "Закрыть"
+
 msgid "Close model"
 msgstr "Закрыть модель"
 

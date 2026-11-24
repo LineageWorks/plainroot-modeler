@@ -57,6 +57,9 @@ msgstr "יש לבחור מערכת תוכנה למכולה זו."
 msgid "Click a new position on the canvas. Escape cancels."
 msgstr "יש ללחוץ על המיקום החדש במשטח התרשים. אפשר לבטל עם Escape."
 
+msgid "Close"
+msgstr "סגירה"
+
 msgid "Close model"
 msgstr "סגירת המודל"
 

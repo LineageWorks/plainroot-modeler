@@ -222,9 +222,10 @@ void Workspace::form(const char *title, std::string_view explanation,
   const auto *action_name = _("Dialog actions");
   auto *actions = plainroot_ui_toolbar_create_v1(context_, action_name,
                                                  length(action_name), 0);
-  const auto *cancel = _("Cancel");
+  const auto *dismiss_label = confirm || !alternates.empty() || body_action
+                                  ? _("Cancel") : _("Close");
   auto *dismiss = plainroot_ui_button_create_v1(
-      context_, cancel, length(cancel), 0,
+      context_, dismiss_label, length(dismiss_label), 0,
       [](void *data, plainroot_ui_widget *) {
         auto &self = *static_cast<Workspace *>(data);
         plainroot_ui_context_dismiss_modal_v1(self.context_);

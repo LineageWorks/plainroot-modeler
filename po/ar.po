@@ -57,6 +57,9 @@ msgstr "اختر نظاماً برمجياً لهذه الحاوية."
 msgid "Click a new position on the canvas. Escape cancels."
 msgstr "انقر على الموضع الجديد في مساحة الرسم. اضغط Escape للإلغاء."
 
+msgid "Close"
+msgstr "إغلاق"
+
 msgid "Close model"
 msgstr "إغلاق النموذج"
 

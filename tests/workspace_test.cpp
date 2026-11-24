@@ -1517,6 +1517,8 @@ struct WorkspaceTest {
     check(workspace.form_ && !workspace.form_->confirmation &&
               !workspace.form_->body_action && encode(doc.model()) == manual,
           "a stale proposal offers no acceptance or preview action");
+    check(find_role(workspace.form_->root, PLAINROOT_UI_WIDGET_BUTTON, "Close") != nullptr,
+          "a read-only stale review labels its dismissal Close");
     const auto *stale =
         find_role(workspace.form_->root, PLAINROOT_UI_WIDGET_RICH_TEXT);
     check(stale != nullptr, "stale explanation has readable semantics");

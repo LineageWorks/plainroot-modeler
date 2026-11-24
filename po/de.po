@@ -57,6 +57,9 @@ msgstr "Wählen Sie ein Softwaresystem für diesen Container."
 msgid "Click a new position on the canvas. Escape cancels."
 msgstr "Klicken Sie auf die neue Position auf der Zeichenfläche. Mit Escape brechen Sie ab."
 
+msgid "Close"
+msgstr "Schließen"
+
 msgid "Close model"
 msgstr "Modell schließen"
 
