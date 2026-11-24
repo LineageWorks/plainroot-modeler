@@ -36,8 +36,9 @@ nearest microsecond in the probe output. Each gap is rounded to the
 nearest reported refresh period. The matched runs reproduced the
 two-interval cadence with both builds. The earlier one-interval
 result therefore also depends on conditions beyond the accessibility
-changes. The physical timing gate remains open.
-[Per-run summary](runs.csv) · [Matched samples](samples/)
+changes. The follow-up reproduced the timing target with the alternate
+scheduler and found continued variability with the default scheduler.
+[Per-run summary](runs.csv) · [Matched samples](samples/) · [Physical scheduler follow-up](../physical-scheduler/)
 
 The signed dispatch offset in the summary subtracts the compositor's
 previous presentation timestamp from the next measured action timestamp.

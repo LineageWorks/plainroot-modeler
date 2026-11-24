@@ -1,0 +1,143 @@
+{
+  "scheduler-before": {
+    "option": "render:new_render_scheduling",
+    "bool": false,
+    "set": false
+  },
+  "scheduler-after": {
+    "option": "render:new_render_scheduling",
+    "bool": false,
+    "set": true
+  },
+  "vfr-before": {
+    "option": "debug:vfr",
+    "bool": true,
+    "set": false
+  },
+  "async-before": {
+    "option": "render:async_commit",
+    "bool": false,
+    "set": false
+  },
+  "scanout-before": {
+    "option": "render:direct_scanout",
+    "int": 0,
+    "set": false
+  },
+  "paired_runs": {
+    "1-default": {
+      "option": "render:new_render_scheduling",
+      "bool": false,
+      "set": true
+    },
+    "1-alternate": {
+      "option": "render:new_render_scheduling",
+      "bool": true,
+      "set": true
+    },
+    "2-alternate": {
+      "option": "render:new_render_scheduling",
+      "bool": true,
+      "set": true
+    },
+    "2-default": {
+      "option": "render:new_render_scheduling",
+      "bool": false,
+      "set": true
+    },
+    "3-default": {
+      "option": "render:new_render_scheduling",
+      "bool": false,
+      "set": true
+    },
+    "3-alternate": {
+      "option": "render:new_render_scheduling",
+      "bool": true,
+      "set": true
+    },
+    "4-alternate": {
+      "option": "render:new_render_scheduling",
+      "bool": true,
+      "set": true
+    },
+    "4-default": {
+      "option": "render:new_render_scheduling",
+      "bool": false,
+      "set": true
+    },
+    "5-default": {
+      "option": "render:new_render_scheduling",
+      "bool": false,
+      "set": true
+    },
+    "5-alternate": {
+      "option": "render:new_render_scheduling",
+      "bool": true,
+      "set": true
+    }
+  },
+  "restored_sweep": [
+    {
+      "option": "render:new_render_scheduling",
+      "bool": false,
+      "set": true
+    },
+    {
+      "option": "render:new_render_scheduling",
+      "bool": false,
+      "set": true
+    },
+    {
+      "option": "render:new_render_scheduling",
+      "bool": false,
+      "set": true
+    },
+    {
+      "option": "render:new_render_scheduling",
+      "bool": false,
+      "set": true
+    },
+    {
+      "option": "render:new_render_scheduling",
+      "bool": false,
+      "set": true
+    }
+  ],
+  "alternate_sweep": [
+    {
+      "option": "render:new_render_scheduling",
+      "bool": true,
+      "set": true
+    },
+    {
+      "option": "render:new_render_scheduling",
+      "bool": true,
+      "set": true
+    },
+    {
+      "option": "render:new_render_scheduling",
+      "bool": true,
+      "set": true
+    },
+    {
+      "option": "render:new_render_scheduling",
+      "bool": true,
+      "set": true
+    },
+    {
+      "option": "render:new_render_scheduling",
+      "bool": true,
+      "set": true
+    }
+  ],
+  "alternate_sweep_before": {
+    "option": "render:new_render_scheduling",
+    "bool": false,
+    "set": true
+  },
+  "alternate_sweep_after": {
+    "option": "render:new_render_scheduling",
+    "bool": false,
+    "set": true
+  }
+}
