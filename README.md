@@ -20,6 +20,13 @@ meson test -C build --print-errorlogs
 ./build/plainroot-modeler fixtures/notes.model.json
 ```
 
+For a build without GNOME libraries, configure Toolkit with `-Dtray=false`,
+Settings Client with `-Dglib_event_context=false`, and HarfBuzz with
+`-Dglib=disabled` and `-Dgobject=disabled`. Use that installed library prefix
+when configuring and launching Modeler. Open and Save As use the desktop's
+file picker when available, with a built-in local path dialog as a fallback.
+[Verified build and dependency audit](docs/acceptance/evidence/native-dependencies/)
+
 The document core uses a versioned JSON format, atomic local saves, and a
 bounded undo/redo history. `fixtures/notes.model.json` is the reference C4
 model for shared identity and independent view layout. The tests exercise

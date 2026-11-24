@@ -710,10 +710,14 @@ reference display. The 33.3 ms gate remains open.
 
 ### GNOME dependency audit
 
-The Plainroot AT-SPI provider uses sd-bus. A local review uses sd-bus for
-the file chooser and removes GLib from the staged Settings Client and
-HarfBuzz libraries. Toolkit still loads GLib for event integration and
-GIO for tray publication, leaving the runtime dependency requirement open.
+A standalone Modeler release build against the local native review libraries
+passed the link and live process dependency audits. Toolkit's native event
+loop handles the portal, Settings Client, and Plainroot AT-SPI provider.
+The installed Modeler saved and reopened a model using its local path dialog
+on a private bus with no portal activation. Toolkit's default tray-enabled
+configuration also passed its tests. Five medium presentation trials ran
+at 33.395–33.610 ms p95, leaving the 33.3 ms target open. The large fixture
+ran at 50.278–50.317 ms p95.
 [Dependency paths and native build results](evidence/native-dependencies/)
 
 ## Reproduce

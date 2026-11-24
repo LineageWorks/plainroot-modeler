@@ -86,3 +86,70 @@ disabled in Settings Client. Toolkit passed 17 tests and Modeler passed
 seven with the installed combined review libraries. The combined launch
 still resolves GLib, GIO, GObject, and GModule through Toolkit. The
 review changes are held on local branches.
+
+## Standalone native release build
+
+Toolkit `9bf4d73dcd8173df7e2b9d4d45e145a1bd4a4ddf` moved portal session-bus
+descriptors and deadlines into the native Wayland poll. Toolkit
+`e9920e7565e2e23ae08b18fad6bfe4863a320dea`
+adds `-Dtray=false` to omit the optional GIO tray integration. The default
+tray build remains available and both builds export the same 100 Toolkit
+function symbols. On the native build, creating a tray item returns
+`PLAINROOT_TOOLKIT_RESULT_BACKEND_ERROR`.
+
+The native prefix used Toolkit `e9920e7` with `-Dtray=false`, Settings Client
+`54ffbed` with `-Dglib_event_context=false`, and the staged HarfBuzz 13.1.0
+build above. Local Desktop review `f1618aa787e3f38526db934f036800e10e4a6308`
+pins Toolkit and Settings Client at those commits. The remaining libraries
+came from the same [platform review inputs](../platform-review/source-revisions.txt).
+A fresh local Git clone at Modeler `aa541815d2f41938be279ee95da41d2726742f95`
+configured, built, tested, and installed using that prefix through Meson
+and `pkg-config`.
+
+| Check | Native result |
+| --- | --- |
+| Toolkit without tray | 16 of 16 tests passed, including native portal cancellation, URI conversion, and settings poll wakeup |
+| Default Toolkit with tray | 17 of 17 tests passed, including tray publication |
+| Fresh installed Modeler | 7 of 7 tests passed, including scale layout, persistence, and English and Arabic workspace coverage |
+| Installed `DT_NEEDED` closure and live process mappings | GTK, GDK, libadwaita, GLib, GIO, GObject, GModule, ATK, and the AT-SPI client library were absent |
+
+On the nested 1366×768 Wayland output, the private session bus offered
+only the bus daemon for activation. A Plainroot sd-bus test peer provided
+the AT-SPI registry directly. Activating Save opened the native path form,
+which saved the bundled model with both C4 views to a mixed-script file
+name. Ctrl+O reopened a second model and exposed its changed person name.
+In that same session, Python MCP SDK 1.25.0 submitted the shared rename
+and single-view move. The installed app's proposal review applied them
+and one GUI Undo restored the SDK's exact baseline in both views. The
+process mapping audit ran after these operations.
+
+A diagnostic run found that opening Modeler's **File** menu exposed
+none of its items in the bulk cache. The UI's active accessibility root
+still points at the workspace when a detached menu is open. This remains
+an accessibility gap. The open workflow above used Ctrl+O, and the probe
+does not establish participant screen-reader coverage.
+
+## Physical presentation on the native build
+
+The standard probe ran five new processes per fixture, each with 30
+warm-up and 300 measured pan and zoom actions. It used the unprofiled Intel
+Vulkan driver on the Dell Vostro 5590's eDP-1 output at 1920×1080, 59.977 Hz,
+1× scale, and VRR off. The Modeler window measured 1910×922. The medium
+fixture has 100 placements and 150 edges, and the large fixture has
+1,000 placements and 1,500 edges.
+
+| Placements | Trial | Cold open (ms) | Warm private memory (KiB) | Warm p50 (ms) | Warm p95 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 100 | 1 | 148.604 | 100,024 | 33.212 | 33.540 |
+| 100 | 2 | 158.753 | 99,988 | 32.176 | 33.425 |
+| 100 | 3 | 164.651 | 100,116 | 32.007 | 33.395 |
+| 100 | 4 | 166.251 | 99,788 | 33.223 | 33.508 |
+| 100 | 5 | 170.256 | 105,364 | 33.134 | 33.610 |
+| 1,000 | 1 | 264.600 | 129,948 | 50.008 | 50.297 |
+| 1,000 | 2 | 256.449 | 130,364 | 49.989 | 50.298 |
+| 1,000 | 3 | 255.887 | 130,424 | 50.017 | 50.278 |
+| 1,000 | 4 | 254.652 | 131,228 | 50.024 | 50.317 |
+| 1,000 | 5 | 258.183 | 129,960 | 49.958 | 50.286 |
+
+One medium trial replaced a discarded presentation. All five medium runs
+exceeded 33.3 ms p95. The large fixture remains a characterization fixture.
