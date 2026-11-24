@@ -1,0 +1,7 @@
+scope,event,count
+entire_startup_trace,alternate_normal_frame,674
+entire_startup_trace,render_fence_within_budget,674
+entire_startup_trace,render_fence_missed_budget,0
+entire_startup_trace,explicit_sync_failed,0
+entire_startup_trace,synchronous_output_submit,1135
+entire_startup_trace,asynchronous_output_submit,0

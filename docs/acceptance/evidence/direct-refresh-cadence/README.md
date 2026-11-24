@@ -62,3 +62,8 @@ That narrows the next timing investigation to what happens between
 Wayland commit and presentation on the installed display stack. The
 specific cause of the longer interval and the refreshed five-run gate
 remain open. [Control measurements](controls.csv)
+
+The follow-up tested the installed Hyprland renderer and alternate
+scheduler in a private Wayland-backed session. It found a small paired
+timing difference while the physical output's commit and flip path
+remained unobserved. [Nested scheduler comparison](../hyprland-scheduling/)
