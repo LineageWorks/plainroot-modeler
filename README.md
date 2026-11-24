@@ -79,7 +79,7 @@ It opens a same-user Unix socket only when `--agent-socket` is supplied.
 
 With a Toolkit build that includes the AT-SPI bridge, launch Modeler with
 `PLAINROOT_TOOLKIT_ATSPI=1` to expose its native accessibility tree.
-[Review build and verification](docs/acceptance/evidence/platform-review/)
+[Review build and verification](docs/acceptance/evidence/review-text-navigation/)
 
 See the [first C4 draft acceptance report](docs/acceptance/README.md) for
 test coverage, presentation measurements, and the remaining participant

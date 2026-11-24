@@ -1,0 +1,76 @@
+Baseline Desktop 77ee122 at 1366×768
+AT-SPI round-tripped a visible character and range in the review paragraph.
+AssertionError: read-only review emits its new caret offset
+
+Candidate Desktop 97e05a0 at 1366×768
+AT-SPI round-tripped a visible character and range in the review paragraph.
+AT-SPI navigated the read-only review via Tab, caret and selection events, direct focus, and caret positioning on both edit scopes.
+AT-SPI bulk cache reports the active scope, consistent child indices, and restored workspace object identities.
+AT-SPI traversed both proposal dialogs, read both edit scopes, blocked the background action, approved the proposal, restored focus, and undid it.
+AT-SPI round-tripped all four mixed-script characters in window coordinates and checked the parent-coordinate form.
+Wayland window switching restored the Name field and its selection. Compositor BackSpace edited the selected text.
+AT-SPI received native deletion of two Unicode characters and separate caret and selection movement from compositor keys. Typing reported the replaced and inserted characters.
+AT-SPI read Unicode offsets, moved the caret and selection, edited the shared name through Modeler, and undid the edit.
+plainroot-gfx-vulkan-profile event=present-mode target=1 mode=wayland-dmabuf image_count=4 modifier=0x100000000000001
+Negotiated 2025-11-25
+Pending and unchanged. Accept the proposal in Modeler.
+{"accepted": {"requestId": "sdk-1", "status": "accepted", "retry": false, "baseRevision": 2, "acceptedRevision": 3}, "context": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [110.0, 120.0]}, "container": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [28.0, 160.0]}}
+Use Undo in Modeler.
+GUI undo matches baseline model at revision 2 in both views
+
+Candidate stale and fresh proposal at 390x844
+AT-SPI round-tripped a visible character and range in the review paragraph.
+AT-SPI navigated the read-only review via Tab, caret and selection events, direct focus, and caret positioning on both edit scopes.
+AT-SPI read the stale status and revision 3. Close preserved the manual edit.
+AT-SPI approved the fresh proposal and Undo restored the manual name.
+plainroot-gfx-vulkan-profile event=present-mode target=1 mode=wayland-dmabuf image_count=4 modifier=0x100000000000001
+Negotiated 2025-11-25
+Pending and unchanged. Make the manual edit in Modeler.
+{"stale": {"requestId": "sdk-1", "status": "stale", "retry": false, "baseRevision": 2, "acceptedRevision": 0}, "currentRevision": 3}
+Fresh proposal is pending at the manual revision.
+{"accepted": {"requestId": "sdk-2", "status": "accepted", "retry": false, "baseRevision": 3, "acceptedRevision": 4}, "context": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [110.0, 120.0]}, "container": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [28.0, 160.0]}}
+Use Undo in Modeler.
+GUI undo matches baseline model at revision 3 in both views
+The copied fixture still matched the original bytes.
+
+Candidate stale and fresh proposal at 768x1024
+AT-SPI round-tripped a visible character and range in the review paragraph.
+AT-SPI navigated the read-only review via Tab, caret and selection events, direct focus, and caret positioning on both edit scopes.
+AT-SPI read the stale status and revision 3. Close preserved the manual edit.
+AT-SPI approved the fresh proposal and Undo restored the manual name.
+plainroot-gfx-vulkan-profile event=present-mode target=1 mode=wayland-dmabuf image_count=4 modifier=0x100000000000001
+Negotiated 2025-11-25
+Pending and unchanged. Make the manual edit in Modeler.
+{"stale": {"requestId": "sdk-1", "status": "stale", "retry": false, "baseRevision": 2, "acceptedRevision": 0}, "currentRevision": 3}
+Fresh proposal is pending at the manual revision.
+{"accepted": {"requestId": "sdk-2", "status": "accepted", "retry": false, "baseRevision": 3, "acceptedRevision": 4}, "context": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [110.0, 120.0]}, "container": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [28.0, 160.0]}}
+Use Undo in Modeler.
+GUI undo matches baseline model at revision 3 in both views
+The copied fixture still matched the original bytes.
+
+Candidate stale and fresh proposal at 1366x768
+AT-SPI round-tripped a visible character and range in the review paragraph.
+AT-SPI navigated the read-only review via Tab, caret and selection events, direct focus, and caret positioning on both edit scopes.
+AT-SPI read the stale status and revision 3. Close preserved the manual edit.
+AT-SPI approved the fresh proposal and Undo restored the manual name.
+plainroot-gfx-vulkan-profile event=present-mode target=1 mode=wayland-dmabuf image_count=4 modifier=0x100000000000001
+Negotiated 2025-11-25
+Pending and unchanged. Make the manual edit in Modeler.
+{"stale": {"requestId": "sdk-1", "status": "stale", "retry": false, "baseRevision": 2, "acceptedRevision": 0}, "currentRevision": 3}
+Fresh proposal is pending at the manual revision.
+{"accepted": {"requestId": "sdk-2", "status": "accepted", "retry": false, "baseRevision": 3, "acceptedRevision": 4}, "context": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [110.0, 120.0]}, "container": {"id": 1, "kind": "person", "parentId": 0, "name": "Subscriber", "position": [28.0, 160.0]}}
+Use Undo in Modeler.
+GUI undo matches baseline model at revision 3 in both views
+The copied fixture still matched the original bytes.
+
+ui suite
+Ok:                23
+Fail:              0
+
+toolkit suite
+Ok:                16
+Fail:              0
+
+modeler suite
+Ok:                7
+Fail:              0

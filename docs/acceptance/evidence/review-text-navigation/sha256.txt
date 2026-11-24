@@ -1,0 +1,4 @@
+2708deb70cc7238fa4d847d8324361f7443a866eeca6500f631303f67dbdcdc6  plainroot-modeler
+0cee0ade6bb87ea8ef5de51fcdaf5da5f9705df8e2744d6ad7fc2876e049d7a7  libplainroot-ui.so.0.34.21
+d6af6c853c77d0ed586a4409cd4ee0894447a2ffe5400a2fc7969207f2516d0a  libplainroot-toolkit.so.0.22.23
+357038c2c45a1029e4a1722cdf0b544cf7167acd9494d15a5ecc10d92be787ac  libplainroot-gfx-vulkan.so.0.5.2

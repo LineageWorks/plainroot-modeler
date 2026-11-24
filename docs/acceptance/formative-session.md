@@ -9,7 +9,7 @@ Start each task with a fresh window opened on a copy of
 [SDK probe](../../tests/mcp_sdk_probe.py) with MCP Python SDK 1.25.0. From
 the Modeler checkout, run the following with the verified installed Modeler
 on `PATH`. Record the actual application and library revisions with the
-observations. [Reference build pins](evidence/native-direct-presentation/)
+observations. [Reference build pins](evidence/review-text-navigation/)
 
 ```sh
 session=$(mktemp -d "${XDG_RUNTIME_DIR}/modeler-study.XXXXXX")

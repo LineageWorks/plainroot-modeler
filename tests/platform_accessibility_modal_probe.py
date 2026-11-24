@@ -171,7 +171,62 @@ def check_stale_recovery(window, review, transcript, marker):
     return fresh
 
 
-def check_review(window, transcript, events, geometry, cache, stale_marker):
+def compositor_key(pid, key, modifiers=""):
+    action = (f'hl.dsp.send_shortcut({{ mods = "{modifiers}", key = "{key}", '
+              f'window = "pid:{pid}" }})')
+    result = subprocess.check_output(["hyprctl", "dispatch", action], text=True,
+                                     timeout=3)
+    assert result.strip() == "ok", result
+
+
+def check_review_navigation(review, body, text, modeler_pid, events):
+    def focused():
+        body.clear_cache_single()
+        return body.get_state_set().contains(Atspi.StateType.FOCUSED)
+
+    for _ in range(8):
+        if focused():
+            break
+        compositor_key(modeler_pid, "Tab")
+        GLib.usleep(50000)
+    assert focused(), "Tab reaches the read-only review paragraph"
+    compositor_key(modeler_pid, "Home")
+    wait_for(lambda: text.get_caret_offset() == 0, "caret returned to review start")
+    events.clear()
+    compositor_key(modeler_pid, "Right")
+    wait_for(lambda: text.get_caret_offset() == 1, "review caret moved by keyboard")
+    wait_for(lambda: ("object:text-caret-moved", 1) in events,
+             "read-only review emits its new caret offset")
+    events.clear()
+    compositor_key(modeler_pid, "Right", "SHIFT")
+    wait_for(lambda: ("object:text-selection-changed", 0) in events,
+             "keyboard selection emits an event from read-only review")
+    selected = Atspi.Text.get_selection(text, 0)
+    assert (selected.start_offset, selected.end_offset) == (1, 2)
+    summary = Atspi.Text.get_text(text, 0, -1)
+    for heading in ("Shared rename", "Position in one view"):
+        offset = summary.index(heading)
+        assert text.set_caret_offset(offset)
+        assert text.get_caret_offset() == offset and text.get_n_selections() == 0
+        line = text.get_string_at_offset(offset, Atspi.TextGranularity.LINE)
+        assert line.content.startswith(heading)
+    states = body.get_state_set()
+    assert not states.contains(Atspi.StateType.EDITABLE)
+    for state in (Atspi.StateType.FOCUSABLE, Atspi.StateType.READ_ONLY,
+                  Atspi.StateType.SELECTABLE_TEXT):
+        assert states.contains(state), state
+    assert Atspi.Text.get_text(text, 0, -1) == summary
+    cancel = find(review, "Cancel", Atspi.Role.PUSH_BUTTON)
+    assert cancel is not None and cancel.get_component_iface().grab_focus()
+    wait_for(lambda: not focused(), "focus moved to Cancel")
+    assert body.get_component_iface().grab_focus()
+    wait_for(focused, "assistive technology can focus the review paragraph")
+    print("AT-SPI navigated the read-only review via Tab, caret and selection "
+          "events, direct focus, and caret positioning on both edit scopes.", flush=True)
+
+
+def check_review(window, transcript, events, geometry, cache, stale_marker,
+                 review_navigation=None):
     workspace, = children(window)
     workspace_id = workspace.get_accessible_id()
     if cache:
@@ -204,6 +259,10 @@ def check_review(window, transcript, events, geometry, cache, stale_marker):
         assert line.width > first_box.width and line.height >= first_box.height
         print("AT-SPI round-tripped a visible character and range in the review paragraph.",
               flush=True)
+    if review_navigation:
+        modeler_pid, navigation_events = review_navigation
+        check_review_navigation(review, body, body.get_text_iface(), modeler_pid,
+                                navigation_events)
     if stale_marker:
         review = check_stale_recovery(window, review, transcript, stale_marker)
     activate(review, "Accept proposal")
@@ -244,10 +303,6 @@ def check_window_reactivation(name, text, modeler_pid, peer_pid, native_events):
                                          timeout=3)
         return json.loads(result).get("pid")
 
-    def send_key(key, modifiers=""):
-        hypr_dispatch(f'hl.dsp.send_shortcut({{ mods = "{modifiers}", key = "{key}", '
-                      f'window = "pid:{modeler_pid}" }})')
-
     def focused():
         name.clear_cache_single()
         return name.get_state_set().contains(Atspi.StateType.FOCUSED)
@@ -263,7 +318,7 @@ def check_window_reactivation(name, text, modeler_pid, peer_pid, native_events):
     assert (selection.start_offset, selection.end_offset) == (1, 3)
     if native_events is not None:
         native_events.clear()
-    send_key("BackSpace")
+    compositor_key(modeler_pid, "BackSpace")
     wait_for(lambda: Atspi.Text.get_text(text, 0, -1) == "A🙂",
              "compositor BackSpace edited the restored field")
     print("Wayland window switching restored the Name field and its selection. "
@@ -280,19 +335,19 @@ def check_window_reactivation(name, text, modeler_pid, peer_pid, native_events):
              and received("object:text-selection-changed"),
              "native deletion reports Unicode offset, length, and text")
     native_events.clear()
-    send_key("Left")
+    compositor_key(modeler_pid, "Left")
     wait_for(lambda: received("object:text-caret-moved", 0),
              "native caret navigation emits its new offset")
     assert not received("object:text-changed:delete")
     native_events.clear()
-    send_key("Right", "SHIFT")
+    compositor_key(modeler_pid, "Right", "SHIFT")
     wait_for(lambda: received("object:text-caret-moved", 1)
              and received("object:text-selection-changed"),
              "native selection navigation emits caret and selection events")
     selection = Atspi.Text.get_selection(text, 0)
     assert (selection.start_offset, selection.end_offset) == (0, 1)
     native_events.clear()
-    send_key("x")
+    compositor_key(modeler_pid, "x")
     wait_for(lambda: ("object:text-changed:delete", 0, 1, "A") in native_events
              and ("object:text-changed:insert", 0, 1, "x") in native_events,
              "native typing reports the replaced and inserted characters")
@@ -360,6 +415,8 @@ def main():
                         help="second window PID in an isolated Hyprland debug session")
     parser.add_argument("--native-text-events", action="store_true",
                         help="verify compositor-driven text and selection events")
+    parser.add_argument("--review-text-navigation", action="store_true",
+                        help="verify keyboard caret and selection in read-only proposal text")
     parser.add_argument("--stale-recovery", type=Path, metavar="MARKER",
                         help="exercise stale review and fresh submission with the SDK probe")
     args = parser.parse_args()
@@ -367,25 +424,28 @@ def main():
         parser.error("--stale-recovery uses the proposal review workflow without a focus peer")
     if args.native_text_events and not args.focus_peer:
         parser.error("--native-text-events requires --focus-peer")
-    if args.focus_peer:
+    if args.focus_peer or args.review_text_navigation:
         runtime = os.environ.get("PLAINROOT_DEBUG_SESSION_RUNTIME_DIR")
         if not runtime or runtime != os.environ.get("XDG_RUNTIME_DIR"):
-            parser.error("--focus-peer requires an isolated Hyprland debug session")
+            parser.error("compositor key checks require an isolated Hyprland debug session")
         if args.modeler_pid == args.focus_peer:
             parser.error("--focus-peer requires a different window process")
     Atspi.set_timeout(1200, 3500)
     assert Atspi.init() == 0
     events = []
     native_events = [] if args.native_text_events else None
+    review_events = [] if args.review_text_navigation else None
 
     def receive(event):
         events.append(event.type)
         if native_events is not None and event.type.startswith("object:text-"):
             native_events.append((event.type, event.detail1, event.detail2, event.any_data))
+        if review_events is not None and event.type.startswith("object:text-"):
+            review_events.append((event.type, event.detail1))
 
     listener = Atspi.EventListener.new(receive)
     signals = ["object:children-changed", "object:text-changed", "object:text-caret-moved"]
-    if args.native_text_events:
+    if args.native_text_events or args.review_text_navigation:
         signals.append("object:text-selection-changed")
     try:
         for signal in signals:
@@ -394,7 +454,8 @@ def main():
         window, = children(app)
         cache = BulkCache(args.modeler_pid) if args.cache else None
         check_review(window, args.mcp_transcript, events, args.geometry, cache,
-                     args.stale_recovery)
+                     args.stale_recovery, (args.modeler_pid, review_events)
+                     if review_events is not None else None)
         if not args.stale_recovery:
             check_text_edit(window, events, args.geometry, args.modeler_pid, args.focus_peer,
                             native_events)
