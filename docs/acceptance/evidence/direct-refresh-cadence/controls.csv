@@ -1,0 +1,3 @@
+run,status,width,height,samples,one_refresh,two_refreshes,other_refreshes,action_to_ready_ms,action_to_commit_ms,after_commit_ms,p95_ms
+prefilled-1,timeout,1910,922,117,56,61,0,0.000133,0.010127,31.661561,33.041
+fresh-retry,complete,1910,922,300,12,288,0,5.643043,5.650130,27.190610,33.597

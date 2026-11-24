@@ -1,0 +1,17 @@
+run,bin,samples,median_dispatch_offset_ms,p95_ms
+phase-standard,0,40,0.092,32.591
+phase-standard,1,36,2.189,31.154
+phase-standard,2,36,4.277,29.064
+phase-standard,3,36,6.362,26.990
+phase-standard,4,38,8.447,24.902
+phase-standard,5,38,10.527,22.833
+phase-standard,6,38,12.612,37.414
+phase-standard,7,38,14.698,35.325
+phase-trace,0,40,0.160,33.234
+phase-trace,1,36,2.291,31.116
+phase-trace,2,36,4.390,29.031
+phase-trace,3,36,6.473,26.965
+phase-trace,4,38,8.583,24.886
+phase-trace,5,38,10.672,39.333
+phase-trace,6,38,12.749,37.355
+phase-trace,7,38,14.837,35.195
