@@ -710,11 +710,11 @@ reference display. The 33.3 ms gate remains open.
 
 ### GNOME dependency audit
 
-The Plainroot AT-SPI provider uses sd-bus. The installed Modeler currently
-loads GLib through Toolkit and Settings Client, and GIO through Toolkit.
-A local HarfBuzz build without GLib passed all seven Modeler tests. The
-full runtime dependency requirement remains open.
-[Dependency paths and HarfBuzz configuration](evidence/native-dependencies/)
+The Plainroot AT-SPI provider uses sd-bus. A local review uses sd-bus for
+the file chooser and removes GLib from the staged Settings Client and
+HarfBuzz libraries. Toolkit still loads GLib for event integration and
+GIO for tray publication, leaving the runtime dependency requirement open.
+[Dependency paths and native build results](evidence/native-dependencies/)
 
 ## Reproduce
 

@@ -3,7 +3,7 @@
 The installed Modeler at `085c9a57f23b626bd97cc817eda6d509c8d9d851`
 was checked with `ldd` and each resolved library's `DT_NEEDED` entries.
 It used Toolkit `c66bfbbdcf8fb530b5c910b38140f00d6941c733` and Settings
-Client `757498a78e88dcb449450cb3ff6e9998dcf738c9` from the local release
+Client `1bc855856d11172ca19f78ce3e57f9ed495ed294` from the local release
 stage. The default distro HarfBuzz was 12.1.0.
 
 | Library | GNOME library in its direct dependencies | Origin |
@@ -60,3 +60,29 @@ passed against the installed review Toolkit and staged HarfBuzz. The
 review branch still resolves GLib for event integration and Settings
 Client, and GIO for tray publication. The complete installed dependency
 closure still includes GLib, GIO, GObject, and GModule.
+
+## Native Settings Client review
+
+Settings Client `54ffbed7bc743ee8cd613bd7d3c83c13ce8410ce` on the local
+`modeler-native-settings-review` branch adds a borrowed poll descriptor
+and monotonic deadline. It uses POSIX synchronization and ICU for the
+existing Unicode validation. The library keeps the same SONAME and all
+previous exported functions. The default GLib integration remains
+available for existing consumers.
+
+Meson release builds with `-Dglib_event_context=false` and `true` both
+passed the private-bus test. The test wakes a native poll on a settings
+change, checks that a different thread cannot dispatch it, and verifies
+that the owning thread receives the exact notification once. The disabled
+build declares libsystemd, ICU, and libc as direct runtime dependencies.
+Its resolved library closure and `pkg-config` metadata omit GLib and GIO.
+
+Toolkit `f266695397b3ce87198bbbf1203d4da0e29e5f9e` uses this descriptor
+and deadline in its event dispatcher. It merges interest with any
+descriptor already supplied by the compatibility context. The private
+integration test verifies that an active-theme notification wakes the
+production Toolkit poll and reaches its subscriber with the GLib option
+disabled in Settings Client. Toolkit passed 17 tests and Modeler passed
+seven with the installed combined review libraries. The combined launch
+still resolves GLib, GIO, GObject, and GModule through Toolkit. The
+review changes are held on local branches.
