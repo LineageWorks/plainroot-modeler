@@ -700,6 +700,22 @@ The standard renderer completed all five physical large-fixture runs at
 50.344–66.594 ms p95.
 [Physical measurements and reproduction](evidence/wayland-presentation-controls/)
 
+### Prepared canvas geometry
+
+The smaller per-frame paint workload reduced the median large-fixture UI
+emission time from 1.364 ms to 1.307 ms in the headless English fixture.
+Five standard medium trials still measured 33.442–33.680 ms p95 on the
+reference display. The 33.3 ms gate remains open.
+[Canvas comparison and acceptance trials](evidence/canvas-paint/)
+
+### GNOME dependency audit
+
+The Plainroot AT-SPI provider uses sd-bus. The installed Modeler currently
+loads GLib through Toolkit and Settings Client, and GIO through Toolkit.
+A local HarfBuzz build without GLib passed all seven Modeler tests. The
+full runtime dependency requirement remains open.
+[Dependency paths and HarfBuzz configuration](evidence/native-dependencies/)
+
 ## Reproduce
 
 Build with installed Plainroot libraries available through `pkg-config` and
