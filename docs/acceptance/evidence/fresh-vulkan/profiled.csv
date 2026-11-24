@@ -1,0 +1,3 @@
+run,cold_ms,p50_ms,p95_ms,ready_p50_ms,ready_p95_ms,after_handoff_p50_ms,after_handoff_p95_ms,one_refresh,two_refreshes,three_or_more_refreshes,discarded
+vulkan-dmabuf,87.974,16.640,16.747,6.190,6.355,10.380,13.491,300,0,0,0
+vulkan-fifo,49.951,33.015,33.319,1.656,1.727,31.117,31.509,0,300,0,0

@@ -1,0 +1,133 @@
+--- a/shm-control.c
++++ b/shm-control.c
+@@ -2,0 +3 @@
++#include "vulkan-buffer.h"
+@@ -21,0 +23 @@
++  struct vulkan_buffer image;
+@@ -96,0 +99,15 @@
++static void fill_gbm_buffer(struct gbm_bo *bo, int width, int height, int index) {
++  uint32_t stride = 0;
++  void *mapping = NULL;
++  unsigned char *pixels = gbm_bo_map(bo, 0, 0, width, height, GBM_BO_TRANSFER_WRITE,
++                                     &stride, &mapping);
++  if (!pixels || stride < (uint32_t)width * sizeof(uint32_t))
++    fail("cannot map the GBM buffer");
++  const uint32_t color = index % 2 == 0 ? UINT32_C(0xff33455f) : UINT32_C(0xff667995);
++  for (int y = 0; y < height; ++y) {
++    uint32_t *row = (uint32_t *)(pixels + (size_t)y * stride);
++    for (int x = 0; x < width; ++x) row[x] = color;
++  }
++  gbm_bo_unmap(bo, mapping);
++}
++
+@@ -97,0 +115 @@
++                                struct vulkan_control *gpu,
+@@ -109,12 +127,4 @@
+-    uint32_t stride = 0;
+-    void *mapping = NULL;
+-    unsigned char *pixels = gbm_bo_map(bo, 0, 0, width, height, GBM_BO_TRANSFER_WRITE,
+-                                       &stride, &mapping);
+-    if (!pixels || stride < (uint32_t)width * sizeof(uint32_t))
+-      fail("cannot map the GBM buffer");
+-    const uint32_t color = index % 2 == 0 ? UINT32_C(0xff33455f) : UINT32_C(0xff667995);
+-    for (int y = 0; y < height; ++y) {
+-      uint32_t *row = (uint32_t *)(pixels + (size_t)y * stride);
+-      for (int x = 0; x < width; ++x) row[x] = color;
+-    }
+-    gbm_bo_unmap(bo, mapping);
++    if (gpu)
++      vulkan_buffer_import(gpu, &slots[index].image, bo);
++    else
++      fill_gbm_buffer(bo, width, height, index);
+@@ -139,0 +150,6 @@
++static int next_slot(struct slot slots[slot_count], unsigned frame) {
++  for (unsigned index = frame % 2; index < slot_count; index += 2)
++    if (!slots[index].busy) return (int)index;
++  return -1;
++}
++
+@@ -141,2 +157,6 @@
+-  if (argc != 1 && (argc != 3 || strcmp(argv[1], "--dmabuf") != 0))
+-    fail("usage: presentation-control [--dmabuf RENDER_NODE]");
++  const int direct = argc == 3 && strcmp(argv[1], "--vulkan-dmabuf") == 0;
++  const int fifo = argc == 3 && strcmp(argv[1], "--vulkan-fifo") == 0;
++  if (argc != 1 && !direct && !fifo &&
++      (argc != 3 || strcmp(argv[1], "--dmabuf") != 0))
++    fail("usage: presentation-control [--dmabuf|--vulkan-dmabuf|--vulkan-fifo RENDER_NODE]");
++  const uint64_t cold_start = monotonic_ns();
+@@ -144,0 +165,2 @@
++  struct vulkan_control gpu = {0};
++  struct vulkan_swapchain chain = {0};
+@@ -147 +169,2 @@
+-    if (drm_fd < 0 || !(gbm = gbm_create_device(drm_fd)))
++    if (drm_fd < 0) fail("cannot open the DRM render node");
++    if (!fifo && !(gbm = gbm_create_device(drm_fd)))
+@@ -151 +173,0 @@
+-  const uint64_t cold_start = monotonic_ns();
+@@ -168 +190 @@
+-  if (gbm ? !globals.dmabuf : !globals.shm)
++  if (!fifo && (gbm ? !globals.dmabuf : !globals.shm))
+@@ -183,0 +206,2 @@
++  if (direct || fifo)
++    vulkan_control_create(&gpu, drm_fd, native_display, fifo ? surface : NULL);
+@@ -187,0 +212 @@
++  uint64_t ready_ns = 0, committed_ns = 0;
+@@ -191,2 +216,2 @@
+-      for (unsigned index = presents % 2; index < slot_count; index += 2) {
+-        if (slots[index].busy) continue;
++      const int index = fifo ? 0 : next_slot(slots, presents);
++      if (index >= 0) {
+@@ -193,0 +219,7 @@
++        uint32_t swapchain_image = 0;
++        if (fifo)
++          swapchain_image = vulkan_swapchain_draw(&gpu, &chain, width, height, presents);
++        else if (direct)
++          vulkan_buffer_draw(&gpu, &slots[index].image, slots[index].bo,
++                             presents, presents < 8);
++        ready_ns = monotonic_ns();
+@@ -196,4 +228,9 @@
+-        slots[index].busy = 1;
+-        wl_surface_attach(surface, slots[index].buffer, 0, 0);
+-        wl_surface_damage(surface, 0, 0, width, height);
+-        wl_surface_commit(surface);
++        if (fifo) {
++          vulkan_swapchain_present(&gpu, &chain, swapchain_image);
++        } else {
++          slots[index].busy = 1;
++          wl_surface_attach(surface, slots[index].buffer, 0, 0);
++          wl_surface_damage(surface, 0, 0, width, height);
++          wl_surface_commit(surface);
++        }
++        committed_ns = monotonic_ns();
+@@ -203 +239,0 @@
+-        break;
+@@ -217,2 +253,4 @@
+-      if (gbm)
+-        make_dmabuf_buffers(gbm, globals.dmabuf, width, height, slots);
++      if (fifo)
++        vulkan_swapchain_create(&gpu, &chain, width, height);
++      else if (gbm)
++        make_dmabuf_buffers(gbm, direct ? &gpu : NULL, globals.dmabuf, width, height, slots);
+@@ -242 +280 @@
+-        puts("sample,action_ns,presented_ns,action_to_present_ms,output_intervals");
++        puts("sample,action_ns,presented_ns,action_to_present_ms,output_intervals,ready_ns,committed_ns");
+@@ -244 +282 @@
+-        printf("%u,%" PRIu64 ",%" PRIu64 ",%.3f,%" PRIu64 "\n",
++        printf("%u,%" PRIu64 ",%" PRIu64 ",%.3f,%" PRIu64 ",%" PRIu64 ",%" PRIu64 "\n",
+@@ -246 +284 @@
+-               output - previous_output);
++               output - previous_output, ready_ns, committed_ns);
+@@ -255 +293,2 @@
+-    wl_buffer_destroy(slots[index].buffer);
++    if (slots[index].buffer) wl_buffer_destroy(slots[index].buffer);
++    if (direct) vulkan_buffer_destroy(&gpu, &slots[index].image);
+@@ -257,0 +297,2 @@
++  if (fifo) vulkan_swapchain_destroy(&gpu, &chain);
++  if (direct || fifo) vulkan_control_destroy(&gpu);
+@@ -261,4 +302,2 @@
+-  if (gbm) {
+-    gbm_device_destroy(gbm);
+-    close(drm_fd);
+-  }
++  if (gbm) gbm_device_destroy(gbm);
++  if (drm_fd >= 0) close(drm_fd);

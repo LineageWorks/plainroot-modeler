@@ -71,8 +71,9 @@ on the Intel render node and imports them into Wayland. The protocol
 smoke run verified the import and completed 300 measured presentations.
 Between 228 and 299 of the 300 updates in each unprofiled DMA-BUF run
 were visible on the next refresh. This shows what direct presentation
-can achieve with a ready GPU-backed buffer. The control leaves rendering
-and GPU synchronization of fresh canvas frames for a separate comparison.
+can achieve with a ready GPU-backed buffer. A follow-up exercised a
+fresh GPU draw and fence before each direct handoff.
+[Fresh Vulkan control](../fresh-vulkan/)
 The standard Modeler performance gate remains open.
 [Per-run results](physical.csv) · [Samples](samples/) · [DMA-BUF protocol trace](dmabuf-wayland.log.gz) · [Probe and fixture hashes](probe-sha256.txt)
 

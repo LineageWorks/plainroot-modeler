@@ -748,6 +748,15 @@ runs remained above 33.3 ms p95. The direct Wayland control with
 prefilled Intel DMA-BUF buffers measured 16.675–32.547 ms p95.
 [Updated native integration and direct buffer results](evidence/native-integration/)
 
+### Fresh Vulkan buffer control
+
+A matched Vulkan control cleared the whole surface and drew a moving
+rectangle on every frame. Direct Wayland DMA-BUF handoff measured
+16.727–16.865 ms p95 across five trials. The driver-managed FIFO path
+measured 33.299–33.421 ms p95. This extends the prefilled-buffer result
+to fresh GPU draws. The Modeler canvas workload remains the qualification.
+[Fresh-render comparison](evidence/fresh-vulkan/)
+
 ## Reproduce
 
 Build with installed Plainroot libraries available through `pkg-config` and
