@@ -128,6 +128,16 @@ none of its items in the bulk cache. The open workflow for this build used
 Ctrl+O. A subsequent native review repaired the menu and verified it through
 AT-SPI. [File menu follow-up](../native-file-menu.md)
 
+## Refreshed study package
+
+The installed Modeler executable from `b5af354` in the Desktop `6a4cad0`
+study package resolved all 35 shared libraries under the staged launcher's
+library path. Its closure contained no GTK, GDK, libadwaita, GLib, GIO,
+GObject, GModule, ATK, or AT-SPI client library. Toolkit, Settings Client,
+and HarfBuzz all resolved inside the package. The native AT-SPI provider
+was exercised independently through D-Bus in the same package.
+[Loader closure and hashes](study-loader-closure.txt) · [Reviewed package and speech verification](../proposal-heading-speech.md)
+
 ## Physical presentation on the native build
 
 The standard probe ran five new processes per fixture, each with 30

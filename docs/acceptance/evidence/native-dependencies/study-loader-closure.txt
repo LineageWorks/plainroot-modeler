@@ -1,0 +1,48 @@
+Modeler b5af354884aba019cb02f3f68dbaeed7c691ac1c
+Desktop 6a4cad0fbab189b4325e93e0af284435239cc40c
+Toolkit b32d93274cae2e3b0e34623eb4c197b3d6500e7e
+
+LD_LIBRARY_PATH="STUDY_PREFIX/lib" ldd "STUDY_PREFIX/libexec/plainroot-modeler"
+linux-vdso.so.1
+libplainroot-core.so.0 => STUDY_PREFIX/lib/libplainroot-core.so.0
+libjansson.so.4 => /usr/lib/libjansson.so.4
+libplainroot-toolkit.so.0 => STUDY_PREFIX/lib/libplainroot-toolkit.so.0
+libplainroot-ui.so.0 => STUDY_PREFIX/lib/libplainroot-ui.so.0
+libplainroot-render.so.0 => STUDY_PREFIX/lib/libplainroot-render.so.0
+libplainroot-i18n.so.0 => STUDY_PREFIX/lib/libplainroot-i18n.so.0
+libicuuc.so.78 => /usr/lib/libicuuc.so.78
+libstdc++.so.6 => /usr/lib/libstdc++.so.6
+libm.so.6 => /usr/lib/libm.so.6
+libgcc_s.so.1 => /usr/lib/libgcc_s.so.1
+libc.so.6 => /usr/lib/libc.so.6
+/lib64/ld-linux-x86-64.so.2
+libplainroot-wayland.so.0 => STUDY_PREFIX/lib/libplainroot-wayland.so.0
+libplainroot-gfx-vulkan.so.0 => STUDY_PREFIX/lib/libplainroot-gfx-vulkan.so.0
+libvulkan.so.1 => /usr/lib/libvulkan.so.1
+libplainroot-settings-client.so.0 => STUDY_PREFIX/lib/libplainroot-settings-client.so.0
+libplainroot-state.so.0 => STUDY_PREFIX/lib/libplainroot-state.so.0
+libsystemd.so.0 => /usr/lib/libsystemd.so.0
+libxkbcommon.so.0 => /usr/lib/libxkbcommon.so.0
+libfontconfig.so.1 => /usr/lib/libfontconfig.so.1
+libicui18n.so.78 => /usr/lib/libicui18n.so.78
+libharfbuzz.so.0 => STUDY_PREFIX/lib/libharfbuzz.so.0
+libfribidi.so.0 => /usr/lib/libfribidi.so.0
+libicudata.so.78 => /usr/lib/libicudata.so.78
+libwayland-client.so.0 => /usr/lib/libwayland-client.so.0
+libwayland-cursor.so.0 => /usr/lib/libwayland-cursor.so.0
+libfreetype.so.6 => /usr/lib/libfreetype.so.6
+libgbm.so.1 => /usr/lib/libgbm.so.1
+libbz2.so.1.0 => /usr/lib/libbz2.so.1.0
+libpng16.so.16 => /usr/lib/libpng16.so.16
+libz.so.1 => /usr/lib/libz.so.1
+libbrotlidec.so.1 => /usr/lib/libbrotlidec.so.1
+libexpat.so.1 => /usr/lib/libexpat.so.1
+libffi.so.8 => /usr/lib/libffi.so.8
+libdrm.so.2 => /usr/lib/libdrm.so.2
+libbrotlicommon.so.1 => /usr/lib/libbrotlicommon.so.1
+
+SHA-256 (relative to STUDY_PREFIX)
+2708deb70cc7238fa4d847d8324361f7443a866eeca6500f631303f67dbdcdc6  libexec/plainroot-modeler
+d6af6c853c77d0ed586a4409cd4ee0894447a2ffe5400a2fc7969207f2516d0a  lib/libplainroot-toolkit.so.0
+e4e2ea95308265b315cff65280b3bed378841cdb9f787067b1b84d56081b9461  lib/libplainroot-settings-client.so.0
+a1cddf26b5933906066058429d85a16de23ca6512bb9251faedba998c69de17f  lib/libharfbuzz.so.0
