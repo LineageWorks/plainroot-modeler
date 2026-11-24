@@ -729,6 +729,15 @@ selected file through the local path dialog. This was a protocol-level
 test of the native provider. The participant checks remain open.
 [File menu verification](evidence/native-file-menu.md)
 
+### Present modes and GPU readiness
+
+Mailbox and immediate presentation gave a median near one refresh interval.
+All five unprofiled runs in each mode exceeded the 33.3 ms p95 target.
+Waiting for GPU completion before handing off the buffer left both FIFO
+trials above the target and reduced one-refresh updates in the immediate
+trace. The physical presentation gate remains open.
+[Paired runs and GPU timing](evidence/present-ready/)
+
 ## Reproduce
 
 Build with installed Plainroot libraries available through `pkg-config` and

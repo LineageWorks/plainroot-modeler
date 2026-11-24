@@ -1,0 +1,22 @@
+diff --git a/src/renderer.cpp b/src/renderer.cpp
+index 1da6a3c..b2272a4 100644
+--- a/src/renderer.cpp
++++ b/src/renderer.cpp
+@@ -109,0 +110 @@ enum class ProfileStage : std::size_t {
++  diagnostic_pre_present_fence,
+@@ -127,0 +129,2 @@ const char* profile_stage_name(ProfileStage stage) {
++    case ProfileStage::diagnostic_pre_present_fence:
++      return "diagnostic_pre_present_fence";
+@@ -4326,0 +4330,12 @@ VkResult VulkanRenderer::present_output(OutputFrame& output,
++  static const bool wait_ready =
++      profile_flag_enabled("PLAINROOT_DIAGNOSTIC_PRESENT_READY");
++  if (wait_ready) {
++    ProfileTimer ready_timer(ProfileStage::diagnostic_pre_present_fence);
++    const VkResult ready = vkWaitForFences(context_.device(), 1,
++                                          &output.in_flight, VK_TRUE,
++                                          UINT64_C(1000000000));
++    ready_timer.finish();
++    if (ready != VK_SUCCESS)
++      std::fprintf(stderr, "diagnostic pre-present fence wait failed: %d\n",
++                   static_cast<int>(ready));
++  }
