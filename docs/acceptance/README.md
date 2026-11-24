@@ -13,7 +13,7 @@ This report records local verification and the remaining participant checks.
 | Readable canvas | Pass locally | Geometry tests use 50%, 100%, and 200% zoom, check node, stroke, label and bend picks, and keep camera round-trip error below 0.5 logical pixel. The [visual fixture](../../fixtures/canvas-acceptance.model.json) includes two parallel edges, a return edge, a boundary, duplicate names, and mixed-script labels. |
 | Manual editor | Pass locally | Toolkit event tests exercise actual Tab, tree and menu keys, and click targets in LTR and RTL at 390×844, 768×1024, and 1366×768. They cover creating and connecting, editing shared names, click-only placement, keyboard nudges, reveal, removal, scoped deletion and undo, resizing with a field in progress, modal focus restoration, and navigation from a validation problem. The compact test opens the Add menu and picks an endpoint without dragging. |
 | MCP review | Pass locally | Proposal tests cover no mutation before approval, reject, stale revisions, identical retries, conflicting request IDs, missing IDs, invalid mixed batches, and exact undo. The external SDK and native accessibility client also verified stale recovery and deliberate approval of a fresh request at all three reference sizes. See [Stale proposal recovery](evidence/stale-proposal-recovery/). |
-| Scale and installation | Installation passes. Current physical timing is open. | Both scale fixtures preserve edits, pick stable IDs, and undo exactly. The independent release checkout passed all seven tests against installed libraries. The native build without GNOME libraries measured 33.395–33.610 ms p95 in five medium trials against a 33.3 ms target. See [Reference measurements](evidence/native-dependencies/#physical-presentation-on-the-native-build) and [Input timing across the refresh cycle](evidence/input-phase/). |
+| Scale and installation | Installation passes. Current physical timing is open. | Both scale fixtures preserve edits, pick stable IDs, and undo exactly. The independent release checkout passed all seven tests against installed libraries. The updated native build measured 33.320–33.649 ms p95 in five medium trials against a 33.3 ms target. See [Reference measurements](evidence/native-integration/#physical-display-and-direct-buffer-controls) and [Input timing across the refresh cycle](evidence/input-phase/). |
 | Six-person formative study | Open | Use the [participant and moderation sheet](formative-session.md). |
 | Platform screen reader | Native events and diagnostic speech verified | An independent AT-SPI client completed proposal review and verified native mixed-script edits and caret motion. A diagnostic Odilia build spoke updated text. The reader's original event handling still spoke the initial text. The [participant screen-reader session](platform-screen-reader-session.md) remains open. |
 
@@ -737,6 +737,16 @@ Waiting for GPU completion before handing off the buffer left both FIFO
 trials above the target and reduced one-refresh updates in the immediate
 trace. The physical presentation gate remains open.
 [Paired runs and GPU timing](evidence/present-ready/)
+
+### Updated native platform review
+
+The current Desktop review combines native settings, portal polling, and
+the AT-SPI bridge with the latest pinned Lua controls. The independent
+Modeler install repeated the 15 localized File-menu checks and the
+portal-free save, reopen, and MCP workflows. Five standard medium
+runs remained above 33.3 ms p95. The direct Wayland control with
+prefilled Intel DMA-BUF buffers measured 16.675–32.547 ms p95.
+[Updated native integration and direct buffer results](evidence/native-integration/)
 
 ## Reproduce
 

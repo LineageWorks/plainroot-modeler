@@ -1,0 +1,36 @@
+UI release suite: 23 passed
+Toolkit native release suite: 16 passed
+Modeler independent release suite: 7 passed
+Visual paragraph worker repeats before fix:
+99/100 passed
+First failure in iteration 36
+FAIL: the first analysis has entered the worker
+FAIL: active analysis observes widget cancellation
+FAIL: worker proceeds after cancelled analysis completes
+FAIL: sentinel analysis wakes the owner
+FAIL: only the sentinel result wakes the owner
+FAIL: active cancellation scenario
+Visual paragraph worker repeats after fix:
+100/100 passed
+390x844-en menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+390x844-de menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+390x844-ru menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+390x844-ar menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+390x844-he menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+768x1024-en menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+768x1024-de menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+768x1024-ru menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+768x1024-ar menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+768x1024-he menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+1366x768-en menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+1366x768-de menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+1366x768-ru menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+1366x768-ar menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+1366x768-he menu order, child events, Escape focus, AT-SPI Open and native libraries verified
+Private bus has no activatable file chooser or accessibility service.
+Save opened the native path form and persisted both C4 views.
+External MCP SDK approval and GUI Undo verified exact changes in both C4 views.
+Open model loaded the selected local file and rendered the changed person name.
+Live Modeler mappings omit GTK, GLib, GIO and the AT-SPI client library.
+Noto-only release launch: the app inherited the isolated Fontconfig file in every trial.
+All 15 localized File-menu checks passed, as did portal-free save, open, MCP approval, Undo, and live dependency inspection.

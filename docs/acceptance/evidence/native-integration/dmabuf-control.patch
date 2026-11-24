@@ -1,0 +1,124 @@
+--- a/shm-control.c
++++ b/shm-control.c
+@@ -1,0 +2,4 @@
++#include "linux-dmabuf-v1-client.h"
++
++#include <fcntl.h>
++#include <gbm.h>
+@@ -16,0 +21 @@
++  struct gbm_bo *bo;
+@@ -35 +40,6 @@
+-static void shm_added(void *data, struct wl_registry *registry, uint32_t name,
++struct buffer_globals {
++  struct wl_shm *shm;
++  struct zwp_linux_dmabuf_v1 *dmabuf;
++};
++
++static void buffer_global_added(void *data, struct wl_registry *registry, uint32_t name,
+@@ -37,4 +47,6 @@
+-  (void)version;
+-  struct wl_shm **shm = data;
+-  if (!*shm && strcmp(interface, wl_shm_interface.name) == 0)
+-    *shm = wl_registry_bind(registry, name, &wl_shm_interface, 1);
++  struct buffer_globals *globals = data;
++  if (!globals->shm && strcmp(interface, wl_shm_interface.name) == 0)
++    globals->shm = wl_registry_bind(registry, name, &wl_shm_interface, 1);
++  if (!globals->dmabuf && version >= 3 &&
++      strcmp(interface, zwp_linux_dmabuf_v1_interface.name) == 0)
++    globals->dmabuf = wl_registry_bind(registry, name, &zwp_linux_dmabuf_v1_interface, 3);
+@@ -55 +67 @@
+-static void make_buffers(struct wl_shm *shm, int width, int height,
++static void make_shm_buffers(struct wl_shm *shm, int width, int height,
+@@ -85 +97,53 @@
+-int main(void) {
++static void make_dmabuf_buffers(struct gbm_device *gbm,
++                                struct zwp_linux_dmabuf_v1 *dmabuf,
++                                int width, int height,
++                                struct slot slots[slot_count]) {
++  if (width < 1 || height < 1 || width > 4096 || height > 4096)
++    fail("surface size outside this control's range");
++  static const struct wl_buffer_listener listener = {.release = released};
++  for (int index = 0; index < slot_count; ++index) {
++    struct gbm_bo *bo = gbm_bo_create(gbm, width, height, GBM_FORMAT_XRGB8888,
++                                     GBM_BO_USE_RENDERING | GBM_BO_USE_LINEAR);
++    if (!bo || gbm_bo_get_plane_count(bo) != 1)
++      fail("cannot allocate a single-plane GBM buffer");
++    uint32_t stride = 0;
++    void *mapping = NULL;
++    unsigned char *pixels = gbm_bo_map(bo, 0, 0, width, height, GBM_BO_TRANSFER_WRITE,
++                                       &stride, &mapping);
++    if (!pixels || stride < (uint32_t)width * sizeof(uint32_t))
++      fail("cannot map the GBM buffer");
++    const uint32_t color = index % 2 == 0 ? UINT32_C(0xff33455f) : UINT32_C(0xff667995);
++    for (int y = 0; y < height; ++y) {
++      uint32_t *row = (uint32_t *)(pixels + (size_t)y * stride);
++      for (int x = 0; x < width; ++x) row[x] = color;
++    }
++    gbm_bo_unmap(bo, mapping);
++
++    const int fd = gbm_bo_get_fd_for_plane(bo, 0);
++    struct zwp_linux_buffer_params_v1 *params = zwp_linux_dmabuf_v1_create_params(dmabuf);
++    if (fd < 0 || !params) fail("cannot export the GBM buffer");
++    const uint64_t modifier = gbm_bo_get_modifier(bo);
++    zwp_linux_buffer_params_v1_add(params, fd, 0, gbm_bo_get_offset(bo, 0),
++                                  gbm_bo_get_stride_for_plane(bo, 0),
++                                  (uint32_t)(modifier >> 32), (uint32_t)modifier);
++    close(fd);
++    slots[index].bo = bo;
++    slots[index].buffer = zwp_linux_buffer_params_v1_create_immed(
++        params, width, height, GBM_FORMAT_XRGB8888, 0);
++    zwp_linux_buffer_params_v1_destroy(params);
++    if (!slots[index].buffer ||
++        wl_buffer_add_listener(slots[index].buffer, &listener, &slots[index]) != 0)
++      fail("cannot create a Wayland DMA-BUF buffer");
++  }
++}
++
++int main(int argc, char **argv) {
++  if (argc != 1 && (argc != 3 || strcmp(argv[1], "--dmabuf") != 0))
++    fail("usage: presentation-control [--dmabuf RENDER_NODE]");
++  int drm_fd = -1;
++  struct gbm_device *gbm = NULL;
++  if (argc == 3) {
++    drm_fd = open(argv[2], O_RDWR | O_CLOEXEC);
++    if (drm_fd < 0 || !(gbm = gbm_create_device(drm_fd)))
++      fail("cannot open the GBM device");
++  }
+@@ -97 +161 @@
+-  struct wl_shm *shm = NULL;
++  struct buffer_globals globals = {0};
+@@ -99 +163 @@
+-      .global = shm_added, .global_remove = global_removed,
++      .global = buffer_global_added, .global_remove = global_removed,
+@@ -101,3 +165,5 @@
+-  if (!registry || wl_registry_add_listener(registry, &registry_listener, &shm) != 0 ||
+-      wl_display_roundtrip(native_display) < 0 || !shm)
+-    fail("wl_shm unavailable");
++  if (!registry || wl_registry_add_listener(registry, &registry_listener, &globals) != 0 ||
++      wl_display_roundtrip(native_display) < 0)
++    fail("cannot read the Wayland registry");
++  if (gbm ? !globals.dmabuf : !globals.shm)
++    fail("selected buffer global unavailable");
+@@ -107 +173 @@
+-      .title = "Plainroot Shared-Memory Presentation Control",
++      .title = "Plainroot Direct Buffer Presentation Control",
+@@ -151 +217,4 @@
+-      make_buffers(shm, width, height, slots);
++      if (gbm)
++        make_dmabuf_buffers(gbm, globals.dmabuf, width, height, slots);
++      else
++        make_shm_buffers(globals.shm, width, height, slots);
+@@ -185 +254,4 @@
+-  for (int index = 0; index < slot_count; ++index) wl_buffer_destroy(slots[index].buffer);
++  for (int index = 0; index < slot_count; ++index) {
++    wl_buffer_destroy(slots[index].buffer);
++    if (slots[index].bo) gbm_bo_destroy(slots[index].bo);
++  }
+@@ -187 +259,6 @@
+-  wl_shm_destroy(shm);
++  if (globals.shm) wl_shm_destroy(globals.shm);
++  if (globals.dmabuf) zwp_linux_dmabuf_v1_destroy(globals.dmabuf);
++  if (gbm) {
++    gbm_device_destroy(gbm);
++    close(drm_fd);
++  }
