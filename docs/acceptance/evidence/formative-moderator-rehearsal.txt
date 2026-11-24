@@ -1,0 +1,44 @@
+Formative moderator rehearsal, 2026-11-24
+Modeler executable b5af354, Desktop review 97e05a0, UI bb83fae, Toolkit b32d932.
+Private Hyprland Wayland and accessibility sessions at 1366×768 with English UI.
+An independent client used five fresh Modeler windows and Notes fixture copies.
+All five windows selected native DMA-BUF presentation.
+These are rehearsal results. Participant observations remain open.
+
+Installed-app rehearsal
+read_architecture
+Opened both views and found the task labels. The fixture stayed unchanged.
+connect
+connect: saved Notes model matches the expected checkpoint
+rename_move
+rename-move: saved Notes model matches the expected checkpoint
+remove_recover
+remove-context: saved Notes model matches the expected checkpoint
+restored: saved Notes model matches the expected checkpoint
+remove-container: saved Notes model matches the expected checkpoint
+restored: saved Notes model matches the expected checkpoint
+Deletion summary includes the Reader and both incident relationships.
+delete: saved Notes model matches the expected checkpoint
+restored: saved Notes model matches the expected checkpoint
+stale_review
+Negotiated 2025-11-25
+Queued proposal sdk-1. Both views are unchanged and the proposal is pending.
+The queue-only handoff remained pending until the manual edit. Stale guidance appeared and saving preserved only the manual edit.
+
+Saved-model checker rejection cases
+No new edge
+  connect: expected one added relationship
+Reversed edge
+  connect: expected a directed Reader to Notes application relationship
+Missing new route
+  connect: expected exactly one relationship 10
+Move in both views
+  rename-move: unexpected document sections: views
+Removal in the other view
+  remove-context: unexpected document sections: views
+Model-wide deletion instead of local removal
+  remove-context: unexpected document sections: elements, relationships, views
+Deletion left in place
+  restored: unexpected document sections: elements, relationships, views
+Malformed file
+  restored: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)

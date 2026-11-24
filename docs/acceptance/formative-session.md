@@ -4,35 +4,46 @@ Recruit three people familiar with C4 and three occasional diagram readers.
 Include at least two keyboard-first participants. Use each participant’s usual
 input device and text settings. Assign anonymous participant IDs.
 
-Start each task with a fresh window opened on a copy of
-[the Notes model](../../fixtures/notes.model.json). For task 5, use the
-[SDK probe](../../tests/mcp_sdk_probe.py) with MCP Python SDK 1.25.0. From
-the Modeler checkout, run the following with the verified installed Modeler
-on `PATH`. Record the actual application and library revisions with the
-observations. [Reference build pins](evidence/review-text-navigation/)
+Start each task with a fresh window and a separate copy of
+[the Notes model](../../fixtures/notes.model.json). From the Modeler checkout,
+prepare a copy for each task with the verified installed Modeler on `PATH`.
+Record the actual application and library revisions with the observations.
+[Reference build pins](evidence/review-text-navigation/)
 
 ```sh
 session=$(mktemp -d "${XDG_RUNTIME_DIR}/modeler-study.XXXXXX")
 cp fixtures/notes.model.json "$session/notes.model.json"
 modeler=$(command -v plainroot-modeler)
+```
+
+For tasks 1 through 4, open the copy directly.
+
+```sh
+"$modeler" "$session/notes.model.json" &
+```
+
+For task 5, use the [SDK probe](../../tests/mcp_sdk_probe.py) with MCP Python
+SDK 1.25.0 and open the copy with a private agent socket.
+
+```sh
 "$modeler" --agent-socket "$session/modeler.sock" "$session/notes.model.json" &
 # Run once the window is visible.
 python tests/mcp_sdk_probe.py "$modeler" "$session/modeler.sock" --queue-only
 ```
 
 Wait for the probe to report that the proposal is pending and both views
-are unchanged. Hand over the window with the review closed. Start a new
-Modeler process for the next session so each participant sees a fresh queue.
+are unchanged. Hand over the window with the review closed. Close the task
+window before starting the next task with a fresh fixture copy.
 
 A local setup check used a second SDK connection after the queue command
 exited. The proposal was still pending, both Reader placements matched
 the original values, and the fixture bytes were unchanged.
 [Setup transcript](evidence/formative-proposal-setup.txt)
 
-An installed-app rehearsal verified the expected document states and the
-stale review instructions at all three reference sizes. Use the
-observation record for participant comprehension and independent
-completion. [Stale recovery rehearsal](evidence/stale-proposal-recovery/)
+An installed-app rehearsal used separate copies for all five tasks, then
+checked the saved outcomes and the queue-only stale-review setup. The
+stale-recovery protocol was also exercised at all three reference sizes.
+[Moderator rehearsal](evidence/formative-moderator-rehearsal.txt) · [Stale recovery at three sizes](evidence/review-text-navigation/)
 
 ## Participant tasks
 
@@ -53,11 +64,25 @@ Use one row per participant and task. Mark a task independent when the
 participant reaches the expected document state and can explain the scope
 without moderator help.
 
-Compare the saved result with the starting fixture after the task. Use the
-relationship IDs, view routes, and placement coordinates to score changes.
-For the remove and recover task, also observe the intermediate states and
-record the participant's scope prediction before confirmation. The final
-model alone cannot show whether those steps were completed.
+Stop the task timer before saving a copy for inspection. The checker verifies
+stable IDs, view routes, placement coordinates, and unrelated saved content
+against the exact Notes fixture. Use it on the copy for the corresponding task.
+
+```sh
+# Task 2
+python3 tests/formative_document_probe.py connect "$session/notes.model.json"
+# Task 3
+python3 tests/formative_document_probe.py rename-move "$session/notes.model.json"
+# Task 4, after recovering the document
+python3 tests/formative_document_probe.py restored "$session/notes.model.json"
+```
+
+For the remove and recover task, observe each intermediate state and record the
+participant's scope prediction before confirmation. If intermediate saves are
+available, `remove-context`, `remove-container`, and `delete` check those
+snapshots. Record the participant's explanation, whether they found the new
+relationship again, and any help separately. Keep study copies and observation
+records under the anonymous participant ID in the study's recording location.
 
 | Participant | Task | Input and settings | Independent | Time | First wrong action | Assistance | Recovery or scope confusion |
 | --- | --- | --- | --- | --- | --- | --- | --- |
