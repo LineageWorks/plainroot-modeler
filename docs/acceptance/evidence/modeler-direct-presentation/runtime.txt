@@ -1,0 +1,15 @@
+Staged renderer tests: 44 passed, including both Wayland tests with the diagnostic off.
+Modeler tests against the staged libraries: 7 passed.
+Private bus has no activatable file chooser or accessibility service.
+Save opened the native path form and persisted both C4 views.
+External MCP SDK approval and GUI Undo verified exact changes in both C4 views.
+Open model loaded the selected local file and rendered the changed person name.
+Live Modeler mappings omit GTK, GLib, GIO and the AT-SPI client library.
+tiledX 1366x768 captured
+tiledX 768x1024 captured
+tiledX 1366x768-restored captured
+direct diagnostic: 4 buffers, dimensions=1366x768 format=44 modifier=0x100000000000001
+direct diagnostic: 4 buffers, dimensions=768x1024 format=44 modifier=0x100000000000001
+direct diagnostic: 4 buffers, dimensions=1366x768 format=44 modifier=0x100000000000001
+fifo crop 5,149 1910x922
+tiledX crop 5,149 1910x922

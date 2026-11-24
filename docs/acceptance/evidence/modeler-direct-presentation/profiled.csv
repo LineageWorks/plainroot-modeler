@@ -1,0 +1,5 @@
+run,samples,one_refresh,two_refreshes,three_plus_refreshes,worker_render_p50_ms,worker_render_p95_ms,post_handoff_p50_ms,post_handoff_p95_ms,action_p95_ms
+fifo-100-trace,300,0,298,1,3.292,3.742,28.106,28.868,33.259
+linear-100-trace,300,13,286,0,10.971,12.909,20.331,21.309,33.213
+tiled-100-trace,300,275,24,0,6.172,6.888,9.044,23.755,33.092
+tiledX-100-trace,300,279,19,1,6.045,6.639,9.067,23.087,33.008

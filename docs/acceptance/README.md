@@ -13,7 +13,7 @@ This report records local verification and the remaining participant checks.
 | Readable canvas | Pass locally | Geometry tests use 50%, 100%, and 200% zoom, check node, stroke, label and bend picks, and keep camera round-trip error below 0.5 logical pixel. The [visual fixture](../../fixtures/canvas-acceptance.model.json) includes two parallel edges, a return edge, a boundary, duplicate names, and mixed-script labels. |
 | Manual editor | Pass locally | Toolkit event tests exercise actual Tab, tree and menu keys, and click targets in LTR and RTL at 390×844, 768×1024, and 1366×768. They cover creating and connecting, editing shared names, click-only placement, keyboard nudges, reveal, removal, scoped deletion and undo, resizing with a field in progress, modal focus restoration, and navigation from a validation problem. The compact test opens the Add menu and picks an endpoint without dragging. |
 | MCP review | Pass locally | Proposal tests cover no mutation before approval, reject, stale revisions, identical retries, conflicting request IDs, missing IDs, invalid mixed batches, and exact undo. The external SDK and native accessibility client also verified stale recovery and deliberate approval of a fresh request at all three reference sizes. See [Stale proposal recovery](evidence/stale-proposal-recovery/). |
-| Scale and installation | Installation passes. Current physical timing is open. | Both scale fixtures preserve edits, pick stable IDs, and undo exactly. The independent release checkout passed all seven tests against installed libraries. The updated native build measured 33.320–33.649 ms p95 in five medium trials against a 33.3 ms target. See [Reference measurements](evidence/native-integration/#physical-display-and-direct-buffer-controls) and [Input timing across the refresh cycle](evidence/input-phase/). |
+| Scale and installation | Installation passes. The experimental presenter meets the timing target. Release timing remains open. | Both scale fixtures preserve edits, pick stable IDs, and undo exactly. The standard installed build measured 33.320–33.649 ms p95 in five medium trials. The same canvas with experimental direct presentation measured 16.759–16.950 ms p95 across five trials. See [Reference measurements](evidence/native-integration/#physical-display-and-direct-buffer-controls) and [Modeler direct presentation](evidence/modeler-direct-presentation/). |
 | Six-person formative study | Open | Use the [participant and moderation sheet](formative-session.md). |
 | Platform screen reader | Native events and diagnostic speech verified | An independent AT-SPI client completed proposal review and verified native mixed-script edits and caret motion. A diagnostic Odilia build spoke updated text. The reader's original event handling still spoke the initial text. The [participant screen-reader session](platform-screen-reader-session.md) remains open. |
 
@@ -756,6 +756,15 @@ rectangle on every frame. Direct Wayland DMA-BUF handoff measured
 measured 33.299–33.421 ms p95. This extends the prefilled-buffer result
 to fresh GPU draws. The Modeler canvas workload remains the qualification.
 [Fresh-render comparison](evidence/fresh-vulkan/)
+
+### Actual Modeler canvas with direct presentation
+
+The X-tiled direct presentation experiment reached 16.759–16.950 ms
+p95 across five physical runs with the full medium Modeler fixture.
+It preserved the rendered context and the portal-free save, reopen,
+and MCP workflow in local checks. The scratch renderer requires an
+experimental adapter. Release qualification and participant checks
+remain open. [Full canvas evidence](evidence/modeler-direct-presentation/)
 
 ## Reproduce
 

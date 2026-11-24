@@ -1,0 +1,5 @@
+5afade03b9ca0daa0efb77e670a69118c0c40671d553b3e63da09ecefb244342  modeler-presentation-probe
+1aab76f34972a12f7ef399e02fda3d3508d19b5930b639dea789d1eb3cfe4b03  scale-100.model.json
+e3af4689edd900337617b56fbb61ea4dce0e987cc5c22588f6ed57b45b2cc053  scale-1000.model.json
+5cadec3565ce52835ea9e86f0bab92971d700bfe8a542cd76fe600ddff4613ee  libplainroot-gfx-vulkan.so.0.5.1
+1a78f51b7884dea8d6ed203ffb9eb001f492f2e0a99953eff2e5669dfe2a3a9a  direct-presentation.so
