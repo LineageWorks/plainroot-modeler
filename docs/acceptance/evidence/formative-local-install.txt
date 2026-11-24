@@ -1,0 +1,28 @@
+Local Modeler study copy
+
+Executable b5af354 from the verified native release install
+SHA-256 2708deb70cc7238fa4d847d8324361f7443a866eeca6500f631303f67dbdcdc6
+Desktop review 97e05a0 with UI bb83fae and Toolkit b32d932
+Reference Dell Vostro laptop and a private Hyprland Wayland session at 1366×768
+
+The study copy includes the executable, its ten staged shared libraries,
+shaders, catalogs, fixture, saved-outcome checker, and SDK probe. Its two
+launchers resolve their paths from their own location. The host supplies
+external system libraries, fonts, the Vulkan driver, and Wayland. Task 5
+uses Python MCP SDK 1.25.0.
+
+The bundle was copied to a second directory. Each new process loaded its
+Plainroot libraries from the relocated copy. No GNOME toolkit or AT-SPI
+client libraries appeared in the app's dependency closure or live maps
+in the accepted run. The relocated executable showed five distinct help
+translations in English, German, Russian, Arabic, and Hebrew.
+
+Task 1 opened via the relocated bundle and selected native DMA-BUF.
+restored: saved Notes model matches the expected checkpoint
+Task 5 opened via the relocated bundle and selected native DMA-BUF.
+restored: saved Notes model matches the expected checkpoint
+Queued proposal sdk-1. Both views are unchanged and the proposal is pending.
+
+The first window also rendered via FIFO with the default Vulkan driver
+selection. Both accepted task launches used the reference Intel driver.
+This is a local launcher rehearsal. Participant results remain open.

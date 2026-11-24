@@ -10,6 +10,11 @@ prepare a copy for each task with the verified installed Modeler on `PATH`.
 Record the actual application and library revisions with the observations.
 [Reference build pins](evidence/review-text-navigation/)
 
+The prepared local study copy supplies `./start-task 1` through
+`./start-task 5`. Each command prints the path to its own writable fixture
+copy. Task 5 uses the same SDK and pending-proposal check described below.
+[Relocated launch rehearsal](evidence/formative-local-install.txt)
+
 ```sh
 session=$(mktemp -d "${XDG_RUNTIME_DIR}/modeler-study.XXXXXX")
 cp fixtures/notes.model.json "$session/notes.model.json"
