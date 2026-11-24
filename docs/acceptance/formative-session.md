@@ -5,40 +5,34 @@ Include at least two keyboard-first participants. Use each participant’s usual
 input device and text settings. Assign anonymous participant IDs.
 
 Start each task with a fresh window and a separate copy of
-[the Notes model](../../fixtures/notes.model.json). From the Modeler checkout,
-prepare a copy for each task with the verified installed Modeler on `PATH`.
-Record the actual application and library revisions with the observations.
+[the Notes model](../../fixtures/notes.model.json). Use the verified
+independent Modeler install and record its application and library
+revisions with the observations.
 [Reference build pins](evidence/proposal-heading-speech.md)
 
-The prepared local study copy supplies `./start-task 1` through
-`./start-task 5`. Each command prints the path to its own writable fixture
-copy. Task 5 uses the same SDK and pending-proposal check described below.
-[Relocated launch rehearsal](evidence/formative-local-install.txt)
+The [moderator launcher](../../tests/start_formative_task.py) opens a
+fresh Notes copy. Run it with the task number and the installed Modeler
+on `PATH`, or pass `--modeler` with the path to the verified executable
+or its staged launch wrapper. The command prints the writable copy's
+path. Use that path when checking a saved task outcome.
 
 ```sh
-session=$(mktemp -d "${XDG_RUNTIME_DIR}/modeler-study.XXXXXX")
-cp fixtures/notes.model.json "$session/notes.model.json"
-modeler=$(command -v plainroot-modeler)
+python3 tests/start_formative_task.py 1
 ```
 
-For tasks 1 through 4, open the copy directly.
+For task 5, use a Python environment that supplies MCP Python SDK 1.25.0.
+The launcher checks the SDK before opening the window. It starts Modeler
+with a private agent socket and runs the [SDK probe](../../tests/mcp_sdk_probe.py)
+to queue the proposal. Wait for confirmation that the proposal is pending
+and both views are unchanged. Hand over the window with the review closed.
 
 ```sh
-"$modeler" "$session/notes.model.json" &
+python3 tests/start_formative_task.py 5
 ```
 
-For task 5, use the [SDK probe](../../tests/mcp_sdk_probe.py) with MCP Python
-SDK 1.25.0 and open the copy with a private agent socket.
-
-```sh
-"$modeler" --agent-socket "$session/modeler.sock" "$session/notes.model.json" &
-# Run once the window is visible.
-python tests/mcp_sdk_probe.py "$modeler" "$session/modeler.sock" --queue-only
-```
-
-Wait for the probe to report that the proposal is pending and both views
-are unchanged. Hand over the window with the review closed. Close the task
-window before starting the next task with a fresh fixture copy.
+The prepared local study copy exposes the launcher as `./start-task`
+with arguments 1–5. Close the task window before starting the next task.
+[Current launcher rehearsal](evidence/formative-launcher.txt) · [Relocated install rehearsal](evidence/formative-local-install.txt)
 
 A local setup check used a second SDK connection after the queue command
 exited. The proposal was still pending, both Reader placements matched
@@ -72,14 +66,15 @@ without moderator help.
 Stop the task timer before saving a copy for inspection. The checker verifies
 stable IDs, view routes, placement coordinates, and unrelated saved content
 against the exact Notes fixture. Use it on the copy for the corresponding task.
+Set `model` to the working copy path printed by the launcher.
 
 ```sh
 # Task 2
-python3 tests/formative_document_probe.py connect "$session/notes.model.json"
+python3 tests/formative_document_probe.py connect "$model"
 # Task 3
-python3 tests/formative_document_probe.py rename-move "$session/notes.model.json"
+python3 tests/formative_document_probe.py rename-move "$model"
 # Task 4, after recovering the document
-python3 tests/formative_document_probe.py restored "$session/notes.model.json"
+python3 tests/formative_document_probe.py restored "$model"
 ```
 
 For the remove and recover task, observe each intermediate state and record the

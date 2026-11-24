@@ -13,6 +13,10 @@ below match the application. Record the screen reader and its version, the
 compositor, the Modeler, UI, and Toolkit revisions, and the locale.
 [Review pins](evidence/proposal-heading-speech.md) · [Fixture and proposal setup](formative-session.md)
 
+```sh
+PLAINROOT_TOOLKIT_ATSPI=1 python3 tests/start_formative_task.py 5
+```
+
 Before the model tasks, open **File**, read its commands, and press Escape.
 Record the command names the reader reports and where focus lands after
 dismissal. The native provider checks already verified order and focus

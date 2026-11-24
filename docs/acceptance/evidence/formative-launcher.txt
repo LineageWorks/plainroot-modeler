@@ -1,0 +1,27 @@
+Moderator launcher rehearsal, 2026-11-24
+
+The fresh study copy used Modeler b5af354, Desktop 6a4cad0, UI 4a8b6fe,
+and Toolkit b32d932. The Modeler executable SHA-256 was
+2708deb70cc7238fa4d847d8324361f7443a866eeca6500f631303f67dbdcdc6.
+The launcher and tests used the copy's own fixture and executable.
+
+Python without the MCP SDK rejected task 5 before creating a task
+directory. The task 5 run used MCP Python SDK 1.25.0. The protocol
+negotiated version 2025-11-25.
+
+Private Wayland session, 1366×768, English locale:
+
+Task 1 opened its own fresh copy and exited through the compositor.
+Task 2 opened its own fresh copy and exited through the compositor.
+Task 3 opened its own fresh copy and exited through the compositor.
+Task 4 opened its own fresh copy and exited through the compositor.
+Task 5 opened its own fresh copy and exited through the compositor.
+All five copies matched the Notes fixture byte for byte at handover
+and passed the saved-model check for the original state.
+
+Task 5 SDK output:
+Queued proposal sdk-1. Both views are unchanged and the proposal is pending.
+
+The private session reported consumer exit status 0. These observations
+cover launcher setup. Participant task scores and speech or braille
+observations remain pending.
