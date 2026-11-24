@@ -1,0 +1,9 @@
+series,run,present_mode,swapchain_images,acquire_points,fifo_waits,commit_timestamps,damage_rectangles,one_interval,two_intervals,three_intervals,p50_ms,p95_ms
+profiles,default-1,fifo,3,332,661,329,"0, 0, 2147483647, 2147483647 × 332",0,293,6,33.039,33.348
+profiles,implicit-1,fifo,3,0,661,329,"0, 0, 2147483647, 2147483647 × 332",0,291,8,33.036,33.482
+profiles,legacy-1,fifo,4,332,0,0,"0, 0, 2147483647, 2147483647 × 332",190,107,2,16.614,33.327
+profiles,implicit-legacy-1,fifo,4,0,0,0,"0, 0, 2147483647, 2147483647 × 332",167,131,1,16.644,33.334
+profiles,no-timestamps-1,fifo,3,332,332,0,"0, 0, 2147483647, 2147483647 × 332",196,103,0,16.652,33.331
+profiles,implicit-no-timestamps-1,fifo,3,0,332,0,"0, 0, 2147483647, 2147483647 × 332",235,64,0,16.927,33.275
+damage-profile,default-1,fifo,3,332,661,329,"0, 0, 2147483647, 2147483647 × 332",,,,33.572,33.647
+damage-profile,damage-1,fifo,3,332,661,329,"516, 96, 1122, 806 × 328 | 0, 0, 1910, 922 × 3 | 0, 0, 1366, 768 × 1",,,,33.590,33.659

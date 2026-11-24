@@ -1,0 +1,49 @@
+diff --git a/src/renderer.cpp b/src/renderer.cpp
+index 1da6a3c..c248fb6 100644
+--- a/src/renderer.cpp
++++ b/src/renderer.cpp
+@@ -4173 +4173 @@ bool VulkanRenderer::render_output(OutputFrame& output, std::string* error) {
+-                            image_index, error);
++                            image_index, damage_scissor, error);
+@@ -4277 +4277 @@ bool VulkanRenderer::render_output(OutputFrame& output, std::string* error) {
+-                          image_index, error);
++                          image_index, damage_scissor, error);
+@@ -4296 +4296 @@ VkResult VulkanRenderer::present_output(OutputFrame& output,
+-                                        std::string* error) {
++                                        VkRect2D damage, std::string* error) {
+@@ -4326,0 +4327,9 @@ VkResult VulkanRenderer::present_output(OutputFrame& output,
++  const VkRectLayerKHR damaged_rectangle{damage.offset, damage.extent, 0};
++  const VkPresentRegionKHR damaged_surface{1, &damaged_rectangle};
++  VkPresentRegionsKHR damaged_regions{VK_STRUCTURE_TYPE_PRESENT_REGIONS_KHR};
++  if (context_.has_incremental_present()) {
++    damaged_regions.pNext = present.pNext;
++    damaged_regions.swapchainCount = 1;
++    damaged_regions.pRegions = &damaged_surface;
++    present.pNext = &damaged_regions;
++  }
+diff --git a/src/renderer.hpp b/src/renderer.hpp
+index 2767b30..68d29a8 100644
+--- a/src/renderer.hpp
++++ b/src/renderer.hpp
+@@ -156 +156,2 @@ class VulkanRenderer final {
+-                          std::uint32_t image_index, std::string* error);
++                          std::uint32_t image_index, VkRect2D damage,
++                          std::string* error);
+diff --git a/src/vulkan_context.cpp b/src/vulkan_context.cpp
+index 482d4bf..50de3db 100644
+--- a/src/vulkan_context.cpp
++++ b/src/vulkan_context.cpp
+@@ -252,0 +253,5 @@ bool VulkanContext::create_device(std::string* error) {
++  incremental_present_enabled_ =
++      std::getenv("PLAINROOT_DIAGNOSTIC_INCREMENTAL_PRESENT") != nullptr &&
++      has_device_extension(physical_device_, VK_KHR_INCREMENTAL_PRESENT_EXTENSION_NAME);
++  if (incremental_present_enabled_)
++    extensions.push_back(VK_KHR_INCREMENTAL_PRESENT_EXTENSION_NAME);
+diff --git a/src/vulkan_context.hpp b/src/vulkan_context.hpp
+index 11560bf..375fad5 100644
+--- a/src/vulkan_context.hpp
++++ b/src/vulkan_context.hpp
+@@ -36,0 +37 @@ class VulkanContext final {
++  bool has_incremental_present() const { return incremental_present_enabled_; }
+@@ -48,0 +50 @@ class VulkanContext final {
++  bool incremental_present_enabled_ = false;

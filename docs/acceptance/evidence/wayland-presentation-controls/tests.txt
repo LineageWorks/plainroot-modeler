@@ -1,0 +1,23 @@
+Installed Modeler suite against review libraries
+1/7 C4 document and atomic persistence           OK              0.02s
+2/7 C4 diagram geometry and hit testing          OK              0.02s
+3/7 C4 proposal revision and review              OK              0.01s
+4/7 C4 scale picks and persistence               OK              0.11s
+5/7 C4 medium fixture workspace layout           OK              0.28s
+6/7 C4 large fixture workspace layout            OK              0.44s
+7/7 C4 workspace input, layout and accessibility OK              0.71s
+
+Ok:                7
+Fail:              0
+
+Gfx Vulkan prototype suite
+Ok:                41
+Fail:              0
+Skipped:           2
+
+The two Wayland tests rerun with incremental presentation enabled
+1/2 plainroot-gfx-vulkan:wayland / Vulkan shape frame rendering    OK              0.18s
+2/2 plainroot-gfx-vulkan:wayland / Vulkan Wayland target lifecycle OK              0.30s
+
+Ok:                2
+Fail:              0

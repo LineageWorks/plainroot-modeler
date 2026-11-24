@@ -1,0 +1,19 @@
+	Surface type = VK_KHR_wayland_surface
+	Formats: count = 99
+		SurfaceFormat[0]:
+			format = FORMAT_R16G16B16A16_SFLOAT
+			colorSpace = COLOR_SPACE_SRGB_NONLINEAR_KHR
+	Present Modes: count = 3
+		PRESENT_MODE_MAILBOX_KHR
+		PRESENT_MODE_FIFO_KHR
+		PRESENT_MODE_IMMEDIATE_KHR
+	VK_EXT_swapchain_colorspace            : extension revision 5
+	VK_EXT_swapchain_maintenance1                 : extension revision 1
+	VK_KHR_incremental_present                    : extension revision 2
+	VK_KHR_present_id                             : extension revision 1
+	VK_KHR_present_id2                            : extension revision 1
+	VK_KHR_present_wait                           : extension revision 1
+	VK_KHR_present_wait2                          : extension revision 1
+	VK_KHR_swapchain                              : extension revision 70
+	VK_KHR_swapchain_maintenance1                 : extension revision 1
+	VK_KHR_swapchain_mutable_format               : extension revision 1

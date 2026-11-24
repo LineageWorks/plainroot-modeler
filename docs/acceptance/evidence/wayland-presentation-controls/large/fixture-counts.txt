@@ -1,0 +1,1 @@
+scale-1000.model.json: 1000 placements, 1500 relationships, 1001 semantic elements including the system boundary
