@@ -63,6 +63,18 @@ icu_dep = dependency('icu-uc', method: 'pkg-config')
 data_path = get_option('prefix') / get_option('datadir') / 'plainroot-modeler'
 locale_path = get_option('prefix') / get_option('localedir')
 threads_dep = dependency('threads')
+window_cpp_args = []
+if meson.get_compiler('cpp').links('''
+  #include <plainroot/toolkit/toolkit.h>
+  int main() {
+    plainroot_toolkit_window_options_v2 options{};
+    options.presentation = PLAINROOT_TOOLKIT_WINDOW_PRESENTATION_PREFER_DIRECT;
+    return plainroot_toolkit_window_create_v2(
+        nullptr, &options, nullptr, nullptr, nullptr, nullptr, 0);
+  }
+''', dependencies: toolkit_dep, name: 'Plainroot Toolkit direct presentation')
+  window_cpp_args += ['-DMODELER_TOOLKIT_DIRECT_PRESENTATION']
+endif
 workspace_cpp_args = []
 if meson.get_compiler('cpp').links('''
   #include <plainroot/ui/widgets.h>
@@ -98,7 +110,7 @@ test('C4 workspace input, layout and accessibility', workspace_test,
 executable('plainroot-modeler',
   'src/main.cpp',
   dependencies: workspace_dep,
-  cpp_args: [
+  cpp_args: window_cpp_args + [
     '-DMODELER_EXAMPLE="@0@"'.format(data_path / 'notes.model.json'),
     '-DMODELER_LOCALE_DIR="@0@"'.format(locale_path),
   ],
@@ -128,5 +140,6 @@ test('C4 large fixture workspace layout', workspace_test,
   args: [scale_fixtures[1], '--layout-only'],
 )
 executable('modeler-presentation-probe', 'tests/presentation_probe.cpp',
+  cpp_args: window_cpp_args,
   dependencies: workspace_dep,
 )

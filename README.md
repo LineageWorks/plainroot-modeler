@@ -27,6 +27,10 @@ when configuring and launching Modeler. Open and Save As use the desktop's
 file picker when available, with a built-in local path dialog as a fallback.
 [Verified build and dependency audit](docs/acceptance/evidence/native-dependencies/)
 
+Modeler prefers direct presentation when the installed Toolkit exposes it.
+The Toolkit uses its ordinary swapchain when the GPU or compositor lacks
+a compatible direct buffer format.
+
 The document core uses a versioned JSON format, atomic local saves, and a
 bounded undo/redo history. `fixtures/notes.model.json` is the reference C4
 model for shared identity and independent view layout. The tests exercise

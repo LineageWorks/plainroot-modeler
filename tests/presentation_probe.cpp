@@ -1,5 +1,6 @@
 #include "model_file.hpp"
 #include "workspace.hpp"
+#include "window_options.hpp"
 
 #include <plainroot/core/log.hpp>
 
@@ -248,15 +249,23 @@ struct PresentationProbe {
       ++index;
     }
     if (index >= warmup + sample_count) {
+      unsigned direct_presenter = 0;
+#ifdef MODELER_TOOLKIT_DIRECT_PRESENTATION
+      plainroot_toolkit_window_state_v1 state{};
+      state.struct_size = sizeof(state);
+      if (plainroot_toolkit_window_get_state(window, &state) ==
+          PLAINROOT_TOOLKIT_RESULT_OK)
+        direct_presenter = (state.flags & PLAINROOT_TOOLKIT_WINDOW_DIRECT_PRESENTATION_ACTIVE) != 0;
+#endif
       std::printf(
           "warm_count=%zu discarded=%u ignored_feedback=%u private_kib=%lu "
           "p50=%.3f p95=%.3f "
           "pan_p50=%.3f pan_p95=%.3f zoom_p50=%.3f zoom_p95=%.3f "
-          "canvas_focus_requests=%u\n",
+          "canvas_focus_requests=%u direct_presenter=%u\n",
           samples.size(), discarded, ignored_feedback, private_kib(),
           quantile(samples, 0.5), quantile(samples, 0.95), quantile(pan, 0.5),
           quantile(pan, 0.95), quantile(zoom, 0.5), quantile(zoom, 0.95),
-          canvas_focus_requests);
+          canvas_focus_requests, direct_presenter);
       complete = true;
       plainroot_toolkit_window_request_close(window);
       return;
@@ -353,6 +362,7 @@ int main(int argc, char **argv) {
   std::setvbuf(stdout, nullptr, _IOLBF, 0);
   bool dispatch_canvas_input = false;
   bool phase_sweep = false;
+  bool fifo = false;
   bool valid_arguments = argc >= 2;
   for (int i = 2; i < argc; ++i) {
     const std::string_view argument(argv[i]);
@@ -360,11 +370,14 @@ int main(int argc, char **argv) {
       dispatch_canvas_input = true;
     else if (argument == "--phase-sweep" && !phase_sweep)
       phase_sweep = true;
+    else if (argument == "--fifo" && !fifo)
+      fifo = true;
     else
       valid_arguments = false;
   }
   if (!valid_arguments) {
-    std::fprintf(stderr, "usage: %s FIXTURE [--canvas-input] [--phase-sweep]\n", argv[0]);
+    std::fprintf(stderr, "usage: %s FIXTURE [--canvas-input] [--phase-sweep] [--fifo]\n",
+                 argv[0]);
     return 2;
   }
   std::string log_error;
@@ -436,9 +449,9 @@ int main(int argc, char **argv) {
   window_options.content_max_width = 1366;
   window_options.ui_context = context.get();
   plainroot_toolkit_window *window{};
-  if (plainroot_toolkit_window_create_v1(
-          app.get(), &window_options, nullptr, nullptr, &window, error.data(),
-          error.size()) != PLAINROOT_TOOLKIT_RESULT_OK) {
+  if (create_modeler_window(
+          app.get(), window_options, nullptr, nullptr, &window, error.data(),
+          error.size(), !fifo) != PLAINROOT_TOOLKIT_RESULT_OK) {
     std::fprintf(stderr, "%s\n", error.data());
     return 1;
   }

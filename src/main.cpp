@@ -2,6 +2,7 @@
 #include "model_file.hpp"
 #include "strings.hpp"
 #include "workspace.hpp"
+#include "window_options.hpp"
 
 #include <plainroot/core/log.hpp>
 
@@ -77,8 +78,8 @@ int run(Model model, std::string path, const char *socket_path) {
   options.minimum_height = 420;
   options.ui_context = context.get();
   plainroot_toolkit_window *window{};
-  if (plainroot_toolkit_window_create_v1(
-          app.get(), &options, Workspace::close_requested, &workspace, &window,
+  if (create_modeler_window(
+          app.get(), options, Workspace::close_requested, &workspace, &window,
           error.data(), error.size()) != PLAINROOT_TOOLKIT_RESULT_OK) {
     std::fprintf(stderr, "%s\n", error.data());
     return 1;
