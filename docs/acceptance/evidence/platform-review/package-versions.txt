@@ -1,0 +1,7 @@
+plainroot-core 0.11.0
+plainroot-render 0.16.4
+plainroot-ui 0.34.20
+plainroot-toolkit 0.22.22
+plainroot-toolkit-graph-view 0.1.0
+plainroot-toolkit-lua 0.9.5
+plainroot-toolkit-lua-canvas 0.1.0

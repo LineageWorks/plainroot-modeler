@@ -1,0 +1,89 @@
+UI
+ 1/23 UI widgets and controls                            OK              0.07s
+ 2/23 UI text area visual paragraph worker cancellation  OK              0.03s
+ 3/23 UI text area paints semantic source byte ranges    OK              0.09s
+ 4/23 UI layout containers                               OK              0.11s
+ 5/23 UI text area source-resolved bidi windows          OK              0.10s
+ 6/23 UI text area avoids redundant identity offset maps OK              0.11s
+ 7/23 UI dropdown menu                                   OK              0.11s
+ 8/23 UI stylesheet media queries                        OK              0.09s
+ 9/23 UI stylesheet typography and motion effects        OK              0.08s
+10/23 UI text area uses cached paragraph summaries       OK              0.21s
+11/23 UI input handled reporting                         OK              0.07s
+12/23 UI button text alignment                           OK              0.06s
+13/23 UI view switcher and tabs                          OK              0.17s
+14/23 UI text area async paragraph analysis              OK              0.24s
+15/23 UI calendar API guarantees                         OK              0.07s
+16/23 UI motion theme contract                           OK              0.05s
+17/23 UI widget lifetime                                 OK              0.12s
+18/23 UI accessible text geometry                        OK              0.11s
+19/23 UI motion evaluation                               OK              0.05s
+20/23 UI RTL rich text input                             OK              0.09s
+21/23 UI deterministic transition timeline               OK              0.02s
+22/23 UI presence transitions                            OK              0.05s
+23/23 UI adaptive overlays                               OK              0.29s
+Ok:                23
+Fail:              0
+
+Toolkit
+ 1/19 Lua todo filtering and sorting              OK              0.07s
+ 2/19 Lua todo bundle resource paths              OK              0.07s
+ 3/19 Toolkit Lua Canvas adapter                  OK              0.06s
+ 4/19 Toolkit Showcase feedback status            OK              0.07s
+ 5/19 Toolkit shortcuts                           OK              0.08s
+ 6/19 Toolkit graph view contract                 OK              0.15s
+ 7/19 Toolkit posted tasks                        OK              0.09s
+ 8/19 Toolkit app bar                             OK              0.09s
+ 9/19 Toolkit adaptive content bounds             OK              0.06s
+10/19 Toolkit navigation host public consumer     OK              0.08s
+11/19 Toolkit adaptive content Showcase           OK              0.17s
+12/19 Toolkit themed window clear color           OK              0.08s
+13/19 Toolkit window events and shortcut dispatch OK              0.06s
+14/19 Toolkit external animation scheduling       OK              0.06s
+15/19 Toolkit snackbar lifecycle                  OK              0.04s
+16/19 Toolkit tray item publication               OK              0.08s
+17/19 Toolkit Lua state bindings                  OK              0.28s
+18/19 Toolkit navigation host                     OK              0.21s
+19/19 Toolkit file chooser portal lifecycle       OK              0.16s
+Ok:                19
+Fail:              0
+
+Modeler
+1/7 C4 document and atomic persistence           OK              0.02s
+2/7 C4 diagram geometry and hit testing          OK              0.02s
+3/7 C4 proposal revision and review              OK              0.02s
+4/7 C4 scale picks and persistence               OK              0.11s
+5/7 C4 medium fixture workspace layout           OK              0.30s
+6/7 C4 large fixture workspace layout            OK              0.44s
+7/7 C4 workspace input, layout and accessibility OK              0.72s
+Ok:                7
+Fail:              0
+
+Designer
+ 1/18 designer document and deterministic exports OK              0.08s
+ 2/18 designer MCP proposal transactions          OK              0.08s
+ 3/18 designer rejects unsupported exports        OK              0.26s
+ 4/18 designer static C++ source import           OK              0.27s
+ 5/18 designer generated view hosts               OK              0.39s
+ 6/18 designer static Lua source import           OK              0.70s
+ 7/18 designer generated application composition  OK              0.50s
+ 8/18 designer native document slot lifecycle     OK              0.46s
+ 9/18 designer generated layout composition       OK              0.87s
+10/18 designer generated scroll areas             OK              1.19s
+11/18 designer generated responsive layouts       OK              1.29s
+12/18 designer application locale en              OK              0.67s
+13/18 designer application locale ru              OK              0.51s
+14/18 designer application locale de              OK              0.62s
+15/18 designer application locale ar              OK              0.48s
+16/18 designer generated content and dropdown     OK              1.59s
+17/18 designer application locale he              OK              0.44s
+18/18 designer author preview save and reopen     OK              3.68s
+Ok:                18
+Fail:              0
+
+Dev Tools launcher from outside the clone
+Usage: plainroot-modeler [--agent-socket PATH] [MODEL]
+
+SHA-256 of unchanged native libraries after the Lua update
+fff8f000cf1dd9133a74e396e49d6e3ade934b274d4c0d88cfedd6236fa26e06 libplainroot-toolkit.so.0
+bc7ab33e49f940c284c133d2e499b02b4571428ae51ff8f8849551ce75c0b205 libplainroot-ui.so.0

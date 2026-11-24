@@ -13,7 +13,7 @@ This report records local verification and the remaining participant checks.
 | Readable canvas | Pass locally | Geometry tests use 50%, 100%, and 200% zoom, check node, stroke, label and bend picks, and keep camera round-trip error below 0.5 logical pixel. The [visual fixture](../../fixtures/canvas-acceptance.model.json) includes two parallel edges, a return edge, a boundary, duplicate names, and mixed-script labels. |
 | Manual editor | Pass locally | Toolkit event tests exercise actual Tab, tree and menu keys, and click targets in LTR and RTL at 390×844, 768×1024, and 1366×768. They cover creating and connecting, editing shared names, click-only placement, keyboard nudges, reveal, removal, scoped deletion and undo, resizing with a field in progress, modal focus restoration, and navigation from a validation problem. The compact test opens the Add menu and picks an endpoint without dragging. |
 | MCP review | Pass locally | Proposal tests cover no mutation before approval, reject, stale revisions, identical retries, conflicting request IDs, missing IDs, invalid mixed batches, and exact undo. The external SDK and native accessibility client also verified stale recovery and deliberate approval of a fresh request at all three reference sizes. See [Stale proposal recovery](evidence/stale-proposal-recovery/). |
-| Scale and installation | Installation passes. Current physical timing is open. | Both scale fixtures preserve edits, pick stable IDs, and undo exactly. The independent release checkout passed all seven tests against installed libraries. The standard renderer with the latest review libraries exceeded 33.3 ms p95 in five medium trials. See [Current physical measurements](evidence/wayland-presentation-controls/). |
+| Scale and installation | Installation passes. Current physical timing is open. | Both scale fixtures preserve edits, pick stable IDs, and undo exactly. The independent release checkout passed all seven tests against installed libraries. The integrated review build measured 33.422–33.598 ms p95 in five medium trials. See [Current physical measurements](evidence/platform-review/#physical-presentation). |
 | Six-person formative study | Open | Use the [participant and moderation sheet](formative-session.md). |
 | Platform screen reader | Native events and diagnostic speech verified | An independent AT-SPI client completed proposal review and verified native mixed-script edits and caret motion. A diagnostic Odilia build spoke updated text. The reader's original event handling still spoke the initial text. The [participant screen-reader session](platform-screen-reader-session.md) remains open. |
 
@@ -89,6 +89,13 @@ selection changes. An independent client verified the change payloads
 after compositor shortcuts. The diagnostic Odilia build consumed
 those events and spoke the typed text on subsequent caret movement.
 [Native editing evidence](evidence/native-text-events/)
+
+The accessibility changes were integrated with the current Desktop UI,
+Lua, and file chooser lines on a local platform review branch. Modeler
+and Designer built from fresh local checkouts against its staged
+libraries. Modeler's native editing, MCP recovery, and private sd-bus
+registry checks passed with the integrated build.
+[Platform review revisions and tests](evidence/platform-review/)
 
 To repeat the registration check in an isolated desktop session, run the
 installed Modeler with the Toolkit review library. Use `gtk4-demo` as the
