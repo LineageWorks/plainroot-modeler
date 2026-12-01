@@ -8,6 +8,7 @@
 
 #include <array>
 #include <cstdio>
+#include <cstdlib>
 
 namespace {
 
@@ -121,11 +122,14 @@ int main(int argc, char **argv) {
     ~Logging() { plainroot::core::logging::shutdown(); }
   } logging;
   std::array<char, 512> error{};
+  const char *catalog_dir = std::getenv("PLAINROOT_I18N_LOCALE_DIR");
+  if (catalog_dir == nullptr || *catalog_dir == '\0')
+    catalog_dir = MODELER_LOCALE_DIR;
   const plainroot_i18n_options_v1 i18n_options{sizeof(i18n_options), nullptr,
                                                "en"};
   if (plainroot_i18n_initialize_v1(&i18n_options, error.data(), error.size()) !=
           PLAINROOT_I18N_RESULT_OK ||
-      plainroot_i18n_bind_domain_v1("plainroot-modeler", MODELER_LOCALE_DIR,
+      plainroot_i18n_bind_domain_v1("plainroot-modeler", catalog_dir,
                                     error.data(),
                                     error.size()) != PLAINROOT_I18N_RESULT_OK) {
     std::fprintf(stderr, "%s\n", error.data());
