@@ -428,6 +428,10 @@ msgstr "عرض طرق العرض التي تتضمن هذا العنصر"
 msgid "View"
 msgstr "طريقة العرض"
 
+#: src/workspace_edit.cpp
+msgid "More actions"
+msgstr "إجراءات إضافية"
+
 msgid "The selected item is no longer in this view."
 msgstr "لم يعد العنصر المحدد موجودًا في طريقة العرض هذه."
 

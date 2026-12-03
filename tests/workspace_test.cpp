@@ -129,7 +129,24 @@ struct WorkspaceTest {
     return item;
   }
 
+  const plainroot_ui_widget *in_more(const plainroot_ui_widget *widget) {
+    if (workspace.compact_ && widget == workspace.undo_)
+      return workspace.undo_item_;
+    if (workspace.compact_ && widget == workspace.redo_)
+      return workspace.redo_item_;
+    if (widget == workspace.problems_ || widget == workspace.proposals_action_ ||
+        widget == workspace.reset_panes_action_)
+      return widget;
+    return nullptr;
+  }
+
   void click(const plainroot_ui_widget *widget) {
+    if (const auto *item = in_more(widget)) {
+      click(workspace.more_action_);
+      if (item == workspace.reset_panes_action_)
+        click(workspace.view_item_);
+      widget = item;
+    }
     layout();
     const auto item = visual_bounds(widget);
     const auto x = item.x + item.width / 2;
@@ -145,8 +162,26 @@ struct WorkspaceTest {
   }
 
   void activate(const plainroot_ui_widget *widget) {
+    if (const auto *item = in_more(widget)) {
+      tab_to(workspace.more_action_);
+      key(PLAINROOT_UI_KEY_ENTER);
+      if (item == workspace.reset_panes_action_) {
+        focus_menu_item(workspace.view_item_);
+        key(PLAINROOT_UI_KEY_ENTER);
+      }
+      focus_menu_item(item);
+      key(PLAINROOT_UI_KEY_ENTER);
+      return;
+    }
     tab_to(widget);
     key(PLAINROOT_UI_KEY_ENTER);
+  }
+
+  void focus_menu_item(const plainroot_ui_widget *widget) {
+    key(PLAINROOT_UI_KEY_HOME);
+    for (int attempt = 0; attempt < 8 && !focused(widget); ++attempt)
+      key(PLAINROOT_UI_KEY_DOWN);
+    check(focused(widget), "keyboard reaches the action in More");
   }
 
   void tab_to(const plainroot_ui_widget *widget) {
@@ -158,6 +193,8 @@ struct WorkspaceTest {
   }
 
   void focus_model_row(Id id) {
+    if (!workspace.model_visible_)
+      activate(workspace.model_action_);
     tab_to(workspace.tree_);
     key(PLAINROOT_UI_KEY_HOME);
     for (int attempt = 0; attempt < 16 && !navigator_focused(id); ++attempt)
@@ -256,7 +293,8 @@ struct WorkspaceTest {
           "the container view retains its own camera");
     size(390, 844);
     workspace.select(5, false);
-    click(named_child(workspace.toolbar_, "Inspector"));
+    if (!workspace.inspector_visible_)
+      click(named_child(workspace.toolbar_, "Inspector"));
     click(workspace.find_in_views_);
     check(workspace.form_ && workspace.form_->choice(0) == 8,
           "the compact inspector can find a relationship in another view");
@@ -278,7 +316,8 @@ struct WorkspaceTest {
     const auto bytes = encode(workspace.document_.model());
     size(390, 844);
     workspace.select(4, false);
-    click(named_child(workspace.toolbar_, "Inspector"));
+    if (!workspace.inspector_visible_)
+      click(named_child(workspace.toolbar_, "Inspector"));
     click(workspace.delete_);
     check(workspace.form_ != nullptr, "compact deletion asks for confirmation");
     click(workspace.form_->confirmation);
@@ -307,7 +346,8 @@ struct WorkspaceTest {
     const auto revision = doc.revision();
     size(768, 1024);
     workspace.select(2, false);
-    activate(named_child(workspace.toolbar_, "Inspector"));
+    if (!workspace.inspector_visible_)
+      activate(named_child(workspace.toolbar_, "Inspector"));
     activate(workspace.delete_);
     const auto preview = impact_text();
     check(
@@ -344,7 +384,8 @@ struct WorkspaceTest {
     check(workspace.apply(RenameElement{4, std::move(long_name)}),
           "use a long model name in the impact report");
     size(390, 844);
-    activate(named_child(workspace.toolbar_, "Inspector"));
+    if (!workspace.inspector_visible_)
+      activate(named_child(workspace.toolbar_, "Inspector"));
     activate(workspace.delete_);
     const auto *summary =
         find_role(workspace.form_->root, PLAINROOT_UI_WIDGET_RICH_TEXT);
@@ -381,7 +422,8 @@ struct WorkspaceTest {
     workspace.select(5, false);
 
     size(390, 844);
-    click(named_child(workspace.toolbar_, "Inspector"));
+    if (!workspace.inspector_visible_)
+      click(named_child(workspace.toolbar_, "Inspector"));
     click(workspace.route_);
     check(workspace.form_ && workspace.form_->choices[0].size() == 2 &&
               workspace.form_->choices[0][0].name == "Add bend",
@@ -408,7 +450,8 @@ struct WorkspaceTest {
           "add one bend by coordinates and restore focus to the route action");
 
     size(768, 1024);
-    activate(named_child(workspace.toolbar_, "Inspector"));
+    if (!workspace.inspector_visible_)
+      activate(named_child(workspace.toolbar_, "Inspector"));
     activate(workspace.route_);
     check(workspace.form_ && workspace.form_->choice(0) == 1,
           "keyboard opens the editor at the first bend");
@@ -470,7 +513,8 @@ struct WorkspaceTest {
     const auto *tree = workspace.tree_;
     size(390, 844);
     workspace.select(1, false);
-    activate(named_child(workspace.toolbar_, "Model & Views"));
+    if (!workspace.model_visible_)
+      activate(named_child(workspace.toolbar_, "Model & Views"));
     focus_model_row(5);
     const auto *relationship =
         find_role(tree, PLAINROOT_UI_WIDGET_TREE_ITEM, "Manages notes");
@@ -545,7 +589,8 @@ struct WorkspaceTest {
     };
 
     size(390, 844);
-    click(named_child(workspace.toolbar_, "Model & Views"));
+    if (!workspace.model_visible_)
+      click(named_child(workspace.toolbar_, "Model & Views"));
     check(!selected() && workspace.tree_nodes_.contains(9),
           "the navigator initially includes all diagrams");
     click(workspace.view_filter_);
@@ -568,6 +613,8 @@ struct WorkspaceTest {
     workspace.set_view(9);
     check(selected() && workspace.tree_nodes_.empty(),
           "switching views keeps the filter and reapplies shared search");
+    if (!workspace.model_visible_)
+      click(workspace.model_action_);
     layout();
     const auto empty = semantics(workspace.navigation_empty_);
     check(std::string_view(empty.name_utf8, empty.name_length) ==
@@ -629,7 +676,8 @@ struct WorkspaceTest {
     };
 
     size(390, 844);
-    click(named_child(workspace.toolbar_, "Inspector"));
+    if (!workspace.inspector_visible_)
+      click(named_child(workspace.toolbar_, "Inspector"));
     workspace.select(1, false);
     click(workspace.edit_);
     const auto person = report();
@@ -688,7 +736,8 @@ struct WorkspaceTest {
     key(PLAINROOT_UI_KEY_ESCAPE);
 
     size(390, 844);
-    click(named_child(workspace.toolbar_, "Inspector"));
+    if (!workspace.inspector_visible_)
+      click(named_child(workspace.toolbar_, "Inspector"));
     workspace.select(1, false);
     click(workspace.edit_);
     const auto last_id = unplaced_id + 24;
@@ -794,9 +843,56 @@ struct WorkspaceTest {
     layout();
   }
 
+  void verify_header() {
+    const auto baseline = encode(workspace.document_.model());
+    size(1366, 768);
+    check(workspace.apply(RenameElement{1, "Header check"}), "enable Undo");
+    tab_to(workspace.undo_);
+    size(390, 844);
+    const auto *add = named_child(workspace.toolbar_, "Add");
+    const auto first = visual_bounds(add);
+    for (const auto *action : {workspace.model_action_, workspace.inspector_action_,
+                               workspace.more_action_}) {
+      const auto target = visual_bounds(action);
+      check(target.y == first.y && target.x >= 0 &&
+                target.x + target.width <= bounds.width,
+            "compact header keeps the pane controls and More on the Add row");
+    }
+    check(focused(workspace.more_action_),
+          "focus follows Undo into More when the header narrows");
+    key(PLAINROOT_UI_KEY_ENTER);
+    focus_menu_item(workspace.undo_item_);
+    size(768, 1024);
+    std::uint32_t open{};
+    check(plainroot_ui_menu_get_open_v1(workspace.more_menu_, &open) ==
+                  PLAINROOT_UI_RESULT_OK && !open && focused(workspace.more_action_),
+          "resize dismisses the old menu and restores a visible focus target");
+    size(390, 844);
+    activate(workspace.undo_);
+    check(encode(workspace.document_.model()) == baseline,
+          "Undo in More invokes the same document command");
+
+    click(workspace.inspector_action_);
+    size(768, 1024);
+    check((semantics(workspace.inspector_action_).state &
+           PLAINROOT_UI_WIDGET_STATE_CHECKED) && !workspace.model_visible_,
+          "the narrow inspector remains chosen at tablet width");
+    size(1366, 768);
+    click(workspace.model_action_);
+    size(390, 844);
+    check(workspace.inspector_visible_ && !workspace.model_visible_,
+          "phone restores the chosen inspector after leaving a wide workspace");
+    size(1366, 768);
+    check(!workspace.model_visible_ && workspace.inspector_visible_,
+          "wide workspace restores its own pane choices");
+    click(workspace.model_action_);
+    workspace.narrow_pane_.reset();
+  }
+
   void verify_scale_layouts() {
     size(390, 844);
-    click(named_child(workspace.toolbar_, "Model & Views"));
+    if (!workspace.model_visible_)
+      click(named_child(workspace.toolbar_, "Model & Views"));
     check(workspace.page_count_ > 1, "scale fixtures have multiple pages");
     activate(workspace.next_page_);
     check(workspace.page_index_ == 1, "page forward at the phone size");
@@ -1065,6 +1161,11 @@ struct WorkspaceTest {
           "the scope survives a custom title and the legend adds the external system");
     const auto check_legend_bounds = [&](int width, int height) {
       size(width, height);
+      if (workspace.compact_ && workspace.model_visible_)
+        click(workspace.model_action_);
+      if (workspace.compact_ && workspace.inspector_visible_)
+        click(workspace.inspector_action_);
+      layout();
       for (const auto *entry : {nodes[0], nodes[1], nodes[2],
                                 workspace.boundary_legend_,
                                 workspace.relationship_legend_}) {
@@ -1206,6 +1307,7 @@ struct WorkspaceTest {
     const auto original = *encode(doc.model());
     verify_appearance();
     verify_pane_sizes();
+    verify_header();
     verify_view_navigation();
     verify_compact_delete();
     verify_delete_impact();
@@ -1563,11 +1665,8 @@ struct WorkspaceTest {
           "semantic navigator role and name");
     size(390, 844);
     std::uint8_t visible{};
-    check(plainroot_ui_widget_get_visible_v1(workspace.navigator_, &visible) ==
-                  PLAINROOT_UI_RESULT_OK &&
-              !visible,
-          "canvas visible on compact start");
-    workspace.toggle_model();
+    if (!workspace.model_visible_)
+      click(workspace.model_action_);
     layout();
     check(plainroot_ui_widget_get_visible_v1(workspace.navigator_, &visible) ==
                   PLAINROOT_UI_RESULT_OK &&

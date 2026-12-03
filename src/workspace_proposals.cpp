@@ -211,10 +211,10 @@ void Workspace::show_move_preview(std::string_view id, const MoveEffect &move) {
   clear_move_preview();
   set_view(move.view);
   select(move.element, false);
-  if (compact_ && model_visible_)
-    toggle_model();
-  if (compact_ && inspector_visible_)
-    toggle_inspector();
+  if (compact_) {
+    narrow_pane_ = Pane::diagram;
+    set_panels(false, false);
+  }
   preview_proposal_ = id;
   canvas_.preview_move(move.element, move.after);
   plainroot_ui_widget_set_visible_v1(preview_banner_, 1);

@@ -48,7 +48,7 @@ Workspace::Workspace(plainroot_ui_context *context,
     view_ = document_.model().views.begin()->first;
   // Give Modeler's popup menus precedence over custom canvas input.
   canvas_.pointer_blocked = [this] {
-    for (auto *menu : {file_menu_, add_menu_}) {
+    for (auto *menu : {file_menu_, add_menu_, more_menu_}) {
       std::uint32_t open{};
       if (menu &&
           plainroot_ui_menu_get_open_v1(menu, &open) ==
@@ -154,7 +154,7 @@ bool Workspace::build() {
   plainroot_ui_widget_set_surface_color_role_v1(
       navigator_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
   plainroot_ui_widget_set_surface_color_role_v1(
-      document_padding, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
+      header_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_V3);
   plainroot_ui_widget_set_surface_color_role_v1(
       toolbar, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_V3);
   if (!build_document_bar(document_bar) || !build_tools(toolbar) ||
@@ -197,6 +197,8 @@ bool Workspace::build() {
       plainroot_ui_context_set_root_v1(context_, root) !=
           PLAINROOT_UI_RESULT_OK)
     return false;
+  update_toolbar(false);
+  update_panels();
   refresh(true);
   return true;
 }
@@ -287,19 +289,26 @@ plainroot_ui_widget *Workspace::label(plainroot_ui_widget *parent,
 }
 
 plainroot_ui_widget *Workspace::button(plainroot_ui_widget *parent,
-                                       const char *text, Action action) {
+                                       const char *text, Action action,
+                                       std::uint32_t icon) {
   auto binding = std::make_unique<ButtonBinding>(ButtonBinding{this, action});
-  auto *item = plainroot_ui_button_create_v1(
-      context_, text, length(text), 0,
-      [](void *data, plainroot_ui_widget *) {
-        const auto &binding = *static_cast<ButtonBinding *>(data);
-        (binding.owner->*binding.action)();
-      },
-      binding.get());
+  const auto activate = [](void *data, plainroot_ui_widget *) {
+    const auto &binding = *static_cast<ButtonBinding *>(data);
+    (binding.owner->*binding.action)();
+  };
+  auto *item = icon ? plainroot_ui_icon_button_create_v1(
+                          context_, icon, text, length(text), 0, activate,
+                          binding.get())
+                    : plainroot_ui_button_create_v1(
+                          context_, text, length(text), 0, activate,
+                          binding.get());
   if (!item ||
       plainroot_ui_widget_add_child_v1(parent, item) != PLAINROOT_UI_RESULT_OK)
     return nullptr;
-  plainroot_ui_button_set_style_v1(item, PLAINROOT_UI_BUTTON_STYLE_TEXT);
+  if (icon)
+    plainroot_ui_widget_set_tooltip_v1(item, text, length(text));
+  else
+    plainroot_ui_button_set_style_v1(item, PLAINROOT_UI_BUTTON_STYLE_TEXT);
   buttons_.push_back(std::move(binding));
   return item;
 }
@@ -310,10 +319,12 @@ void Workspace::redraw() {
 }
 
 void Workspace::toggle_model() {
-  model_visible_ = !model_visible_;
-  if (!wide_ && model_visible_)
-    inspector_visible_ = false;
-  update_panels();
+  const bool show = !model_visible_;
+  if (wide_)
+    wide_model_ = show;
+  else
+    narrow_pane_ = show ? Pane::model : Pane::diagram;
+  set_panels(show, inspector_visible_ && (wide_ || !show));
   if (model_visible_) {
     const auto id = selected_ ? selected_ : view_;
     if (tree_nodes_.empty())
@@ -325,9 +336,17 @@ void Workspace::toggle_model() {
 }
 
 void Workspace::toggle_inspector() {
-  inspector_visible_ = !inspector_visible_;
-  if (!wide_ && inspector_visible_)
-    model_visible_ = false;
+  const bool show = !inspector_visible_;
+  if (wide_)
+    wide_inspector_ = show;
+  else
+    narrow_pane_ = show ? Pane::inspector : Pane::diagram;
+  set_panels(model_visible_ && (wide_ || !show), show);
+}
+
+void Workspace::set_panels(bool model, bool inspector) {
+  model_visible_ = model;
+  inspector_visible_ = inspector;
   update_panels();
 }
 
@@ -355,21 +374,30 @@ void Workspace::update_panels() {
   const bool show_diagram =
       !compact_ || (!model_visible_ && !inspector_visible_);
   const bool split = wide_ && model_visible_ && inspector_visible_;
-  plainroot_ui_widget *focus{};
+  auto *navigator_focus = focused_within(navigator_);
+  auto *inspector_focus = focused_within(inspector_);
+  auto *canvas_focus = focused_within(surface_);
+  plainroot_ui_widget *focus = nullptr;
   if (split != panes_split_) {
-    if (model_visible_)
-      focus = focused_within(navigator_);
-    if (!focus && inspector_visible_)
-      focus = focused_within(inspector_);
-    if (!focus && show_diagram)
-      focus = focused_within(surface_);
+    focus = navigator_focus ? navigator_focus
+            : inspector_focus ? inspector_focus : canvas_focus;
     if (!arrange_panes(split))
       return;
+    if (!split)
+      plainroot_ui_menu_set_open_v1(more_menu_, 0);
   }
+  if (navigator_focus && !model_visible_)
+    focus = model_action_;
+  if (inspector_focus && !inspector_visible_)
+    focus = inspector_action_;
+  if (canvas_focus && !show_diagram)
+    focus = model_visible_ ? model_action_ : inspector_action_;
   plainroot_ui_widget_set_visible_v1(navigator_, model_visible_);
   plainroot_ui_widget_set_visible_v1(inspector_, inspector_visible_);
   plainroot_ui_widget_set_visible_v1(surface_, show_diagram);
-  plainroot_ui_widget_set_visible_v1(reset_panes_action_, split);
+  plainroot_ui_widget_set_visible_v1(view_item_, split);
+  plainroot_ui_icon_button_set_checked_v1(model_action_, model_visible_);
+  plainroot_ui_icon_button_set_checked_v1(inspector_action_, inspector_visible_);
   plainroot_ui_widget_set_flex_v1(navigator_, compact_ ? 1 : 0);
   plainroot_ui_widget_set_flex_v1(inspector_, compact_ ? 1 : 0);
   if (focus)
@@ -491,11 +519,16 @@ void Workspace::resize(std::uint32_t width) {
   const bool wide = width >= 1050;
   if (compact_ == compact && wide_ == wide)
     return;
+  if (compact_ != compact)
+    update_toolbar(compact);
   compact_ = compact;
   wide_ = wide;
-  model_visible_ = !compact;
-  inspector_visible_ = wide;
-  update_panels();
+  if (wide) {
+    set_panels(wide_model_.value_or(true), wide_inspector_.value_or(true));
+  } else {
+    const auto pane = narrow_pane_.value_or(compact ? Pane::diagram : Pane::model);
+    set_panels(pane == Pane::model, pane == Pane::inspector);
+  }
 }
 
 void Workspace::tree_event(void *data, plainroot_ui_widget *,

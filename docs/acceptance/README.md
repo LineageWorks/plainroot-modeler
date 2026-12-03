@@ -166,6 +166,22 @@ confirmed that only the context placement changed. The container placement
 stayed at (28, 160).
 [Arabic example](evidence/document-bar-ar-390x844.png) · [Hebrew filename](evidence/document-bar-he-768x1024.png) · [German dirty state](evidence/document-bar-dirty-de-1366x768.png) · [German saved state](evidence/document-bar-saved-de-1366x768.png)
 
+### Compact header prototype
+
+The document controls and the workspace toolbar share one surface. **File**,
+**Save**, **Add**, **Model & Views**, and **Inspector** stay available at all
+three reference sizes. At 390×844, **More actions** also holds **Undo** and
+**Redo**. **Fit** and **Zoom** stay with the canvas. The app remembers the
+single-pane choice separately from the two independently selectable wide panes.
+
+The workspace event suite verified compact keyboard undo through **More**,
+focus recovery on resize, pane restoration, and the existing save conflict
+and proposal review workflows in both directions. An AT-SPI probe against
+the native build checked one toolbar row and **Escape** focus recovery in
+English and Arabic at 390×844, Hebrew and Russian at 768×1024, and German
+at 1366×768. Each session opened the same long mixed-script filename.
+[Arabic phone](evidence/header-prototype/ar-390x844.png) · [Hebrew tablet](evidence/header-prototype/he-768x1024.png) · [German laptop](evidence/header-prototype/de-1366x768.png)
+
 ## MCP move preview
 
 **Preview on canvas** opens the affected view and shows the proposed

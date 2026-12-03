@@ -428,6 +428,10 @@ msgstr "Показать схемы с этим элементом"
 msgid "View"
 msgstr "Схема"
 
+#: src/workspace_edit.cpp
+msgid "More actions"
+msgstr "Другие действия"
+
 msgid "The selected item is no longer in this view."
 msgstr "Выбранного элемента больше нет на этой схеме."
 

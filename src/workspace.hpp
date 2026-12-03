@@ -37,7 +37,7 @@ private:
   plainroot_ui_widget *label(plainroot_ui_widget *parent, std::string_view text,
                              std::uint32_t typography, float weight = 0);
   plainroot_ui_widget *button(plainroot_ui_widget *parent, const char *text,
-                              Action action);
+                              Action action, std::uint32_t icon = 0);
   struct Choice {
     Id id;
     std::string name;
@@ -67,6 +67,7 @@ private:
   plainroot_ui_widget *menu_item(plainroot_ui_widget *menu, const char *text,
                                  Action action);
   bool build_tools(plainroot_ui_widget *toolbar);
+  void update_toolbar(bool compact);
   bool build_document_bar(plainroot_ui_widget *bar);
   void update_document_bar();
   bool build_inspector(plainroot_ui_widget *body);
@@ -80,7 +81,9 @@ private:
   void redraw();
   void toggle_model();
   void toggle_inspector();
+  void set_panels(bool model, bool inspector);
   void show_add_menu();
+  void show_more_menu();
   void show_file_menu();
   void new_model();
   void open_model();
@@ -158,6 +161,10 @@ private:
   bool inspector_visible_{true};
   bool wide_{true};
   bool model_visible_{true};
+  enum class Pane { diagram, model, inspector };
+  std::optional<Pane> narrow_pane_;
+  std::optional<bool> wide_model_;
+  std::optional<bool> wide_inspector_;
   bool panes_split_{};
   static constexpr float inspector_minimum = 252;
   plainroot_ui_widget *body_{};
@@ -167,6 +174,13 @@ private:
   plainroot_ui_widget *navigator_{};
   plainroot_ui_widget *header_{};
   plainroot_ui_widget *toolbar_{};
+  plainroot_ui_widget *model_action_{};
+  plainroot_ui_widget *inspector_action_{};
+  plainroot_ui_widget *more_action_{};
+  plainroot_ui_widget *more_menu_{};
+  plainroot_ui_widget *view_item_{};
+  plainroot_ui_widget *undo_item_{};
+  plainroot_ui_widget *redo_item_{};
   plainroot_ui_widget *file_action_{};
   plainroot_ui_widget *save_action_{};
   plainroot_ui_widget *document_name_{};

@@ -428,6 +428,10 @@ msgstr "הצגת תצוגות שמכילות את הפריט הזה"
 msgid "View"
 msgstr "תצוגה"
 
+#: src/workspace_edit.cpp
+msgid "More actions"
+msgstr "פעולות נוספות"
+
 msgid "The selected item is no longer in this view."
 msgstr "הפריט שנבחר כבר אינו מופיע בתצוגה הזאת."
 

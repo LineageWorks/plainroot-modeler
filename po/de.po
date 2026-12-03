@@ -428,6 +428,10 @@ msgstr "Ansichten mit diesem Element anzeigen"
 msgid "View"
 msgstr "Ansicht"
 
+#: src/workspace_edit.cpp
+msgid "More actions"
+msgstr "Weitere Aktionen"
+
 msgid "The selected item is no longer in this view."
 msgstr "Das ausgewählte Element befindet sich nicht mehr in dieser Ansicht."
 

@@ -165,21 +165,62 @@ plainroot_ui_widget *Workspace::menu_item(plainroot_ui_widget *menu,
 }
 
 bool Workspace::build_tools(plainroot_ui_widget *toolbar) {
+  auto *add_button = button(toolbar, _("Add"), &Workspace::show_add_menu,
+                            PLAINROOT_UI_ICON_ADD);
+  const auto model = std::string_view(_("Model & Views"));
+  model_action_ = plainroot_ui_toggle_icon_button_create_v1(
+      context_, PLAINROOT_UI_ICON_START_PANEL, model.data(), length(model), 1,
+      0, [](void *data, plainroot_ui_widget *button) {
+        auto &self = *static_cast<Workspace *>(data);
+        std::uint32_t checked{};
+        if (plainroot_ui_icon_button_get_checked_v1(button, &checked) ==
+                PLAINROOT_UI_RESULT_OK && bool(checked) != self.model_visible_)
+          self.toggle_model();
+      }, this);
+  const auto inspector = std::string_view(_("Inspector"));
+  inspector_action_ = plainroot_ui_toggle_icon_button_create_v1(
+      context_, PLAINROOT_UI_ICON_END_PANEL, inspector.data(), length(inspector),
+      1, 0, [](void *data, plainroot_ui_widget *button) {
+        auto &self = *static_cast<Workspace *>(data);
+        std::uint32_t checked{};
+        if (plainroot_ui_icon_button_get_checked_v1(button, &checked) ==
+                PLAINROOT_UI_RESULT_OK && bool(checked) != self.inspector_visible_)
+          self.toggle_inspector();
+      }, this);
+  if (!add_button || !add(toolbar, model_action_) ||
+      !add(toolbar, inspector_action_))
+    return false;
+  plainroot_ui_widget_set_tooltip_v1(model_action_, model.data(), length(model));
+  plainroot_ui_widget_set_tooltip_v1(inspector_action_, inspector.data(),
+                                     length(inspector));
   undo_ = button(toolbar, _("Undo"), &Workspace::undo);
   redo_ = button(toolbar, _("Redo"), &Workspace::redo);
-  auto *add_button = button(toolbar, _("Add"), &Workspace::show_add_menu);
-  if (!add_button ||
-      !button(toolbar, _("Model & Views"), &Workspace::toggle_model) ||
-      !button(toolbar, _("Inspector"), &Workspace::toggle_inspector))
+  more_action_ = button(toolbar, _("More actions"), &Workspace::show_more_menu,
+                        PLAINROOT_UI_ICON_MORE);
+  if (!undo_ || !redo_ || !more_action_ ||
+      plainroot_ui_toolbar_set_end_slot_v1(toolbar, 1) != PLAINROOT_UI_RESULT_OK)
     return false;
-  problems_ = button(toolbar, _("Problems"), &Workspace::show_problem);
-  proposals_action_ =
-      button(toolbar, _("Proposals"), &Workspace::show_proposals);
-  reset_panes_action_ =
-      button(toolbar, _("Reset pane sizes"), &Workspace::reset_panes);
+  more_menu_ = plainroot_ui_menu_create_v1(context_, more_action_, 0);
   add_menu_ = plainroot_ui_menu_create_v1(context_, add_button, 0);
-  return undo_ && redo_ && problems_ && proposals_action_ &&
-         reset_panes_action_ && add_menu_ &&
+  if (!more_menu_ || !add_menu_)
+    return false;
+  undo_item_ = menu_item(more_menu_, _("Undo"), &Workspace::undo);
+  redo_item_ = menu_item(more_menu_, _("Redo"), &Workspace::redo);
+  problems_ = menu_item(more_menu_, _("Problems"), &Workspace::show_problem);
+  proposals_action_ =
+      menu_item(more_menu_, _("Proposals"), &Workspace::show_proposals);
+  const auto view = std::string_view(_("View"));
+  view_item_ = plainroot_ui_menu_item_create_v1(
+      context_, view.data(), length(view), 0, nullptr, nullptr);
+  auto *view_menu = plainroot_ui_menu_create_v1(context_, nullptr, 0);
+  if (!view_menu || !add(more_menu_, view_item_) ||
+      plainroot_ui_menu_item_set_submenu_v1(view_item_, view_menu) !=
+          PLAINROOT_UI_RESULT_OK)
+    return false;
+  reset_panes_action_ =
+      menu_item(view_menu, _("Reset pane sizes"), &Workspace::reset_panes);
+  return undo_item_ && redo_item_ && problems_ && proposals_action_ &&
+         reset_panes_action_ &&
          menu_item(add_menu_, _("Person"), &Workspace::add_person) &&
          menu_item(add_menu_, _("Software system"), &Workspace::add_system) &&
          menu_item(add_menu_, _("Container"), &Workspace::add_container) &&
@@ -189,6 +230,18 @@ bool Workspace::build_tools(plainroot_ui_widget *toolbar) {
                    &Workspace::add_context_view) &&
          menu_item(add_menu_, _("Container view"),
                    &Workspace::add_container_view);
+}
+
+void Workspace::update_toolbar(bool compact) {
+  const bool move_focus = compact && (focused_within(undo_) || focused_within(redo_));
+  plainroot_ui_menu_set_open_v1(more_menu_, 0);
+  plainroot_ui_widget_set_visible_v1(undo_, !compact);
+  plainroot_ui_widget_set_visible_v1(redo_, !compact);
+  plainroot_ui_widget_set_visible_v1(undo_item_, compact);
+  plainroot_ui_widget_set_visible_v1(redo_item_, compact);
+  if (move_focus)
+    plainroot_ui_widget_accessibility_perform_action_v1(
+        more_action_, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
 }
 
 bool Workspace::build_inspector(plainroot_ui_widget *body) {
@@ -281,6 +334,8 @@ void Workspace::update_inspector() {
   enabled(remove_, shown);
   enabled(undo_, document_.can_undo());
   enabled(redo_, document_.can_redo());
+  enabled(undo_item_, document_.can_undo());
+  enabled(redo_item_, document_.can_redo());
   enabled(problems_, issue_.has_value() || !warnings_.empty());
 }
 
@@ -325,6 +380,11 @@ bool Workspace::apply(std::span<const Command> commands) {
 
 void Workspace::show_add_menu() {
   plainroot_ui_menu_set_open_v1(add_menu_, 1);
+  redraw();
+}
+
+void Workspace::show_more_menu() {
+  plainroot_ui_menu_set_open_v1(more_menu_, 1);
   redraw();
 }
 
@@ -732,9 +792,11 @@ void Workspace::move_selection() {
 
 void Workspace::move_by_click() {
   if (!compact_ && !wide_ && model_visible_)
-    toggle_model();
-  if (compact_ && inspector_visible_)
-    toggle_inspector();
+    set_panels(false, inspector_visible_);
+  if (compact_ && inspector_visible_) {
+    narrow_pane_ = Pane::diagram;
+    set_panels(model_visible_, false);
+  }
   click_move_ = std::pair{view_, selected_};
   const auto *message =
       _("Click a new position on the canvas. Escape cancels.");
@@ -825,8 +887,10 @@ void Workspace::focus_region(bool backwards) {
 }
 
 void Workspace::reveal_selection() {
-  if (compact_ && inspector_visible_)
-    toggle_inspector();
+  if (compact_ && inspector_visible_) {
+    narrow_pane_ = Pane::diagram;
+    set_panels(model_visible_, false);
+  }
   canvas_.reveal(selected_);
   plainroot_ui_widget_accessibility_perform_action_v1(
       canvas_.widget(), PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
