@@ -108,6 +108,7 @@ void Workspace::new_model() {
     document_.open(std::move(model));
     canvas_.reset_cameras();
     path_.clear();
+    saved_bytes_.clear();
     bundled_example_ = false;
     view_ = selected_ = 0;
     page_index_ = 0;
@@ -195,7 +196,8 @@ void Workspace::choose_path(bool saving) {
 }
 
 bool Workspace::load(std::string path) {
-  auto model = read_model(path);
+  std::string saved_bytes;
+  auto model = read_model(path, &saved_bytes);
   if (!model) {
     status(model.error().issue &&
                    model.error().issue->problem == Problem::unsupported_version
@@ -207,6 +209,7 @@ bool Workspace::load(std::string path) {
     return false;
   canvas_.reset_cameras();
   path_ = std::move(path);
+  saved_bytes_ = std::move(saved_bytes);
   bundled_example_ = false;
   view_ = selected_ = 0;
   page_index_ = 0;
@@ -218,9 +221,18 @@ bool Workspace::load(std::string path) {
 }
 
 bool Workspace::save(std::string path, bool replace_existing) {
-  const auto result = write_model(path, document_.model(), replace_existing);
+  std::error_code error;
+  const bool current =
+      replace_existing && !path_.empty() &&
+      (path == path_ || std::filesystem::equivalent(path, path_, error));
+  const auto expected = current ? std::optional<std::string_view>(saved_bytes_)
+                                : std::nullopt;
+  const auto result = write_model(path, document_.model(), replace_existing,
+                                  expected, &saved_bytes_);
   if (!result) {
-    status(_("Could not save the model."));
+    status(result.error().result == PLAINROOT_CORE_FS_BUSY
+               ? _("The file changed on disk. Your edits are still open.")
+               : _("Could not save the model."));
     return false;
   }
   path_ = std::move(path);

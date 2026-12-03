@@ -87,6 +87,10 @@ msgstr "Das Modelldokument konnte nicht geöffnet werden."
 msgid "Could not save the model."
 msgstr "Das Modell konnte nicht gespeichert werden."
 
+#: src/workspace_files.cpp
+msgid "The file changed on disk. Your edits are still open."
+msgstr "Die Datei wurde auf dem Datenträger geändert. Ihre Änderungen bleiben geöffnet."
+
 msgid "Could not start the local Modeler MCP session."
 msgstr "Die lokale Modeler-MCP-Sitzung konnte nicht gestartet werden."
 

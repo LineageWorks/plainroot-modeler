@@ -39,9 +39,10 @@ void set_text(plainroot_ui_widget *widget, std::string_view value) {
 Workspace::Workspace(plainroot_ui_context *context,
                      const plainroot_toolkit_font_set *fonts,
                      const char *language, Model model, std::string path,
-                     bool bundled_example)
+                     bool bundled_example, std::string saved_bytes)
     : context_(context), canvas_(context, fonts, language),
-      path_(std::move(path)), bundled_example_(bundled_example) {
+      path_(std::move(path)), saved_bytes_(std::move(saved_bytes)),
+      bundled_example_(bundled_example) {
   document_.open(std::move(model));
   if (!document_.model().views.empty())
     view_ = document_.model().views.begin()->first;

@@ -17,7 +17,7 @@ available through `pkg-config`. Configure, test, and open the bundled fixture.
 ```sh
 meson setup build
 meson test -C build --print-errorlogs
-./build/plainroot-modeler fixtures/notes.model.json
+./build/plainroot-modeler
 ```
 
 For a build without GNOME libraries, configure Toolkit with `-Dtray=false`,
@@ -37,13 +37,15 @@ model for shared identity and independent view layout. The tests exercise
 round trips, rejected edits, schema migration, exact undo/redo, and save
 failure handling. The native workspace displays both C4 views, with a
 shared model tree and a canvas that supports fit, zoom, panning, and selection.
-The installed launcher opens the bundled example. The document bar shows
+Launching without a model path opens the bundled example. The document bar shows
 the file name and save state, with **File** and **Save** alongside. Use
 **Add** to create elements, relationships, and views. The inspector groups
 edits by scope.
 **Model properties** applies to the shared model and **This view** controls
 placement and visibility. **File → Save as** saves an editable copy of the
-example. Model-wide deletion asks for confirmation and can be undone.
+example. If a file changes on disk while it is open, **Save** keeps your draft
+open. Use **Save as** to save the draft to a separate file. Model-wide deletion
+asks for confirmation and can be undone.
 
 Use Tab to reach the toolbar, tree, canvas, and inspector. The tree and menus
 support arrow keys and Enter. Ctrl+1 and Ctrl+2 toggle the navigator and

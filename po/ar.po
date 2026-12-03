@@ -87,6 +87,10 @@ msgstr "تعذّر فتح مستند النموذج."
 msgid "Could not save the model."
 msgstr "تعذّر حفظ النموذج."
 
+#: src/workspace_files.cpp
+msgid "The file changed on disk. Your edits are still open."
+msgstr "تغيّر الملف على القرص. ما زالت تعديلاتك مفتوحة."
+
 msgid "Could not start the local Modeler MCP session."
 msgstr "تعذّر بدء جلسة MCP المحلية لتطبيق Modeler."
 

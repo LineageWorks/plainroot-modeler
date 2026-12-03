@@ -107,11 +107,15 @@ workspace_test = executable('modeler-workspace-test', 'tests/workspace_test.cpp'
 test('C4 workspace input, layout and accessibility', workspace_test,
   args: [files('fixtures/notes.model.json')],
 )
+notes_example = configure_file(
+  input: 'src/notes_example.hpp.in',
+  output: 'notes_example.hpp',
+  configuration: {'NOTES_EXAMPLE': import('fs').read('fixtures/notes.model.json')},
+)
 executable('plainroot-modeler',
-  'src/main.cpp',
+  ['src/main.cpp', notes_example],
   dependencies: workspace_dep,
   cpp_args: window_cpp_args + [
-    '-DMODELER_EXAMPLE="@0@"'.format(data_path / 'notes.model.json'),
     '-DMODELER_LOCALE_DIR="@0@"'.format(locale_path),
   ],
   install: true,

@@ -1,13 +1,18 @@
 #include "model_file.hpp"
 
 #include <plainroot/core/filesystem.hpp>
+#include <plainroot/core/filesystem_atomic_writer.hpp>
 
 #include <jansson.h>
 
 #include <cstdlib>
+#include <fcntl.h>
+#include <filesystem>
 #include <limits>
 #include <memory>
 #include <new>
+#include <sys/file.h>
+#include <unistd.h>
 #include <utility>
 
 namespace plainroot::modeler {
@@ -21,6 +26,21 @@ struct JsonDeleter {
   void operator()(json_t *value) const { json_decref(value); }
 };
 using Json = std::unique_ptr<json_t, JsonDeleter>;
+
+struct DirectoryLock {
+  int descriptor = -1;
+  ~DirectoryLock() {
+    if (descriptor >= 0)
+      close(descriptor);
+  }
+
+  bool acquire(std::string_view path) {
+    const auto parent = std::filesystem::path(path).parent_path();
+    descriptor = open(parent.empty() ? "." : parent.c_str(),
+                      O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    return descriptor >= 0 && flock(descriptor, LOCK_EX | LOCK_NB) == 0;
+  }
+};
 
 void field(json_t *object, const char *name, Json value) {
   if (!value || json_object_set(object, name, value.get()) != 0)
@@ -359,7 +379,8 @@ std::expected<Model, Issue> decode(std::string_view bytes) {
   return model;
 }
 
-std::expected<Model, FileError> read_model(std::string_view path) {
+std::expected<Model, FileError> read_model(std::string_view path,
+                                          std::string *file_bytes) {
   core::filesystem::Buffer buffer;
   const auto result =
       core::filesystem::read_utf8(path, buffer, {maximum_document_bytes});
@@ -368,23 +389,61 @@ std::expected<Model, FileError> read_model(std::string_view path) {
   auto model = decode(buffer.text());
   if (!model)
     return std::unexpected(FileError{PLAINROOT_CORE_FS_OK, model.error()});
+  if (file_bytes)
+    file_bytes->assign(buffer.text());
   return std::move(*model);
 }
 
 std::expected<SaveOutcome, FileError>
-write_model(std::string_view path, const Model &model, bool replace_existing) {
+write_model(std::string_view path, const Model &model, bool replace_existing,
+            std::optional<std::string_view> expected_bytes,
+            std::string *saved_bytes) {
   auto bytes = encode(model);
   if (!bytes)
     return std::unexpected(FileError{PLAINROOT_CORE_FS_OK, bytes.error()});
   std::uint32_t flags = PLAINROOT_CORE_FS_WRITE_DURABLE;
   flags |= replace_existing ? PLAINROOT_CORE_FS_WRITE_PRESERVE_PERMISSIONS
                             : PLAINROOT_CORE_FS_WRITE_NO_REPLACE;
-  const auto result = core::filesystem::write_utf8(path, *bytes, {flags});
-  if (result == PLAINROOT_CORE_FS_COMMITTED_NOT_DURABLE)
-    return SaveOutcome::durability_unconfirmed;
-  if (result != PLAINROOT_CORE_FS_OK)
+  core::filesystem::AtomicWriter writer;
+  if (const auto result = writer.open(path, {flags});
+      result != PLAINROOT_CORE_FS_OK)
     return std::unexpected(FileError{result, std::nullopt});
-  return SaveOutcome::durable;
+  if (const auto result = writer.write(*bytes); result != PLAINROOT_CORE_FS_OK)
+    return std::unexpected(FileError{result, std::nullopt});
+
+  // Serialize Modeler replacements and compare the original bytes just before
+  // committing. Other programs can still replace the path between this check
+  // and the rename because they do not share this lock.
+  DirectoryLock lock;
+  if (replace_existing && !lock.acquire(path))
+    return std::unexpected(FileError{PLAINROOT_CORE_FS_IO_ERROR, std::nullopt});
+  if (expected_bytes) {
+    core::filesystem::Metadata metadata;
+    const auto observed = core::filesystem::stat(path, metadata);
+    if (observed == PLAINROOT_CORE_FS_NOT_FOUND ||
+        (observed == PLAINROOT_CORE_FS_OK &&
+         metadata.kind != PLAINROOT_CORE_FS_ENTRY_REGULAR_FILE))
+      return std::unexpected(FileError{PLAINROOT_CORE_FS_BUSY, std::nullopt});
+    if (observed != PLAINROOT_CORE_FS_OK)
+      return std::unexpected(FileError{observed, std::nullopt});
+    core::filesystem::Buffer current;
+    const auto result = core::filesystem::read_bytes(
+        path, current, {maximum_document_bytes});
+    if (result == PLAINROOT_CORE_FS_NOT_FOUND ||
+        result == PLAINROOT_CORE_FS_TOO_LARGE ||
+        (result == PLAINROOT_CORE_FS_OK && current.text() != *expected_bytes))
+      return std::unexpected(FileError{PLAINROOT_CORE_FS_BUSY, std::nullopt});
+    if (result != PLAINROOT_CORE_FS_OK)
+      return std::unexpected(FileError{result, std::nullopt});
+  }
+  const auto result = writer.commit();
+  if (result != PLAINROOT_CORE_FS_OK &&
+      result != PLAINROOT_CORE_FS_COMMITTED_NOT_DURABLE)
+    return std::unexpected(FileError{result, std::nullopt});
+  if (saved_bytes)
+    *saved_bytes = std::move(*bytes);
+  return result == PLAINROOT_CORE_FS_OK ? SaveOutcome::durable
+                                      : SaveOutcome::durability_unconfirmed;
 }
 
 } // namespace plainroot::modeler

@@ -19,8 +19,11 @@ struct FileError {
 
 enum class SaveOutcome { durable, durability_unconfirmed };
 
-std::expected<Model, FileError> read_model(std::string_view path);
+std::expected<Model, FileError> read_model(std::string_view path,
+                                          std::string *file_bytes = nullptr);
 std::expected<SaveOutcome, FileError>
-write_model(std::string_view path, const Model &model, bool replace_existing);
+write_model(std::string_view path, const Model &model, bool replace_existing,
+            std::optional<std::string_view> expected_bytes = std::nullopt,
+            std::string *saved_bytes = nullptr);
 
 } // namespace plainroot::modeler

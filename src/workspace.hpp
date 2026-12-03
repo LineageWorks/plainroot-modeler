@@ -15,7 +15,8 @@ class Workspace {
 public:
   Workspace(plainroot_ui_context *context,
             const plainroot_toolkit_font_set *fonts, const char *language,
-            Model model, std::string path = {}, bool bundled_example = false);
+            Model model, std::string path = {}, bool bundled_example = false,
+            std::string saved_bytes = {});
   ~Workspace();
   bool build();
   std::string agent_tool(std::string_view message);
@@ -189,6 +190,7 @@ private:
   plainroot_ui_widget *add_menu_{};
   plainroot_ui_widget *file_menu_{};
   std::string path_;
+  std::string saved_bytes_;
   bool bundled_example_{};
   bool displayed_dirty_{};
   bool allow_close_{};

@@ -1,5 +1,6 @@
 #include "mcp_local.hpp"
 #include "model_file.hpp"
+#include "notes_example.hpp"
 #include "strings.hpp"
 #include "workspace.hpp"
 #include "window_options.hpp"
@@ -14,7 +15,8 @@ namespace {
 
 using namespace plainroot::modeler;
 
-int run(Model model, std::string path, const char *socket_path) {
+int run(Model model, std::string path, std::string saved_bytes,
+        const char *socket_path) {
   const auto *language = plainroot_i18n_language_tag_v1();
   plainroot_toolkit_font_resolver_options_v1 font_options{};
   font_options.struct_size = sizeof(font_options);
@@ -51,7 +53,7 @@ int run(Model model, std::string path, const char *socket_path) {
   }
   const bool bundled_example = path.empty();
   Workspace workspace(context.get(), fonts.get(), language, std::move(model),
-                      std::move(path), bundled_example);
+                      std::move(path), bundled_example, std::move(saved_bytes));
   if (!workspace.build()) {
     std::fprintf(stderr, "%s\n", _("Could not create the modeling workspace."));
     return 1;
@@ -152,12 +154,17 @@ int main(int argc, char **argv) {
                    "       plainroot-modeler --mcp-stdio PATH"));
     return help ? 0 : 2;
   }
-  const auto *path = argc > first ? argv[first] : MODELER_EXAMPLE;
-  auto model = read_model(path);
+  std::string path = argc > first ? argv[first] : "";
+  std::string saved_bytes;
+  auto model = argc > first
+                   ? read_model(path, &saved_bytes)
+                   : decode(notes_example).transform_error([](Issue issue) {
+                       return FileError{PLAINROOT_CORE_FS_OK, issue};
+                     });
   if (!model) {
     std::fprintf(stderr, "%s\n", _("Could not open the model document."));
     return 1;
   }
-  return run(std::move(*model),
-             argc > first ? std::string(path) : std::string{}, socket_path);
+  return run(std::move(*model), std::move(path), std::move(saved_bytes),
+             socket_path);
 }

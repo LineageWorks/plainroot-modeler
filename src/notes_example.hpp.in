@@ -1,0 +1,9 @@
+#pragma once
+
+#include <string_view>
+
+namespace plainroot::modeler {
+
+inline constexpr std::string_view notes_example = R"notes_json(@NOTES_EXAMPLE@)notes_json";
+
+} // namespace plainroot::modeler

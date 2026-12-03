@@ -1164,6 +1164,25 @@ struct WorkspaceTest {
     check(reopened && reopened->elements.at(1).name == "Direct save edit" &&
               name() == filename && state() == "Saved",
           "direct Save writes edited bytes and clears the dirty state");
+
+    auto external = *reopened;
+    external.elements.at(2).name = "External change";
+    check(write_model(path.string(), external, true).has_value() &&
+              workspace.apply(RenameElement{1, "Local draft"}),
+          "make independent edits on disk and in the workspace");
+    click(workspace.save_action_);
+    check(read_model(path.string()) == external && state() == "Unsaved changes" &&
+              workspace.document_.model().elements.at(1).name == "Local draft" &&
+              name_of(workspace.status_) == "The file changed on disk. Your edits are still open.",
+          "Save preserves an external change and keeps the local draft open");
+    const auto copy = path.parent_path() / "draft.model.json";
+    workspace.choose_path(true);
+    enter(workspace.form_->controls[0], copy.string());
+    click(workspace.form_->confirmation);
+    check(!workspace.form_ && read_model(copy.string()) == workspace.document_.model() &&
+              read_model(path.string()) == external && state() == "Saved",
+          "Save as can write the draft to a separate file after a conflict");
+
     activate(workspace.file_action_);
     key(PLAINROOT_UI_KEY_HOME);
     key(PLAINROOT_UI_KEY_ENTER);

@@ -87,6 +87,10 @@ msgstr "לא ניתן לפתוח את מסמך המודל."
 msgid "Could not save the model."
 msgstr "לא ניתן לשמור את המודל."
 
+#: src/workspace_files.cpp
+msgid "The file changed on disk. Your edits are still open."
+msgstr "הקובץ השתנה בדיסק. השינויים שלך עדיין פתוחים."
+
 msgid "Could not start the local Modeler MCP session."
 msgstr "לא ניתן להתחיל את סשן ה-MCP המקומי של Modeler."
 
