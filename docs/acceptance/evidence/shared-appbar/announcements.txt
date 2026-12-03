@@ -1,0 +1,5 @@
+he: received localized AT-SPI unsaved announcement [('שינויים שלא נשמרו', 1)]
+ar: received localized AT-SPI unsaved announcement [('تغييرات غير محفوظة', 1)]
+ru: received localized AT-SPI unsaved announcement [('Несохранённые изменения', 1)]
+de: received localized AT-SPI unsaved announcement [('Ungespeicherte Änderungen', 1)]
+en: received localized AT-SPI unsaved announcement [('Unsaved changes', 1)]

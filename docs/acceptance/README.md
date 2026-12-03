@@ -182,6 +182,34 @@ English and Arabic at 390×844, Hebrew and Russian at 768×1024, and German
 at 1366×768. Each session opened the same long mixed-script filename.
 [Arabic phone](evidence/header-prototype/ar-390x844.png) · [Hebrew tablet](evidence/header-prototype/he-768x1024.png) · [German laptop](evidence/header-prototype/de-1366x768.png)
 
+### Installed Toolkit AppBar
+
+Modeler uses the Toolkit 0.25 desktop AppBar for the filename, save state, and
+workspace toolbar. The Modeler mark appears at wide sizes. Its source PNG is
+also installed as the application icon. When the header needs more room, the
+toolbar moves below the document controls on the same surface. The filename
+keeps its complete accessible name and offers an overflow tooltip.
+
+The staged binary, Toolkit, UI, application icon, and locale catalogs were
+checked in private Labwc Wayland sessions. An AT-SPI probe covered English,
+German, Russian, Arabic, and Hebrew at 390×844, 768×1024, and 1366×768.
+Each profile used the same mixed-script filename. Light and high-contrast
+profiles used 24-unit text. Dark profiles used 16-unit text. The probe checked
+the six direct controls, toolbar geometry, RTL placement, and keyboard focus
+after opening and dismissing **File** and **More actions**. A tablet-to-phone
+resize closed **More actions** and returned focus to its trigger.
+[Installed matrix](evidence/shared-appbar/installed-matrix.csv) · [Arabic phone](evidence/shared-appbar/ar-high-390x844.png) · [Hebrew tablet](evidence/shared-appbar/he-dark-768x1024.png) · [German laptop](evidence/shared-appbar/de-light-1366x768.png)
+
+In every language, an external write caused a conflict while an edited draft
+was open. **Save as** used the path-entry sheet in the private session and
+wrote the draft to a new file. The original file kept the external bytes.
+An AT-SPI listener received the localized polite unsaved-change announcement
+after the first edit in all five languages.
+The workspace event suite checks pane state, zoom, selection, command focus,
+and the save-conflict workflow in both directions. The Toolkit suite also
+covers portal lifecycle and Lua chrome compatibility.
+[AT-SPI announcements](evidence/shared-appbar/announcements.txt)
+
 ## MCP move preview
 
 **Preview on canvas** opens the affected view and shows the proposed

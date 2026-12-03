@@ -1,0 +1,16 @@
+locale,theme,logical_text_size,viewport,direction,header_menu_checks,save_conflict_save_as
+en,dark,16,1366x768,LTR,pass,pass
+en,dark,16,768x1024,LTR,pass,
+en,dark,16,390x844,LTR,pass,
+de,light,24,1366x768,LTR,pass,pass
+de,light,24,768x1024,LTR,pass,
+de,light,24,390x844,LTR,pass,
+ru,light,24,1366x768,LTR,pass,pass
+ru,light,24,768x1024,LTR,pass,
+ru,light,24,390x844,LTR,pass,
+ar,high,24,1366x768,RTL,pass,pass
+ar,high,24,768x1024,RTL,pass,
+ar,high,24,390x844,RTL,pass,
+he,dark,16,1366x768,RTL,pass,pass
+he,dark,16,768x1024,RTL,pass,
+he,dark,16,390x844,RTL,pass,

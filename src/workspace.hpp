@@ -21,6 +21,8 @@ public:
   bool build();
   std::string agent_tool(std::string_view message);
   void attach(plainroot_toolkit_window *window);
+  void set_brand_image(plainroot_render_image_id image, uint32_t width,
+                       uint32_t height);
   static int close_requested(void *data, plainroot_toolkit_window *window);
 
 private:
@@ -173,6 +175,11 @@ private:
   plainroot_ui_widget *reset_panes_action_{};
   plainroot_ui_widget *navigator_{};
   plainroot_ui_widget *header_{};
+  plainroot_toolkit_app_bar *app_bar_{};
+  struct BrandImage {
+    plainroot_render_image_id id{};
+    uint32_t width{}, height{};
+  } brand_image_;
   plainroot_ui_widget *toolbar_{};
   plainroot_ui_widget *model_action_{};
   plainroot_ui_widget *inspector_action_{};

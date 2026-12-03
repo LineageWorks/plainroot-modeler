@@ -78,10 +78,7 @@ bool Workspace::build() {
   const auto *tools = _("Workspace actions");
   auto *toolbar =
       plainroot_ui_toolbar_create_v1(context_, tools, length(tools), 0);
-  header_ = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
-  auto *document_padding =
-      plainroot_ui_padding_create_v1(context_, 12, 4, 12, 4, 0);
-  auto *document_bar = box(PLAINROOT_UI_AXIS_HORIZONTAL, 8, 0);
+  auto *file_controls = box(PLAINROOT_UI_AXIS_HORIZONTAL, 8, 0);
   body_ = box(PLAINROOT_UI_AXIS_HORIZONTAL, 1, 1);
   navigator_split_ = plainroot_ui_split_pane_create_v1(
       context_, PLAINROOT_UI_AXIS_HORIZONTAL, navigator_ratio,
@@ -99,7 +96,7 @@ bool Workspace::build() {
   auto *footer = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 0);
   auto *padding = plainroot_ui_padding_create_v1(context_, 12, 8, 12, 8, 0);
   toolbar_ = toolbar;
-  if (!root || !header_ || !document_padding || !document_bar || !toolbar ||
+  if (!root || !file_controls || !toolbar ||
       !body_ || !navigator_split_ || !inspector_split_ ||
       !navigator_ || !surface_ || !viewport_actions || !navigation_scroll ||
       !footer || !padding || !canvas_.widget())
@@ -154,14 +151,39 @@ bool Workspace::build() {
   plainroot_ui_widget_set_surface_color_role_v1(
       navigator_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_LOW_V3);
   plainroot_ui_widget_set_surface_color_role_v1(
-      header_, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_V3);
-  plainroot_ui_widget_set_surface_color_role_v1(
       toolbar, PLAINROOT_UI_COLOR_SURFACE_CONTAINER_V3);
-  if (!build_document_bar(document_bar) || !build_tools(toolbar) ||
+  if (!build_document_bar(file_controls) || !build_tools(toolbar) ||
       !button(viewport_actions, _("Fit"), &Workspace::fit) ||
       !button(viewport_actions, _("Zoom out"), &Workspace::zoom_out) ||
       !button(viewport_actions, _("Zoom in"), &Workspace::zoom_in))
     return false;
+
+  constexpr std::string_view header_command = "header-command";
+  const plainroot_ui_style_rule_v1 foreground{
+      sizeof(foreground), PLAINROOT_UI_WIDGET_BUTTON, header_command.data(),
+      length(header_command), 0, 0,
+      {sizeof(foreground.declarations), PLAINROOT_UI_STYLE_TEXT_COLOR_ROLE,
+       PLAINROOT_UI_COLOR_ON_SURFACE_V3, 0}};
+  if (plainroot_ui_context_set_style_rules_v1(context_, &foreground, 1) !=
+      PLAINROOT_UI_RESULT_OK)
+    return false;
+  for (auto *action : {file_action_, undo_, redo_})
+    if (plainroot_ui_widget_set_style_classes_v1(action, header_command.data(),
+                                                length(header_command)) !=
+        PLAINROOT_UI_RESULT_OK)
+      return false;
+
+  const auto *title = _("Plainroot Modeler");
+  const plainroot_toolkit_app_bar_options_v2 header_options{
+      sizeof(header_options),
+      {sizeof(header_options.base), title, length(title), nullptr, 0},
+      nullptr, 0, nullptr, 0, file_controls, toolbar};
+  if (plainroot_toolkit_app_bar_create_v2(context_, &header_options, &app_bar_) !=
+      PLAINROOT_TOOLKIT_RESULT_OK)
+    return false;
+  header_ = plainroot_toolkit_app_bar_get_widget_v1(app_bar_);
+  document_name_ = plainroot_toolkit_app_bar_get_title_widget_v1(app_bar_);
+  document_state_ = plainroot_toolkit_app_bar_get_subtitle_widget_v1(app_bar_);
 
   auto *heading = box(PLAINROOT_UI_AXIS_VERTICAL, 4, 0);
   if (!heading)
@@ -180,8 +202,7 @@ bool Workspace::build() {
     return plainroot_ui_widget_add_child_v1(parent, child) ==
            PLAINROOT_UI_RESULT_OK;
   };
-  if (!add(root, header_) || !add(header_, document_padding) ||
-      !add(document_padding, document_bar) || !add(header_, toolbar) ||
+  if (!add(root, header_) ||
       !add(root, body_) || !add(root, footer) ||
       !add(body_, navigator_) || !add(body_, surface_) ||
       !add(surface_, padding) || !add(padding, heading) ||
@@ -266,6 +287,14 @@ void Workspace::attach(plainroot_toolkit_window *window) {
             static_cast<std::uint32_t>(bounds->width));
       },
       this);
+}
+
+void Workspace::set_brand_image(plainroot_render_image_id image, uint32_t width,
+                                uint32_t height) {
+  brand_image_ = {image, width, height};
+  plainroot_toolkit_app_bar_set_brand_image_v1(app_bar_, wide_ ? image : 0,
+                                               width, height);
+  redraw();
 }
 
 plainroot_ui_widget *Workspace::box(std::uint32_t direction, float spacing,
@@ -521,6 +550,9 @@ void Workspace::resize(std::uint32_t width) {
     return;
   if (compact_ != compact)
     update_toolbar(compact);
+  if (wide_ != wide && brand_image_.id != 0)
+    plainroot_toolkit_app_bar_set_brand_image_v1(
+        app_bar_, wide ? brand_image_.id : 0, brand_image_.width, brand_image_.height);
   compact_ = compact;
   wide_ = wide;
   if (wide) {

@@ -1,11 +1,13 @@
 #include "mcp_local.hpp"
 #include "model_file.hpp"
+#include "modeler_brand.hpp"
 #include "notes_example.hpp"
 #include "strings.hpp"
 #include "workspace.hpp"
 #include "window_options.hpp"
 
 #include <plainroot/core/log.hpp>
+#include <plainroot/image/image.h>
 
 #include <array>
 #include <cstdio>
@@ -14,6 +16,35 @@
 namespace {
 
 using namespace plainroot::modeler;
+
+void upload_brand(void *user_data, plainroot_toolkit_window *window) {
+  auto &workspace = *static_cast<Workspace *>(user_data);
+  plainroot_core_stream_reader *raw_reader{};
+  if (plainroot_core_stream_reader_open_memory_v1(
+          modeler_brand, sizeof(modeler_brand), &raw_reader) !=
+      PLAINROOT_CORE_STREAM_OK)
+    return;
+  const std::unique_ptr<plainroot_core_stream_reader,
+                        decltype(&plainroot_core_stream_reader_release_v1)>
+      reader(raw_reader, plainroot_core_stream_reader_release_v1);
+  plainroot_image *raw_image{};
+  if (plainroot_image_load_reader_v1(reader.get(), PLAINROOT_IMAGE_FORMAT_PNG,
+                                     &raw_image, nullptr, 0) !=
+      PLAINROOT_IMAGE_RESULT_OK)
+    return;
+  const std::unique_ptr<plainroot_image, decltype(&plainroot_image_destroy)>
+      image(raw_image, plainroot_image_destroy);
+  plainroot_image_data_v1 data{};
+  data.struct_size = sizeof(data);
+  if (plainroot_image_get_data_v1(image.get(), &data) != PLAINROOT_IMAGE_RESULT_OK)
+    return;
+  const plainroot_toolkit_image_data_v1 pixels{
+      sizeof(pixels), data.width, data.height, data.row_stride, data.rgba, data.byte_count};
+  plainroot_render_image_id id{};
+  if (plainroot_toolkit_window_create_image_v1(window, &pixels, &id, nullptr, 0) ==
+      PLAINROOT_TOOLKIT_RESULT_OK)
+    workspace.set_brand_image(id, data.width, data.height);
+}
 
 int run(Model model, std::string path, std::string saved_bytes,
         const char *socket_path) {
@@ -88,6 +119,8 @@ int run(Model model, std::string path, std::string saved_bytes,
     return 1;
   }
   workspace.attach(window);
+  plainroot_toolkit_window_set_ready_callback_v1(window, upload_brand,
+                                                 &workspace);
   std::unique_ptr<LocalMcp> agent;
   if (socket_path) {
     agent = std::make_unique<LocalMcp>(socket_path, app.get(),

@@ -7,6 +7,7 @@ Comment[de]=Softwarearchitekturmodelle anzeigen und bearbeiten
 Comment[he]=הצגה ועריכה של מודלים לארכיטקטורת תוכנה
 Comment[ru]=Просмотр и редактирование моделей архитектуры ПО
 Exec=plainroot-modeler
+Icon=org.plainroot.modeler
 Terminal=false
 Categories=Development;
 StartupWMClass=org.plainroot.modeler

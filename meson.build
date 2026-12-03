@@ -8,7 +8,7 @@ project(
   default_options: ['cpp_std=c++23', 'warning_level=3'],
 )
 
-toolkit_dep = dependency('plainroot-toolkit', method: 'pkg-config')
+toolkit_dep = dependency('plainroot-toolkit', version: '>= 0.25.0', method: 'pkg-config')
 core_dep = dependency('plainroot-core', method: 'pkg-config')
 json_dep = dependency('jansson', method: 'pkg-config')
 
@@ -112,9 +112,17 @@ notes_example = configure_file(
   output: 'notes_example.hpp',
   configuration: {'NOTES_EXAMPLE': import('fs').read('fixtures/notes.model.json')},
 )
+python = import('python').find_installation()
+brand = custom_target('modeler-brand',
+  input: 'data/org.plainroot.modeler.png',
+  output: 'modeler_brand.hpp',
+  command: [python, files('data/embed_brand.py'), '@INPUT@', '@OUTPUT@'],
+  install: false,
+)
+image_dep = dependency('plainroot-image', method: 'pkg-config')
 executable('plainroot-modeler',
-  ['src/main.cpp', notes_example],
-  dependencies: workspace_dep,
+  ['src/main.cpp', notes_example, brand],
+  dependencies: [workspace_dep, image_dep],
   cpp_args: window_cpp_args + [
     '-DMODELER_LOCALE_DIR="@0@"'.format(locale_path),
   ],
@@ -124,9 +132,11 @@ install_data('fixtures/notes.model.json', install_dir: data_path)
 install_data('data/org.plainroot.modeler.desktop',
   install_dir: get_option('datadir') / 'applications',
 )
+install_data('data/org.plainroot.modeler.png',
+  install_dir: get_option('datadir') / 'icons/hicolor/128x128/apps',
+)
 subdir('po')
 
-python = import('python').find_installation()
 scale_fixtures = custom_target('modeler-scale-fixtures',
   input: 'tests/scale_fixtures.py',
   output: ['scale-100.model.json', 'scale-1000.model.json'],

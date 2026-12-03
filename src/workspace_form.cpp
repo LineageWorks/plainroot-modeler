@@ -80,6 +80,7 @@ bool Workspace::Form::fail(const char *message) const {
 Workspace::~Workspace() {
   if (form_)
     plainroot_ui_context_dismiss_modal_immediately_v1(context_);
+  plainroot_toolkit_app_bar_destroy(app_bar_);
 }
 
 void Workspace::form(const char *title, std::string_view explanation,

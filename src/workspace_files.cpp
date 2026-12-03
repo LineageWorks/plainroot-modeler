@@ -26,15 +26,9 @@ std::string new_document_id() {
 } // namespace
 
 bool Workspace::build_document_bar(plainroot_ui_widget *bar) {
-  auto *identity = box(PLAINROOT_UI_AXIS_VERTICAL, 0, 1);
-  if (!identity || plainroot_ui_widget_add_child_v1(bar, identity) !=
-                       PLAINROOT_UI_RESULT_OK)
-    return false;
-  document_name_ = label(identity, "", PLAINROOT_UI_LABEL_TITLE_MEDIUM);
-  document_state_ = label(identity, "", PLAINROOT_UI_LABEL_BODY_SMALL);
   file_action_ = button(bar, _("File"), &Workspace::show_file_menu);
   save_action_ = button(bar, _("Save"), &Workspace::save_model);
-  if (!document_name_ || !document_state_ || !file_action_ || !save_action_)
+  if (!file_action_ || !save_action_)
     return false;
   plainroot_ui_button_set_style_v1(save_action_,
                                   PLAINROOT_UI_BUTTON_STYLE_FILLED_TONAL);
@@ -61,8 +55,8 @@ void Workspace::update_document_bar() {
   const char *state = dirty           ? _("Unsaved changes")
                       : path_.empty() ? _("Unsaved")
                                       : _("Saved");
-  plainroot_ui_widget_set_text_v1(document_name_, name.data(), length(name));
-  plainroot_ui_widget_set_text_v1(document_state_, state, length(state));
+  plainroot_toolkit_app_bar_set_title_v1(app_bar_, name.data(), length(name));
+  plainroot_toolkit_app_bar_set_subtitle_v1(app_bar_, state, length(state));
   if (dirty && !displayed_dirty_)
     plainroot_ui_context_announce_accessibility_v1(
         context_, document_state_, state, length(state),
