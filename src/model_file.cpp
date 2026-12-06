@@ -52,18 +52,6 @@ void append(json_t *array, Json value) {
     throw std::bad_alloc();
 }
 
-const char *kind_name(ElementKind kind) {
-  switch (kind) {
-  case ElementKind::person:
-    return "person";
-  case ElementKind::system:
-    return "system";
-  case ElementKind::container:
-    return "container";
-  }
-  return "";
-}
-
 Json point_json(Point point) {
   return Json(json_pack("[f,f]", point.x == 0 ? 0.0 : point.x,
                         point.y == 0 ? 0.0 : point.y));
@@ -72,7 +60,7 @@ Json point_json(Point point) {
 Json view_json(Id id, const View &view) {
   Json result(json_pack(
       "{s:I,s:s,s:I,s:s}", "id", json_int_t(id), "kind",
-      view.kind == ViewKind::context ? "context" : "container", "system",
+      view_kind_key(view.kind), "system",
       json_int_t(view.system), "title", view.title.c_str()));
   Json placements(json_array());
   for (const auto &[element, position] : view.placements) {
@@ -133,12 +121,12 @@ std::optional<Point> read_point(const json_t *array) {
 }
 
 std::optional<ElementKind> read_element_kind(const std::string &name) {
-  if (name == "person")
-    return ElementKind::person;
-  if (name == "system")
-    return ElementKind::system;
-  if (name == "container")
-    return ElementKind::container;
+  for (const auto kind : {ElementKind::person, ElementKind::system,
+                          ElementKind::container, ElementKind::start,
+                          ElementKind::process, ElementKind::decision,
+                          ElementKind::end})
+    if (name == element_kind_key(kind))
+      return kind;
   return std::nullopt;
 }
 
@@ -230,16 +218,17 @@ std::optional<Issue> read_routes(View &view, Id view_id, const json_t *values) {
 std::optional<Issue> read_view(Model &model, const json_t *value, bool) {
   const auto id = id_field(value, "id");
   const auto kind = text_field(value, "kind");
-  const auto system = id_field(value, "system");
+  const auto system = id_field(value, "system", model.profile == Profile::flowchart);
   auto title = text_field(value, "title");
-  if (!id || !kind || (*kind != "context" && *kind != "container") || !system ||
-      !title || json_object_size(value) != 6)
+  if (!id || !kind || !system || !title || json_object_size(value) != 6)
     return Issue{Problem::invalid_json, 0, id.value_or(0)};
-  View view{*kind == "context" ? ViewKind::context : ViewKind::container,
-            *system,
-            std::move(*title),
-            {},
-            {}};
+  std::optional<ViewKind> parsed;
+  for (const auto candidate : {ViewKind::context, ViewKind::container, ViewKind::flowchart})
+    if (*kind == view_kind_key(candidate))
+      parsed = candidate;
+  if (!parsed)
+    return Issue{Problem::invalid_json, 0, *id};
+  View view{*parsed, *system, std::move(*title), {}, {}};
   if (auto issue = read_placements(view, *id, member(value, "placements")))
     return issue;
   if (auto issue = read_routes(view, *id, member(value, "routes")))
@@ -298,11 +287,13 @@ std::expected<std::string, Issue> encode(const Model &model) {
                         "profileVersion", profile_version, "documentId",
                         model.document_id.c_str(), "nextId",
                         json_int_t(model.next_id)));
+    if (model.profile == Profile::flowchart)
+      field(root.get(), "profile", Json(json_string("flowchart")));
     Json elements(json_array());
     for (const auto &[id, element] : model.elements) {
       append(elements.get(),
              Json(json_pack("{s:I,s:s,s:I,s:s,s:s,s:s}", "id", json_int_t(id),
-                            "kind", kind_name(element.kind), "parent",
+                            "kind", element_kind_key(element.kind), "parent",
                             json_int_t(element.parent), "name",
                             element.name.c_str(), "description",
                             element.description.c_str(), "technology",
@@ -361,10 +352,15 @@ std::expected<Model, Issue> decode(std::string_view bytes) {
 
   auto document_id = text_field(root.get(), "documentId");
   const auto next_id = id_field(root.get(), "nextId");
+  const bool explicit_profile = member(root.get(), "profile") != nullptr;
+  if (explicit_profile && (legacy || text_field(root.get(), "profile") != "flowchart"))
+    return std::unexpected(Issue{Problem::unsupported_version});
   if (!document_id || !next_id ||
-      json_object_size(root.get()) != (legacy ? 6u : 7u))
+      json_object_size(root.get()) != (legacy ? 6u : 7u + explicit_profile))
     return std::unexpected(Issue{Problem::invalid_json});
   Model model{std::move(*document_id), *next_id, {}, {}, {}};
+  if (explicit_profile)
+    model.profile = Profile::flowchart;
   if (auto issue = read_array(model, member(root.get(), "elements"),
                               maximum_elements, read_element, legacy))
     return std::unexpected(*issue);

@@ -35,6 +35,7 @@ bool Workspace::build_document_bar(plainroot_ui_widget *bar) {
   file_menu_ = plainroot_ui_menu_create_v1(context_, file_action_, 0);
   return file_menu_ &&
          menu_item(file_menu_, _("New model"), &Workspace::new_model) &&
+         menu_item(file_menu_, _("New flowchart"), &Workspace::new_flowchart) &&
          menu_item(file_menu_, _("Open model"), &Workspace::open_model) &&
          menu_item(file_menu_, _("Save"), &Workspace::save_model) &&
          menu_item(file_menu_, _("Save as"), &Workspace::save_model_as);
@@ -95,10 +96,20 @@ int Workspace::close_requested(void *data, plainroot_toolkit_window *) {
   return 0;
 }
 
-void Workspace::new_model() {
-  confirm_discard(_("New model"), [this] {
+void Workspace::new_model() { new_document(Profile::c4); }
+
+void Workspace::new_flowchart() { new_document(Profile::flowchart); }
+
+void Workspace::new_document(Profile profile) {
+  const bool flowchart = profile == Profile::flowchart;
+  confirm_discard(flowchart ? _("New flowchart") : _("New model"), [this, profile, flowchart] {
     Model model;
     model.document_id = new_document_id();
+    model.profile = profile;
+    if (flowchart) {
+      model.views.emplace(1, View{ViewKind::flowchart, 0, _("Flowchart"), {}, {}});
+      model.next_id = 2;
+    }
     document_.open(std::move(model));
     canvas_.reset_cameras();
     path_.clear();
@@ -108,8 +119,8 @@ void Workspace::new_model() {
     page_index_ = 0;
     collapsed_nodes_.clear();
     issue_.reset();
-    status(
-        _("Add a software system, then create a context or container view."));
+    status(flowchart ? _("Add a start, process step, decision, or end.")
+                     : _("Add a software system, then create a context or container view."));
     refresh(true);
   });
 }

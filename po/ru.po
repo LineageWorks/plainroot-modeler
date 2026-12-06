@@ -528,3 +528,51 @@ msgstr "Выберите предлагаемое перемещение."
 
 msgid "The dashed outline shows the proposed position."
 msgstr "Пунктирная рамка показывает предлагаемое положение."
+
+msgid "Start"
+msgstr "Начало"
+
+msgid "Process step"
+msgstr "Шаг процесса"
+
+msgid "Decision"
+msgstr "Решение"
+
+msgid "End"
+msgstr "Конец"
+
+msgid "Transition"
+msgstr "Переход"
+
+msgid "Transition label"
+msgstr "Подпись перехода"
+
+msgid "Flowchart view"
+msgstr "Представление блок-схемы"
+
+msgid "Transitions"
+msgstr "Переходы"
+
+msgid "A transition cannot enter a start or leave an end."
+msgstr "Переход не может вести в начало или выходить из конца."
+
+msgid "A decision can have at most two branches with different labels."
+msgstr "У решения может быть не более двух ветвей с разными подписями."
+
+msgid "Add two labeled branches"
+msgstr "Добавить две ветви с подписями"
+
+msgid "Add transition"
+msgstr "Добавить переход"
+
+msgid "Give each branch from a decision a different label."
+msgstr "Задайте разные подписи ветвям решения."
+
+msgid "New flowchart"
+msgstr "Новая блок-схема"
+
+msgid "Flowchart"
+msgstr "Блок-схема"
+
+msgid "Add a start, process step, decision, or end."
+msgstr "Добавьте начало, шаг процесса, решение или конец."

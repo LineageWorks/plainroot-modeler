@@ -107,11 +107,21 @@ std::optional<std::array<Point, 3>> arrowhead(const std::vector<Point> &path) {
   return std::nullopt;
 }
 
-Point anchor(Rect box, Point toward) {
+double outline_ratio(Rect box, Point point, ElementKind kind) {
+  const auto delta = point - box.center();
+  const double x = std::abs(delta.x) / (box.width / 2);
+  const double y = std::abs(delta.y) / (box.height / 2);
+  if (kind == ElementKind::decision)
+    return x + y;
+  if (kind == ElementKind::start || kind == ElementKind::end)
+    return std::hypot(x, y);
+  return std::max(x, y);
+}
+
+Point anchor(Rect box, Point toward, ElementKind kind) {
   const auto center = box.center();
   const auto delta = toward - center;
-  const auto proportion = std::max(std::abs(delta.x) / (box.width / 2),
-                                   std::abs(delta.y) / (box.height / 2));
+  const auto proportion = outline_ratio(box, toward, kind);
   if (proportion == 0)
     return {box.x + box.width, center.y};
   return center + delta * (1 / proportion);
@@ -161,6 +171,18 @@ Node make_node(Id id, const Element &element, Point position,
   add(element.technology, LabelRole::detail);
   add(element.description, LabelRole::detail);
   node.box.height = next_y + node_padding - position.y - 3;
+  if (is_flowchart_node(element.kind)) {
+    const bool diamond = element.kind == ElementKind::decision;
+    const bool terminal = element.kind == ElementKind::start || element.kind == ElementKind::end;
+    const double extra_width = diamond ? node.box.width * 0.8 : terminal ? 32 : 0;
+    const double extra_height = diamond ? node.box.height * 0.8 : terminal ? 16 : 0;
+    node.box.width += extra_width;
+    node.box.height += extra_height;
+    for (auto &label : node.labels) {
+      label.box.x = node.box.x + (node.box.width - label.box.width) / 2;
+      label.box.y += extra_height / 2;
+    }
+  }
   return node;
 }
 
@@ -172,7 +194,8 @@ Endpoints endpoints(const Relationship &relationship) {
 
 std::vector<Point> make_path(const Relationship &relationship,
                              const Route &route,
-                             const std::map<Id, Rect> &boxes, double lane) {
+                             const std::map<Id, Rect> &boxes, double lane,
+                             ElementKind source_kind, ElementKind target_kind) {
   const auto &source = boxes.at(relationship.source);
   const auto &target = boxes.at(relationship.target);
   auto bends = route.bends;
@@ -194,10 +217,10 @@ std::vector<Point> make_path(const Relationship &relationship,
   std::vector<Point> path;
   path.reserve(bends.size() + 2);
   path.push_back(
-      anchor(source, bends.empty() ? target.center() : bends.front()));
+      anchor(source, bends.empty() ? target.center() : bends.front(), source_kind));
   path.insert(path.end(), bends.begin(), bends.end());
   path.push_back(
-      anchor(target, bends.empty() ? source.center() : bends.back()));
+      anchor(target, bends.empty() ? source.center() : bends.back(), target_kind));
   return path;
 }
 
@@ -286,7 +309,9 @@ Scene make_scene(const Model &model, Id id, const MeasureLabel &measure,
               static_cast<double>(counts[pair] - 1) / 2) *
              24;
     }
-    auto path = make_path(relationship, route, boxes, lane);
+    auto path = make_path(relationship, route, boxes, lane,
+                          model.elements.at(relationship.source).kind,
+                          model.elements.at(relationship.target).kind);
     auto caption = relationship.label;
     if (!relationship.technology.empty())
       caption += " · " + relationship.technology;
@@ -301,7 +326,8 @@ Scene make_scene(const Model &model, Id id, const MeasureLabel &measure,
       scene.bounds = unite(scene.bounds, {point.x - 1, point.y - 1, 2, 2});
       stroke_bounds = unite(stroke_bounds, {point.x - 10, point.y - 10, 20, 20});
     }
-    scene.bounds = unite(scene.bounds, pad(label.box, label_padding));
+    if (!label.text.empty())
+      scene.bounds = unite(scene.bounds, pad(label.box, label_padding));
     auto head = arrowhead(path);
     scene.edges.push_back({relationship_id, std::move(path), route.bends,
                            std::move(label), stroke_bounds, std::move(head)});
@@ -323,12 +349,12 @@ std::optional<Hit> Scene::pick(const Camera &camera, Point screen_position,
   }
   if (camera.scale() >= minimum_label_zoom) {
     for (auto edge = edges.rbegin(); edge != edges.rend(); ++edge) {
-      if (pad(edge->label.box, label_padding).contains(point))
+      if (!edge->label.text.empty() && pad(edge->label.box, label_padding).contains(point))
         return Hit{HitKind::label, edge->id};
     }
   }
   for (auto node = nodes.rbegin(); node != nodes.rend(); ++node) {
-    if (node->box.contains(point))
+    if (outline_ratio(node->box, point, node->kind) <= 1)
       return Hit{HitKind::node, node->id};
   }
   for (auto edge = edges.rbegin(); edge != edges.rend(); ++edge) {

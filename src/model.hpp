@@ -22,8 +22,17 @@ inline constexpr std::size_t maximum_views = 128;
 inline constexpr std::size_t maximum_bends = 64;
 inline constexpr double maximum_coordinate = 1'000'000.0;
 
-enum class ElementKind { person, system, container };
-enum class ViewKind { context, container };
+enum class Profile { c4, flowchart };
+enum class ElementKind { person, system, container, start, process, decision, end };
+enum class ViewKind { context, container, flowchart };
+
+constexpr bool is_flowchart_node(ElementKind kind) {
+  return kind == ElementKind::start || kind == ElementKind::process ||
+         kind == ElementKind::decision || kind == ElementKind::end;
+}
+
+const char *element_kind_key(ElementKind kind);
+const char *view_kind_key(ViewKind kind);
 
 struct Point {
   double x{};
@@ -70,6 +79,7 @@ struct Model {
   std::map<Id, Element> elements;
   std::map<Id, Relationship> relationships;
   std::map<Id, View> views;
+  Profile profile{Profile::c4};
   bool operator==(const Model &) const = default;
 };
 
@@ -82,6 +92,8 @@ enum class Problem {
   invalid_scope,
   invalid_position,
   missing_endpoint,
+  invalid_transition,
+  invalid_decision_branches,
   missing_item,
   size_limit,
   stale_revision,
@@ -98,7 +110,7 @@ struct Issue {
   bool operator==(const Issue &) const = default;
 };
 
-enum class AuthoringField { description, technology };
+enum class AuthoringField { description, technology, decision_branches };
 
 struct AuthoringWarning {
   Id item;

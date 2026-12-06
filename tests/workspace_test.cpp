@@ -1,5 +1,6 @@
 #include "mcp.hpp"
 #include "model_file.hpp"
+#include "strings.hpp"
 #include "workspace_form.hpp"
 
 #include <algorithm>
@@ -217,7 +218,7 @@ struct WorkspaceTest {
   }
 
   void add_from_keyboard(int menu_steps) {
-    activate(named_child(workspace.toolbar_, "Add"));
+    activate(named_child(workspace.toolbar_, _("Add")));
     key(PLAINROOT_UI_KEY_HOME);
     for (int i = 0; i < menu_steps; ++i)
       key(PLAINROOT_UI_KEY_DOWN);
@@ -225,13 +226,15 @@ struct WorkspaceTest {
   }
 
   void add_from_pointer(std::string_view name) {
-    click(named_child(workspace.toolbar_, "Add"));
+    click(named_child(workspace.toolbar_, _("Add")));
+    const auto *menu = workspace.document_.model().profile == Profile::flowchart
+                           ? workspace.flowchart_add_menu_ : workspace.add_menu_;
     std::uint32_t open{};
-    check(plainroot_ui_menu_get_open_v1(workspace.add_menu_, &open) ==
+    check(plainroot_ui_menu_get_open_v1(menu, &open) ==
                   PLAINROOT_UI_RESULT_OK &&
               open,
           "click opens the Add menu");
-    click(named_child(workspace.add_menu_, name));
+    click(named_child(menu, name));
   }
 
   void enter(plainroot_ui_widget *widget, std::string_view value) {
@@ -1300,6 +1303,87 @@ struct WorkspaceTest {
     std::filesystem::remove_all(directory);
   }
 
+  void verify_flowchart() {
+    size(390, 844);
+    click(workspace.file_action_);
+    click(named_child(workspace.file_menu_, _("New flowchart")));
+    const auto &doc = workspace.document_;
+    check(doc.model().profile == Profile::flowchart && workspace.view_ == 1,
+          "File starts a native flowchart with a visible workspace");
+    const auto add_node = [&](std::string_view action, std::string_view name, ElementKind kind) {
+      add_from_pointer(action);
+      check(workspace.form_ && workspace.form_->controls.size() == 2,
+            "open the flowchart node form");
+      enter(workspace.form_->controls[0], name);
+      activate(workspace.form_->confirmation);
+      const auto id = workspace.selected_;
+      check(!workspace.form_ && doc.model().elements.at(id).kind == kind &&
+                doc.model().views.at(1).placements.contains(id),
+            "the authored node appears in the flowchart");
+      return id;
+    };
+    add_node(_("Start"), "Start review", ElementKind::start);
+    const auto decision = add_node(_("Decision"), "Ready?", ElementKind::decision);
+    const auto process = add_node(_("Process step"), "Review", ElementKind::process);
+    const auto end = add_node(_("End"), "Return", ElementKind::end);
+    check(workspace.warnings_.size() == 1, "warn about the unfinished decision");
+    activate(workspace.problems_);
+    check(workspace.form_ != nullptr, "open the incomplete decision warning");
+    activate(workspace.form_->confirmation);
+    check(workspace.form_ && workspace.form_->choice(0) == decision,
+          "the warning opens a transition from the decision");
+    plainroot_ui_context_dismiss_modal_immediately_v1(ui);
+
+    size(768, 1024);
+    const auto connect = [&](Id destination, std::string_view label) {
+      add_from_keyboard(4);
+      check(workspace.form_ && workspace.form_->controls.size() == 3,
+            "open the transition form with the keyboard");
+      const auto choose = [&](std::size_t index, Id id) {
+        auto *field = workspace.form_->controls[index];
+        click(field);
+        click(named_child(field, element_reference(id, doc.model().elements.at(id))));
+      };
+      choose(0, decision);
+      choose(1, destination);
+      enter(workspace.form_->controls[2], label);
+      activate(workspace.form_->confirmation);
+      check(!workspace.form_ && doc.model().relationships.at(workspace.selected_).label == label,
+            "create a labeled transition from the decision");
+    };
+    connect(process, "Yes");
+    connect(end, "No");
+    check(workspace.warnings_.empty(), "two branches clear the decision warning");
+
+    size(1366, 768);
+    const auto &scene = workspace.canvas_.scene();
+    check(scene.nodes.size() == 4 && scene.edges.size() == 2 && !scene.boundary,
+          "flowchart lays out its nodes and edges without a C4 boundary");
+    const auto diamond = std::ranges::find(scene.nodes, decision, &Node::id);
+    const auto start = scene.edges.front().path.front();
+    const auto center = diamond->box.center();
+    const auto ratio = std::abs(start.x - center.x) / (diamond->box.width / 2) +
+                       std::abs(start.y - center.y) / (diamond->box.height / 2);
+    check(std::abs(ratio - 1) < 0.001, "the transition meets the diamond outline");
+
+    char temporary[] = "/tmp/plainroot-flowchart-workspace.XXXXXX";
+    const auto *directory = mkdtemp(temporary);
+    check(directory != nullptr, "create a private directory for the flowchart");
+    const auto path = std::filesystem::path(directory) / "authored-flowchart.model.json";
+    const auto authored = doc.model();
+    workspace.choose_path(true);
+    enter(workspace.form_->controls[0], path.string());
+    activate(workspace.form_->confirmation);
+    check(!workspace.form_ && read_model(path.string()) == authored && workspace.load(path.string()) &&
+              workspace.document_.model() == authored,
+          "save and reopen the authored flowchart through the workspace");
+    std::filesystem::remove_all(directory);
+
+    click(workspace.file_action_);
+    click(named_child(workspace.file_menu_, _("New model")));
+    check(doc.model().profile == Profile::c4, "New model still opens the C4 editor");
+  }
+
   void verify() {
     size(1366, 768);
     const auto &doc = workspace.document_;
@@ -1682,10 +1766,27 @@ struct WorkspaceTest {
 int main(int argc, char **argv) {
   using namespace plainroot::modeler;
   check(argc == 2 || argc == 3, "fixture path");
+  const bool flowchart = argc == 3 && std::string_view(argv[2]) == "--flowchart";
+  const auto *catalogs = flowchart ? std::getenv("PLAINROOT_I18N_LOCALE_DIR") : nullptr;
+  if (catalogs) {
+    const plainroot_i18n_options_v1 options{sizeof(options), nullptr, "en"};
+    check(plainroot_i18n_initialize_v1(&options, nullptr, 0) == PLAINROOT_I18N_RESULT_OK &&
+              plainroot_i18n_bind_domain_v1("plainroot-modeler", catalogs, nullptr, 0) ==
+                  PLAINROOT_I18N_RESULT_OK,
+          "initialize the installed flowchart catalog");
+    const std::string_view language = plainroot_i18n_language_tag_v1();
+    check(language == "en" || language.starts_with("en-") ||
+              std::string_view(_("New flowchart")) != "New flowchart",
+          "the selected catalog supplies the new flowchart command");
+  }
   const auto fixture = read_model(argv[1]);
   check(fixture.has_value(), "read fixture");
   for (const auto direction : {PLAINROOT_UI_TEXT_LTR, PLAINROOT_UI_TEXT_RTL}) {
-    const char *language = direction == PLAINROOT_UI_TEXT_LTR ? "en" : "ar";
+    const bool rtl = direction == PLAINROOT_UI_TEXT_RTL;
+    if (catalogs && rtl != (plainroot_i18n_get_layout_direction_v1() ==
+                            PLAINROOT_I18N_LAYOUT_DIRECTION_RTL))
+      continue;
+    const char *language = catalogs ? plainroot_i18n_language_tag_v1() : rtl ? "ar" : "en";
     const plainroot_toolkit_font_resolver_options_v1 options{
         sizeof(options), nullptr, language, nullptr};
     const std::unique_ptr<plainroot_toolkit_font_set,
@@ -1712,7 +1813,9 @@ int main(int argc, char **argv) {
                         argc == 2);
     check(workspace.build(), "build workspace");
     WorkspaceTest probe{workspace, ui.get()};
-    if (argc == 3)
+    if (flowchart)
+      probe.verify_flowchart();
+    else if (argc == 3)
       probe.verify_scale_layouts();
     else
       probe.verify();

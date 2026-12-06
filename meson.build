@@ -29,6 +29,9 @@ document_test = executable('modeler-document-test', 'tests/document_test.cpp',
 test('C4 document and atomic persistence', document_test,
   args: [files('fixtures/notes.model.json')],
 )
+test('Flowchart profile and native persistence', document_test,
+  args: [files('fixtures/decision.flowchart.model.json'), '--flowchart'],
+)
 
 diagram_library = static_library('modeler-diagram', 'src/diagram.cpp',
   dependencies: model_dep,
@@ -107,6 +110,9 @@ workspace_test = executable('modeler-workspace-test', 'tests/workspace_test.cpp'
 test('C4 workspace input, layout and accessibility', workspace_test,
   args: [files('fixtures/notes.model.json')],
 )
+test('Flowchart workspace authoring', workspace_test,
+  args: [files('fixtures/notes.model.json'), '--flowchart'],
+)
 notes_example = configure_file(
   input: 'src/notes_example.hpp.in',
   output: 'notes_example.hpp',
@@ -128,7 +134,9 @@ executable('plainroot-modeler',
   ],
   install: true,
 )
-install_data('fixtures/notes.model.json', install_dir: data_path)
+install_data('fixtures/notes.model.json', 'fixtures/decision.flowchart.model.json',
+  install_dir: data_path,
+)
 install_data('data/org.plainroot.modeler.desktop',
   install_dir: get_option('datadir') / 'applications',
 )

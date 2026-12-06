@@ -88,6 +88,8 @@ private:
   void show_more_menu();
   void show_file_menu();
   void new_model();
+  void new_flowchart();
+  void new_document(Profile profile);
   void open_model();
   void save_model();
   void save_model_as();
@@ -107,9 +109,14 @@ private:
   void add_person();
   void add_system();
   void add_container();
+  void add_start();
+  void add_process();
+  void add_decision();
+  void add_end();
   void add_element(ElementKind kind);
   void add_context_view();
   void add_container_view();
+  void add_flowchart_view();
   void add_view(ViewKind kind);
   void add_relationship();
   std::vector<Choice>
@@ -209,6 +216,7 @@ private:
   plainroot_ui_widget *undo_{};
   plainroot_ui_widget *redo_{};
   plainroot_ui_widget *add_menu_{};
+  plainroot_ui_widget *flowchart_add_menu_{};
   plainroot_ui_widget *file_menu_{};
   std::string path_;
   std::string saved_bytes_;

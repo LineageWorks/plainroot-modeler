@@ -194,7 +194,31 @@ DeletionImpact deletion_impact(const Model &model, Id id) {
   return impact;
 }
 
+const char *element_kind_key(ElementKind kind) {
+  switch (kind) {
+  case ElementKind::person: return "person";
+  case ElementKind::system: return "system";
+  case ElementKind::container: return "container";
+  case ElementKind::start: return "start";
+  case ElementKind::process: return "process";
+  case ElementKind::decision: return "decision";
+  case ElementKind::end: return "end";
+  }
+  return "";
+}
+
+const char *view_kind_key(ViewKind kind) {
+  switch (kind) {
+  case ViewKind::context: return "context";
+  case ViewKind::container: return "container";
+  case ViewKind::flowchart: return "flowchart";
+  }
+  return "";
+}
+
 bool in_scope(const View &view, Id id, const Element &element) {
+  if (view.kind == ViewKind::flowchart)
+    return is_flowchart_node(element.kind);
   if (view.kind == ViewKind::context)
     return element.kind != ElementKind::container;
   return id != view.system && (element.kind != ElementKind::container ||
@@ -211,6 +235,15 @@ std::vector<AuthoringWarning> completeness_warnings(const Model &model) {
     return text.find_first_not_of(" \t\n\r\f\v") == std::string::npos;
   };
   std::vector<AuthoringWarning> result;
+  if (model.profile == Profile::flowchart) {
+    std::map<Id, std::size_t> outgoing;
+    for (const auto &[id, transition] : model.relationships)
+      ++outgoing[transition.source];
+    for (const auto &[id, node] : model.elements)
+      if (node.kind == ElementKind::decision && outgoing[id] < 2)
+        result.push_back({id, AuthoringField::decision_branches});
+    return result;
+  }
   for (const auto &[id, element] : model.elements) {
     if (blank(element.description))
       result.push_back({id, AuthoringField::description});
@@ -238,6 +271,9 @@ std::optional<Issue> validate(const Model &model) {
     return Issue{Problem::size_limit};
   if (model.next_id == 0)
     return Issue{Problem::invalid_id};
+  if (model.profile != Profile::c4 && model.profile != Profile::flowchart)
+    return Issue{Problem::invalid_document};
+  const bool flowchart = model.profile == Profile::flowchart;
 
   std::set<Id> ids;
   const auto unique_id = [&](Id id) {
@@ -250,9 +286,15 @@ std::optional<Issue> validate(const Model &model) {
         !valid_text(element.description, maximum_description_bytes, false) ||
         !valid_text(element.technology, maximum_title_bytes, false))
       return Issue{Problem::invalid_text, id};
+    if (flowchart != is_flowchart_node(element.kind))
+      return Issue{Problem::invalid_kind, id};
     switch (element.kind) {
     case ElementKind::person:
     case ElementKind::system:
+    case ElementKind::start:
+    case ElementKind::process:
+    case ElementKind::decision:
+    case ElementKind::end:
       if (element.parent != 0)
         return Issue{Problem::invalid_parent, id};
       break;
@@ -267,15 +309,29 @@ std::optional<Issue> validate(const Model &model) {
       return Issue{Problem::invalid_kind, id};
     }
   }
+  std::map<Id, std::set<std::string_view>> branch_labels;
   for (const auto &[id, relationship] : model.relationships) {
     if (!unique_id(id))
       return Issue{Problem::invalid_id, id};
-    if (!model.elements.contains(relationship.source) ||
-        !model.elements.contains(relationship.target))
+    const auto source = model.elements.find(relationship.source);
+    const auto target = model.elements.find(relationship.target);
+    if (source == model.elements.end() || target == model.elements.end())
       return Issue{Problem::missing_endpoint, id};
-    if (!valid_text(relationship.label, maximum_title_bytes, true) ||
+    if (!valid_text(relationship.label, maximum_title_bytes, !flowchart) ||
         !valid_text(relationship.technology, maximum_title_bytes, false))
       return Issue{Problem::invalid_text, id};
+    if (flowchart && (source->second.kind == ElementKind::end ||
+                      target->second.kind == ElementKind::start))
+      return Issue{Problem::invalid_transition, id};
+    if (source->second.kind == ElementKind::decision) {
+      auto &labels = branch_labels[relationship.source];
+      const auto first = relationship.label.find_first_not_of(" \t\r\n");
+      if (first == std::string::npos || labels.size() == 2)
+        return Issue{Problem::invalid_decision_branches, id};
+      const auto last = relationship.label.find_last_not_of(" \t\r\n");
+      if (!labels.insert(std::string_view(relationship.label).substr(first, last - first + 1)).second)
+        return Issue{Problem::invalid_decision_branches, id};
+    }
   }
   std::size_t placement_count = 0;
   std::size_t route_count = 0;
@@ -283,11 +339,12 @@ std::optional<Issue> validate(const Model &model) {
   for (const auto &[id, view] : model.views) {
     if (!unique_id(id))
       return Issue{Problem::invalid_id, 0, id};
-    if (view.kind != ViewKind::context && view.kind != ViewKind::container)
+    if (flowchart ? view.kind != ViewKind::flowchart
+                  : view.kind != ViewKind::context && view.kind != ViewKind::container)
       return Issue{Problem::invalid_kind, 0, id};
     const auto system = model.elements.find(view.system);
-    if (system == model.elements.end() ||
-        system->second.kind != ElementKind::system)
+    if (flowchart ? view.system != 0 : system == model.elements.end() ||
+                                          system->second.kind != ElementKind::system)
       return Issue{Problem::invalid_scope, view.system, id};
     if (!valid_text(view.title, maximum_title_bytes, true))
       return Issue{Problem::invalid_text, 0, id};

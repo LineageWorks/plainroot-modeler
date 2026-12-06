@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "profile": "flowchart",
+  "profileVersion": 1,
+  "documentId": "request-review-flowchart",
+  "nextId": 11,
+  "elements": [
+    {"id": 1, "kind": "start", "parent": 0, "name": "Request received", "description": "", "technology": ""},
+    {"id": 2, "kind": "decision", "parent": 0, "name": "Complete?", "description": "", "technology": ""},
+    {"id": 3, "kind": "process", "parent": 0, "name": "Review request", "description": "", "technology": ""},
+    {"id": 4, "kind": "end", "parent": 0, "name": "Return request", "description": "", "technology": ""},
+    {"id": 5, "kind": "end", "parent": 0, "name": "Review recorded", "description": "", "technology": ""}
+  ],
+  "relationships": [
+    {"id": 6, "source": 1, "target": 2, "label": "", "technology": ""},
+    {"id": 7, "source": 2, "target": 3, "label": "Yes", "technology": ""},
+    {"id": 8, "source": 2, "target": 4, "label": "No", "technology": ""},
+    {"id": 9, "source": 3, "target": 5, "label": "", "technology": ""}
+  ],
+  "views": [
+    {"id": 10, "kind": "flowchart", "system": 0, "title": "Request review",
+      "placements": [
+        {"element": 1, "position": [120, 0]},
+        {"element": 2, "position": [85, 108]},
+        {"element": 3, "position": [0, 270]},
+        {"element": 4, "position": [235, 270]},
+        {"element": 5, "position": [0, 375]}
+      ],
+      "routes": [
+        {"relationship": 6, "bends": [], "labelOffset": [0, 0]},
+        {"relationship": 7, "bends": [], "labelOffset": [-16, 0]},
+        {"relationship": 8, "bends": [], "labelOffset": [15, 0]},
+        {"relationship": 9, "bends": [], "labelOffset": [0, 0]}
+      ]
+    }
+  ]
+}

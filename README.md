@@ -5,8 +5,8 @@ Plainroot Modeler is a software and systems modeling application in the optional
 
 The first milestone saves and reopens C4 context and container views. Model
 elements and relationships keep their identity across views. Each view owns
-its layout. Future notation profiles carry their own validation, and the
-modeler owns document edits proposed through MCP. See the
+its layout. Flowcharts are available as a separate native profile with their
+own validation. Modeler owns document edits proposed through MCP. See the
 [agentic applications roadmap](https://github.com/LineageWorks/plainroot-docs/blob/main/plainroot-agentic-apps-roadmap.md).
 
 ## Configure
@@ -54,6 +54,21 @@ regions, and Ctrl+0 fits the current view. With an element selected on the
 canvas, arrow keys nudge it. **Move here** supports click-only placement, and
 **Set position** accepts exact coordinates. Ctrl+Z and Ctrl+Shift+Z undo and
 redo.
+
+## Author a flowchart
+
+Choose **File → New flowchart**. The **Add** menu offers **Start**,
+**Process step**, **Decision**, **End**, and **Transition**. Choose a source
+and target for each transition. A decision has two branches with distinct
+labels. **More actions → Problems** helps you find decisions that still need
+branches. You can save an unfinished draft and continue editing it later.
+
+Use the same navigator, placement controls, undo history, and **Save as**
+workflow as C4. A transition may loop back or reconnect to an earlier step.
+A start only has outgoing transitions and an end only has incoming ones.
+Open the [request-review example](fixtures/decision.flowchart.model.json) for
+a saved flowchart with both branches. Flowcharts use the native
+`profile: "flowchart"` identifier and profile version 1.
 
 ## Connect an MCP client
 

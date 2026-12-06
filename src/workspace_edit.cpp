@@ -39,6 +39,10 @@ const char *problem_message(Problem problem) {
     return _("This item is outside the scope of the selected view.");
   case Problem::missing_endpoint:
     return _("Both endpoints must exist and be visible in the view.");
+  case Problem::invalid_transition:
+    return _("A transition cannot enter a start or leave an end.");
+  case Problem::invalid_decision_branches:
+    return _("A decision can have at most two branches with different labels.");
   case Problem::invalid_parent:
     return _("Choose a software system for this container.");
   case Problem::invalid_position:
@@ -115,7 +119,7 @@ std::string describe_deletion(const Model &model, Id id) {
     report += " (" + std::to_string(ids.size()) + ")";
     std::size_t listed = 0;
     const auto append = [&](Id item) {
-      auto name = items.at(item).*label;
+      auto name = std::invoke(label, items.at(item));
       std::ranges::replace_if(
           name, [](char c) { return c == '\n' || c == '\r' || c == '\t'; },
           ' ');
@@ -138,7 +142,9 @@ std::string describe_deletion(const Model &model, Id id) {
   section(_("Elements to delete"), impact.elements, model.elements,
           &Element::name);
   section(_("Relationships to delete"), impact.relationships,
-          model.relationships, &Relationship::label);
+          model.relationships, [&model](const Relationship &relationship) {
+            return connection_name(model, relationship);
+          });
   section(_("Views to delete"), impact.removed_views, model.views,
           &View::title);
   section(_("Views to update"), impact.changed_views, model.views,
@@ -202,7 +208,8 @@ bool Workspace::build_tools(plainroot_ui_widget *toolbar) {
     return false;
   more_menu_ = plainroot_ui_menu_create_v1(context_, more_action_, 0);
   add_menu_ = plainroot_ui_menu_create_v1(context_, add_button, 0);
-  if (!more_menu_ || !add_menu_)
+  flowchart_add_menu_ = plainroot_ui_menu_create_v1(context_, add_button, 0);
+  if (!more_menu_ || !add_menu_ || !flowchart_add_menu_)
     return false;
   undo_item_ = menu_item(more_menu_, _("Undo"), &Workspace::undo);
   redo_item_ = menu_item(more_menu_, _("Redo"), &Workspace::redo);
@@ -224,12 +231,15 @@ bool Workspace::build_tools(plainroot_ui_widget *toolbar) {
          menu_item(add_menu_, _("Person"), &Workspace::add_person) &&
          menu_item(add_menu_, _("Software system"), &Workspace::add_system) &&
          menu_item(add_menu_, _("Container"), &Workspace::add_container) &&
-         menu_item(add_menu_, _("Relationship"),
-                   &Workspace::add_relationship) &&
-         menu_item(add_menu_, _("Context view"),
-                   &Workspace::add_context_view) &&
-         menu_item(add_menu_, _("Container view"),
-                   &Workspace::add_container_view);
+         menu_item(add_menu_, _("Relationship"), &Workspace::add_relationship) &&
+         menu_item(add_menu_, _("Context view"), &Workspace::add_context_view) &&
+         menu_item(add_menu_, _("Container view"), &Workspace::add_container_view) &&
+         menu_item(flowchart_add_menu_, _("Start"), &Workspace::add_start) &&
+         menu_item(flowchart_add_menu_, _("Process step"), &Workspace::add_process) &&
+         menu_item(flowchart_add_menu_, _("Decision"), &Workspace::add_decision) &&
+         menu_item(flowchart_add_menu_, _("End"), &Workspace::add_end) &&
+         menu_item(flowchart_add_menu_, _("Transition"), &Workspace::add_relationship) &&
+         menu_item(flowchart_add_menu_, _("Flowchart view"), &Workspace::add_flowchart_view);
 }
 
 void Workspace::update_toolbar(bool compact) {
@@ -298,8 +308,8 @@ void Workspace::update_inspector() {
     }
   }
   if (is_relationship) {
-    text(selection_, relationship->second.label);
-    text(kind_, _("Relationship"));
+    text(selection_, connection_name(model, relationship->second));
+    text(kind_, connection_kind(model.profile));
     const auto endpoints = relationship_endpoints(model, relationship->second);
     plainroot_ui_rich_text_clear_v1(endpoints_);
     plainroot_ui_rich_text_append_v1(
@@ -379,7 +389,8 @@ bool Workspace::apply(std::span<const Command> commands) {
 }
 
 void Workspace::show_add_menu() {
-  plainroot_ui_menu_set_open_v1(add_menu_, 1);
+  const bool flowchart = document_.model().profile == Profile::flowchart;
+  plainroot_ui_menu_set_open_v1(flowchart ? flowchart_add_menu_ : add_menu_, 1);
   redraw();
 }
 
@@ -426,9 +437,10 @@ void Workspace::show_warnings(std::size_t page) {
                           ? element_reference(warning.item, element->second)
                           : model.relationships.at(warning.item).label + " #" +
                                 std::to_string(warning.item);
-    const auto *field = warning.field == AuthoringField::description
-                            ? _("Add a description")
-                            : _("Specify technology");
+    const auto *field = warning.field == AuthoringField::decision_branches
+                            ? _("Add two labeled branches")
+                        : warning.field == AuthoringField::description
+                            ? _("Add a description") : _("Specify technology");
     choices.push_back({static_cast<Id>(index + 1),
                        std::string(field) + " · " + name});
   }
@@ -448,7 +460,8 @@ void Workspace::show_warnings(std::size_t page) {
     actions.push_back(page_action(_("Previous"), page - 1));
   if (end < warnings_.size())
     actions.push_back(page_action(_("Next"), page + 1));
-  form(_("Authoring warnings"), "", _("Edit field"),
+  const bool flowchart = model.profile == Profile::flowchart;
+  form(_("Authoring warnings"), "", flowchart ? _("Add transition") : _("Edit field"),
        {{.caption = heading.data(),
          .initial = "",
          .maximum = 0,
@@ -464,7 +477,10 @@ void Workspace::show_warnings(std::size_t page) {
          const auto warning = warnings_[choice - 1];
          input.after = [this, warning] {
            select(warning.item, false);
-           edit_properties(warning.field);
+           if (warning.field == AuthoringField::decision_branches)
+             add_relationship();
+           else
+             edit_properties(warning.field);
          };
          return true;
        },
@@ -483,6 +499,10 @@ Workspace::element_choices(std::optional<ElementKind> kind) const {
 void Workspace::add_person() { add_element(ElementKind::person); }
 void Workspace::add_system() { add_element(ElementKind::system); }
 void Workspace::add_container() { add_element(ElementKind::container); }
+void Workspace::add_start() { add_element(ElementKind::start); }
+void Workspace::add_process() { add_element(ElementKind::process); }
+void Workspace::add_decision() { add_element(ElementKind::decision); }
+void Workspace::add_end() { add_element(ElementKind::end); }
 
 void Workspace::add_element(ElementKind kind) {
   const auto create = [this, kind](Form &input) {
@@ -515,6 +535,18 @@ void Workspace::add_element(ElementKind kind) {
 void Workspace::add_context_view() { add_view(ViewKind::context); }
 void Workspace::add_container_view() { add_view(ViewKind::container); }
 
+void Workspace::add_flowchart_view() {
+  form(_("Flowchart view"), {}, _("Create"), {{_("Title"), "", 512}},
+       [this](Form &input) {
+         const auto id = document_.next_id();
+         if (!apply(PutView{id, {ViewKind::flowchart, 0, input.get(0), {}, {}}}))
+           return input.fail(problem_message(issue_->problem));
+         set_view(id);
+         plainroot_ui_tree_set_selected_v1(tree_, id);
+         return true;
+       });
+}
+
 void Workspace::add_view(ViewKind kind) {
   form(kind == ViewKind::context ? _("Context view") : _("Container view"), {},
        _("Create"),
@@ -537,59 +569,75 @@ void Workspace::add_view(ViewKind kind) {
 
 void Workspace::add_relationship() {
   const auto choices = element_choices();
-  form(_("Relationship"), {}, _("Create"),
-       {{_("Source"), "", 0, choices, selected_},
-        {_("Target"), "", 0, choices},
-        {_("Relationship label"), "", 512},
-        {_("Technology"), "", 512}},
-       [this](Form &input) {
-         const auto id = document_.next_id();
-         Relationship relationship{input.choice(0), input.choice(1),
-                                   input.get(2), input.get(3)};
-         std::vector<Command> commands{PutRelationship{id, relationship}};
-         const auto view = document_.model().views.find(view_);
-         if (view != document_.model().views.end() &&
-             view->second.placements.contains(relationship.source) &&
-             view->second.placements.contains(relationship.target))
-           commands.emplace_back(ShowRelationship{view_, id, {}});
-         if (!apply(commands))
-           return input.fail(problem_message(issue_->problem));
-         select(id, false);
-         return true;
-       });
+  const auto profile = document_.model().profile;
+  const auto create = [this, profile](Form &input) {
+    const auto id = document_.next_id();
+    Relationship relationship{input.choice(0), input.choice(1), input.get(2),
+                              profile == Profile::c4 ? input.get(3) : ""};
+    std::vector<Command> commands{PutRelationship{id, relationship}};
+    const auto view = document_.model().views.find(view_);
+    if (view != document_.model().views.end() &&
+        view->second.placements.contains(relationship.source) &&
+        view->second.placements.contains(relationship.target))
+      commands.emplace_back(ShowRelationship{view_, id, {}});
+    if (!apply(commands))
+      return input.fail(problem_message(issue_->problem));
+    select(id, false);
+    return true;
+  };
+  const FormField source{_("Source"), "", 0, choices, selected_};
+  const FormField target{_("Target"), "", 0, choices};
+  const FormField label{connection_label(profile), "", 512};
+  if (profile == Profile::flowchart)
+    form(connection_kind(profile), _("Give each branch from a decision a different label."),
+         _("Create"), {source, target, label}, create);
+  else
+    form(connection_kind(profile), {}, _("Create"),
+         {source, target, label, {_("Technology"), "", 512}}, create);
 }
 
 void Workspace::edit_selection() { edit_properties(std::nullopt); }
 
 void Workspace::edit_properties(std::optional<AuthoringField> focus) {
   const auto &model = document_.model();
+  const bool flowchart = model.profile == Profile::flowchart;
   const auto id = selected_;
   const auto revision = document_.revision();
   if (const auto item = model.elements.find(id); item != model.elements.end()) {
-    auto element = item->second;
-    form(_("Model properties"), describe_shared_edit(model, id), _("Apply"),
-         {{_("Name"), element.name, 512},
-          {.caption = _("Description"),
-           .initial = element.description,
-           .maximum = 4096,
-           .initial_focus = focus == AuthoringField::description},
-          {.caption = _("Technology"),
-           .initial = element.technology,
-           .maximum = 512,
-           .initial_focus = focus == AuthoringField::technology}},
-         [this, id, element, revision](Form &input) mutable {
-           if (document_.revision() != revision)
-             return input.fail(problem_message(Problem::stale_revision));
-           element.name = input.get(0);
-           element.description = input.get(1);
-           element.technology = input.get(2);
-           return apply(PutElement{id, element}) ||
-                  input.fail(problem_message(issue_->problem));
-         },
-         {}, true);
+    const auto &element = item->second;
+    const FormField name{_("Name"), element.name, 512};
+    const FormField description{.caption = _("Description"),
+                                .initial = element.description,
+                                .maximum = 4096,
+                                .initial_focus = focus == AuthoringField::description};
+    const auto save = [this, id, element, revision, flowchart](Form &input) mutable {
+      if (document_.revision() != revision)
+        return input.fail(problem_message(Problem::stale_revision));
+      auto updated = element;
+      updated.name = input.get(0);
+      updated.description = input.get(1);
+      if (!flowchart)
+        updated.technology = input.get(2);
+      return apply(PutElement{id, std::move(updated)}) ||
+             input.fail(problem_message(issue_->problem));
+    };
+    const auto explanation = describe_shared_edit(model, id);
+    if (flowchart)
+      form(_("Model properties"), explanation, _("Apply"), {name, description}, save, {}, true);
+    else
+      form(_("Model properties"), explanation, _("Apply"),
+           {name, description, {.caption = _("Technology"),
+                                .initial = element.technology,
+                                .maximum = 512,
+                                .initial_focus = focus == AuthoringField::technology}},
+           save, {}, true);
   } else if (const auto relation = model.relationships.find(id);
              relation != model.relationships.end()) {
     auto relationship = relation->second;
+    if (flowchart) {
+      rename_item(id);
+      return;
+    }
     form(_("Model properties"), describe_shared_edit(model, id), _("Apply"),
          {{_("Relationship label"), relationship.label, 512},
           {.caption = _("Technology"),
@@ -618,7 +666,7 @@ void Workspace::rename_item(Id id) {
     name = element->second.name;
   } else if (const auto relation = model.relationships.find(id);
              relation != model.relationships.end()) {
-    caption = _("Relationship label");
+    caption = connection_label(model.profile);
     name = relation->second.label;
   } else if (const auto view = model.views.find(id);
              view != model.views.end()) {

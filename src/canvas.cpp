@@ -260,10 +260,14 @@ void DiagramCanvas::rebuild_scene() {
 std::uint32_t DiagramCanvas::node_fill_role(ElementKind kind) {
   switch (kind) {
   case ElementKind::person:
+  case ElementKind::start:
+  case ElementKind::end:
     return PLAINROOT_UI_COLOR_SECONDARY_CONTAINER_V3;
   case ElementKind::system:
+  case ElementKind::decision:
     return PLAINROOT_UI_COLOR_TERTIARY_CONTAINER_V3;
   case ElementKind::container:
+  case ElementKind::process:
     return PLAINROOT_UI_COLOR_PRIMARY_CONTAINER_V3;
   }
   return PLAINROOT_UI_COLOR_SURFACE_V3;
@@ -481,18 +485,38 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands,
   for (const auto &node : scene_.nodes) {
     if (!intersects(node.box, visible))
       continue;
-    const auto &colors = node.kind == ElementKind::person   ? person
-                         : node.kind == ElementKind::system ? system
-                                                            : container;
-    card(canvas, project_rect(node.box), colors.fill,
-         node.id == selection_ ? colors.selection : border,
-         node.id == selection_ ? 3.0f : 1.0f);
+    const auto fill = node_fill_role(node.kind);
+    const auto &colors = fill == PLAINROOT_UI_COLOR_SECONDARY_CONTAINER_V3 ? person
+                       : fill == PLAINROOT_UI_COLOR_TERTIARY_CONTAINER_V3 ? system
+                                                                         : container;
+    const auto outline = node.id == selection_ ? colors.selection : border;
+    const float weight = node.id == selection_ ? 3.0F : 1.0F;
+    const auto box = project_rect(node.box);
+    if (node.kind == ElementKind::decision) {
+      const auto center = box.center();
+      rendering::Path diamond;
+      diamond.move_to({center.x, box.y})
+          .line_to({box.x + box.width, center.y})
+          .line_to({center.x, box.y + box.height})
+          .line_to({box.x, center.y})
+          .close();
+      canvas.fill_path(diamond, colors.fill);
+      canvas.stroke_path(diamond, outline, weight);
+    } else if (node.kind == ElementKind::start || node.kind == ElementKind::end) {
+      canvas.fill_ellipse(render_rect(box), outline);
+      const Rect interior{box.x + weight, box.y + weight,
+                          box.width - 2 * weight, box.height - 2 * weight};
+      if (interior.width > 0 && interior.height > 0)
+        canvas.fill_ellipse(render_rect(interior), colors.fill);
+    } else {
+      card(canvas, box, colors.fill, outline, weight);
+    }
     for (const auto &text : node.labels)
       label(text, colors.ink);
   }
   for (const auto &edge : scene_.edges) {
     const auto box = edge.label.box;
-    if (show_labels && intersects(box, visible)) {
+    if (show_labels && !edge.label.text.empty() && intersects(box, visible)) {
       canvas.fill_rect(
           render_rect(project_rect(
               {box.x - 4, box.y - 2, box.width + 8, box.height + 4})),

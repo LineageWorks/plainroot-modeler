@@ -96,18 +96,6 @@ const char *status_name(ProposalStatus status) {
   return "invalid";
 }
 
-const char *kind_name(ElementKind kind) {
-  switch (kind) {
-  case ElementKind::person:
-    return "person";
-  case ElementKind::system:
-    return "system";
-  case ElementKind::container:
-    return "container";
-  }
-  return "";
-}
-
 json_t *proposal_result(const Proposal &proposal, bool retry) {
   return json_pack(
       "{s:s,s:s,s:b,s:I,s:I}", "requestId", proposal.request.id.c_str(),
@@ -208,7 +196,7 @@ std::string read_model_page(const Document &document, json_t *args) {
         json_array_append_new(elements.get(),
                               json_pack("{s:I,s:s,s:I,s:s,s:O}", "id",
                                         static_cast<json_int_t>(id), "kind",
-                                        kind_name(value.kind), "parentId",
+                                        element_kind_key(value.kind), "parentId",
                                         static_cast<json_int_t>(value.parent),
                                         "name", value.name.c_str(), "position",
                                         locations.get()));
@@ -231,7 +219,7 @@ std::string read_model_page(const Document &document, json_t *args) {
             views.get(),
             json_pack("{s:I,s:s,s:I,s:s}", "id", static_cast<json_int_t>(id),
                       "kind",
-                      value.kind == ViewKind::context ? "context" : "container",
+                      view_kind_key(value.kind),
                       "systemId", static_cast<json_int_t>(value.system),
                       "title", value.title.c_str()));
       });
@@ -249,7 +237,7 @@ constexpr auto tools_json = R"({
   "tools": [
     {
       "name": "modeler_read",
-      "description": "Read a page of the active C4 model. Supply viewId for view-local positions. Offset and limit apply independently to each collection.",
+      "description": "Read a page of the active model. Supply viewId for view-local positions. Offset and limit apply independently to each collection.",
       "annotations": {"readOnlyHint": true},
       "inputSchema": {
         "type": "object",

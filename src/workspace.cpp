@@ -48,7 +48,7 @@ Workspace::Workspace(plainroot_ui_context *context,
     view_ = document_.model().views.begin()->first;
   // Give Modeler's popup menus precedence over custom canvas input.
   canvas_.pointer_blocked = [this] {
-    for (auto *menu : {file_menu_, add_menu_, more_menu_}) {
+    for (auto *menu : {file_menu_, add_menu_, flowchart_add_menu_, more_menu_}) {
       std::uint32_t open{};
       if (menu &&
           plainroot_ui_menu_get_open_v1(menu, &open) ==
@@ -523,11 +523,14 @@ void Workspace::update_view_labels() {
   set_text(title_, active ? view->second.title : _("No active view"));
   plainroot_ui_widget_set_visible_v1(view_scope_, active);
   if (active) {
-    const auto *level = view->second.kind == ViewKind::container
-                            ? _("Container view")
-                            : _("System context view");
-    set_text(view_scope_, std::string(level) + " · " +
-                              model.elements.at(view->second.system).name);
+    if (view->second.kind == ViewKind::flowchart) {
+      set_text(view_scope_, _("Flowchart view"));
+    } else {
+      const auto *level = view->second.kind == ViewKind::container
+                              ? _("Container view") : _("System context view");
+      set_text(view_scope_, std::string(level) + " · " +
+                                model.elements.at(view->second.system).name);
+    }
   }
 
   const auto &scene = canvas_.scene();
@@ -630,7 +633,7 @@ void Workspace::sync_navigator(bool reset_tree) {
       matching.push_back(id);
     }
   }
-  const bool matches_relationship_type = matches(_("Relationship"));
+  const bool matches_relationship_type = matches(connection_kind(model.profile));
   for (const auto &[id, relationship] : model.relationships)
     if ((!in_this_view_ || (scope && scope->routes.contains(id))) &&
         (matches_relationship_type || matches(relationship.label) ||
@@ -735,12 +738,20 @@ void Workspace::sync_navigator(bool reset_tree) {
       (!in_this_view_ || std::ranges::any_of(page, [&](Id id) {
          return model.relationships.contains(id);
        })))
-    row(relationship_group, 0, _("Relationships"), {}, true);
+    row(relationship_group, 0,
+        model.profile == Profile::flowchart ? _("Transitions") : _("Relationships"),
+        {}, true);
+  std::vector<std::string> transition_names;
+  transition_names.reserve(page.size());
   for (const auto &[id, relationship] : model.relationships) {
     if (page.contains(id)) {
       descriptions.push_back(relationship_endpoints(model, relationship));
-      row(id, relationship_group, relationship.label, descriptions.back(),
-          false);
+      std::string_view label = relationship.label;
+      if (label.empty()) {
+        transition_names.push_back(connection_name(model, relationship));
+        label = transition_names.back();
+      }
+      row(id, relationship_group, label, descriptions.back(), false);
     }
   }
   std::vector<std::uint64_t> removed;

@@ -242,14 +242,57 @@ void test_atomic_save(const Model &model) {
           "reopen the edited document");
 }
 
+void test_flowchart(const Model &model) {
+  require(model.profile == Profile::flowchart && model.views.at(10).kind == ViewKind::flowchart,
+          "open a native flowchart profile");
+  require(completeness_warnings(model).empty(), "the two labeled branches complete the decision");
+  const auto bytes = encode(model);
+  require(bytes && decode(*bytes) == model, "preserve flowchart nodes, routes and labels");
+  Model incompatible = model;
+  incompatible.profile = Profile::c4;
+  require(validate(incompatible).value().problem == Problem::invalid_kind,
+          "reject flowchart nodes under the C4 profile");
+
+  Document document("flowchart-test");
+  document.open(model);
+  const auto reject = [&](Relationship transition, Problem problem) {
+    const auto issue = document.apply(PutRelationship{document.next_id(), std::move(transition)});
+    require(issue && issue->problem == problem && document.model() == model,
+            "a rejected transition preserves the document");
+  };
+  reject({2, 99, "Missing", {}}, Problem::missing_endpoint);
+  reject({4, 3, "From end", {}}, Problem::invalid_transition);
+  reject({3, 1, "Into start", {}}, Problem::invalid_transition);
+  reject({2, 5, "Third", {}}, Problem::invalid_decision_branches);
+  for (const auto label : {"", "  Yes  "}) {
+    const auto issue = document.apply(PutRelationship{8, {2, 4, label, {}}});
+    require(issue && issue->problem == Problem::invalid_decision_branches && document.model() == model,
+            "reject a blank branch label or a duplicate after trimming");
+  }
+  require(!document.apply(DeleteRelationship{8}) &&
+              completeness_warnings(document.model()) ==
+                  std::vector<AuthoringWarning>{{2, AuthoringField::decision_branches}},
+          "an unfinished decision remains editable and reports a warning");
+  require(document.undo() && document.model() == model, "undo restores the decision and its route");
+  TemporaryDirectory directory;
+  const auto path = directory.path / "decision.model.json";
+  require(write_model(path.string(), document.model(), false).has_value() &&
+              read_model(path.string()) == model,
+          "save and reopen the native flowchart from disk");
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
-  if (argc != 2)
+  if (argc != 2 && argc != 3)
     return 2;
   try {
     const auto model = read_model(argv[1]);
-    require(model.has_value(), "read the C4 fixture");
+    require(model.has_value(), "read the model fixture");
+    if (argc == 3 && std::string_view(argv[2]) == "--flowchart") {
+      test_flowchart(*model);
+      return 0;
+    }
     test_shared_identity_and_history(*model);
     test_invalid_mutations(*model);
     test_authoring_warnings(*model);

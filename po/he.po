@@ -528,3 +528,51 @@ msgstr "יש לבחור הזזה מוצעת."
 
 msgid "The dashed outline shows the proposed position."
 msgstr "המסגרת המקווקוות מציינת את המיקום המוצע."
+
+msgid "Start"
+msgstr "התחלה"
+
+msgid "Process step"
+msgstr "שלב בתהליך"
+
+msgid "Decision"
+msgstr "החלטה"
+
+msgid "End"
+msgstr "סיום"
+
+msgid "Transition"
+msgstr "מעבר"
+
+msgid "Transition label"
+msgstr "תווית המעבר"
+
+msgid "Flowchart view"
+msgstr "תצוגת תרשים זרימה"
+
+msgid "Transitions"
+msgstr "מעברים"
+
+msgid "A transition cannot enter a start or leave an end."
+msgstr "מעבר אינו יכול להיכנס לנקודת התחלה או לצאת מנקודת סיום."
+
+msgid "A decision can have at most two branches with different labels."
+msgstr "להחלטה יכולים להיות לכל היותר שני ענפים עם תוויות שונות."
+
+msgid "Add two labeled branches"
+msgstr "הוספת שני ענפים עם תוויות"
+
+msgid "Add transition"
+msgstr "הוספת מעבר"
+
+msgid "Give each branch from a decision a different label."
+msgstr "יש לתת תווית שונה לכל ענף של ההחלטה."
+
+msgid "New flowchart"
+msgstr "תרשים זרימה חדש"
+
+msgid "Flowchart"
+msgstr "תרשים זרימה"
+
+msgid "Add a start, process step, decision, or end."
+msgstr "אפשר להוסיף התחלה, שלב בתהליך, החלטה או סיום."

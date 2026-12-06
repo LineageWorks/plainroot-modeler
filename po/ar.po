@@ -528,3 +528,51 @@ msgstr "اختر عملية نقل مقترحة."
 
 msgid "The dashed outline shows the proposed position."
 msgstr "يُظهر الإطار المتقطع الموضع المقترح."
+
+msgid "Start"
+msgstr "بداية"
+
+msgid "Process step"
+msgstr "خطوة في العملية"
+
+msgid "Decision"
+msgstr "قرار"
+
+msgid "End"
+msgstr "نهاية"
+
+msgid "Transition"
+msgstr "انتقال"
+
+msgid "Transition label"
+msgstr "تسمية الانتقال"
+
+msgid "Flowchart view"
+msgstr "عرض المخطط الانسيابي"
+
+msgid "Transitions"
+msgstr "الانتقالات"
+
+msgid "A transition cannot enter a start or leave an end."
+msgstr "لا يمكن أن يصل انتقال إلى نقطة بداية أو ينطلق من نقطة نهاية."
+
+msgid "A decision can have at most two branches with different labels."
+msgstr "يمكن أن يكون للقرار فرعان على الأكثر بتسميتين مختلفتين."
+
+msgid "Add two labeled branches"
+msgstr "أضف فرعين بتسميتين"
+
+msgid "Add transition"
+msgstr "أضف انتقالًا"
+
+msgid "Give each branch from a decision a different label."
+msgstr "أعطِ كل فرع من القرار تسمية مختلفة."
+
+msgid "New flowchart"
+msgstr "مخطط انسيابي جديد"
+
+msgid "Flowchart"
+msgstr "مخطط انسيابي"
+
+msgid "Add a start, process step, decision, or end."
+msgstr "أضف بداية أو خطوة في العملية أو قرارًا أو نهاية."

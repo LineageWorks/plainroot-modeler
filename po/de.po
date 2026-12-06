@@ -528,3 +528,51 @@ msgstr "Wählen Sie eine vorgeschlagene Verschiebung."
 
 msgid "The dashed outline shows the proposed position."
 msgstr "Die gestrichelte Kontur zeigt die vorgeschlagene Position."
+
+msgid "Start"
+msgstr "Start"
+
+msgid "Process step"
+msgstr "Prozessschritt"
+
+msgid "Decision"
+msgstr "Entscheidung"
+
+msgid "End"
+msgstr "Ende"
+
+msgid "Transition"
+msgstr "Übergang"
+
+msgid "Transition label"
+msgstr "Übergangsbeschriftung"
+
+msgid "Flowchart view"
+msgstr "Flussdiagrammansicht"
+
+msgid "Transitions"
+msgstr "Übergänge"
+
+msgid "A transition cannot enter a start or leave an end."
+msgstr "Ein Übergang darf nicht zu einem Start oder von einem Ende führen."
+
+msgid "A decision can have at most two branches with different labels."
+msgstr "Eine Entscheidung kann höchstens zwei Zweige mit unterschiedlichen Beschriftungen haben."
+
+msgid "Add two labeled branches"
+msgstr "Zwei beschriftete Zweige hinzufügen"
+
+msgid "Add transition"
+msgstr "Übergang hinzufügen"
+
+msgid "Give each branch from a decision a different label."
+msgstr "Beschriften Sie die Zweige einer Entscheidung unterschiedlich."
+
+msgid "New flowchart"
+msgstr "Neues Flussdiagramm"
+
+msgid "Flowchart"
+msgstr "Flussdiagramm"
+
+msgid "Add a start, process step, decision, or end."
+msgstr "Fügen Sie einen Start, einen Prozessschritt, eine Entscheidung oder ein Ende hinzu."
