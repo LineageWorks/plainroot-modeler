@@ -20,19 +20,41 @@ inline constexpr std::size_t maximum_elements = 4096;
 inline constexpr std::size_t maximum_relationships = 8192;
 inline constexpr std::size_t maximum_views = 128;
 inline constexpr std::size_t maximum_bends = 64;
+inline constexpr std::size_t maximum_members_per_element = 128;
+inline constexpr std::size_t maximum_members = 16384;
 inline constexpr double maximum_coordinate = 1'000'000.0;
 
-enum class Profile { c4, flowchart };
-enum class ElementKind { person, system, container, start, process, decision, end };
-enum class ViewKind { context, container, flowchart };
+enum class Profile { c4, flowchart, erd, uml_class };
+enum class ElementKind { person, system, container, start, process, decision, end,
+                         entity, uml_class };
+enum class ViewKind { context, container, flowchart, erd, uml_class };
+enum class MemberKind { column, primary_key, foreign_key, primary_foreign_key,
+                        attribute, operation };
+enum class Visibility { unspecified, public_, protected_, private_, package };
+enum class RelationshipKind { link, association, generalization, aggregation, composition };
+enum class Multiplicity { unspecified, zero_or_one, one, zero_or_many, one_or_many };
 
-constexpr bool is_flowchart_node(ElementKind kind) {
-  return kind == ElementKind::start || kind == ElementKind::process ||
-         kind == ElementKind::decision || kind == ElementKind::end;
+constexpr bool has_members(Profile profile) {
+  return profile == Profile::erd || profile == Profile::uml_class;
 }
 
+constexpr std::optional<ViewKind> standalone_view_kind(Profile profile) {
+  switch (profile) {
+  case Profile::c4: return std::nullopt;
+  case Profile::flowchart: return ViewKind::flowchart;
+  case Profile::erd: return ViewKind::erd;
+  case Profile::uml_class: return ViewKind::uml_class;
+  }
+  return std::nullopt;
+}
+
+const char *profile_key(Profile profile);
 const char *element_kind_key(ElementKind kind);
 const char *view_kind_key(ViewKind kind);
+const char *member_kind_key(MemberKind kind);
+const char *visibility_key(Visibility visibility);
+const char *relationship_kind_key(RelationshipKind kind);
+const char *multiplicity_key(Multiplicity value);
 
 struct Point {
   double x{};
@@ -40,12 +62,31 @@ struct Point {
   bool operator==(const Point &) const = default;
 };
 
+struct ColumnReference {
+  Id entity;
+  std::string column;
+  bool operator==(const ColumnReference &) const = default;
+};
+
+struct Member {
+  MemberKind kind{};
+  std::string name;
+  std::string type;
+  Visibility visibility{};
+  std::string parameters;
+  std::optional<ColumnReference> reference{};
+  bool operator==(const Member &) const = default;
+};
+
+std::string member_signature(const Member &member);
+
 struct Element {
   ElementKind kind{};
   Id parent{};
   std::string name;
   std::string description;
   std::string technology;
+  std::vector<Member> members{};
   bool operator==(const Element &) const = default;
 };
 
@@ -54,6 +95,9 @@ struct Relationship {
   Id target{};
   std::string label;
   std::string technology;
+  RelationshipKind kind{};
+  Multiplicity source_multiplicity{};
+  Multiplicity target_multiplicity{};
   bool operator==(const Relationship &) const = default;
 };
 
@@ -94,6 +138,11 @@ enum class Problem {
   missing_endpoint,
   invalid_transition,
   invalid_decision_branches,
+  invalid_member,
+  duplicate_member,
+  invalid_key_reference,
+  invalid_multiplicity,
+  invalid_generalization,
   missing_item,
   size_limit,
   stale_revision,

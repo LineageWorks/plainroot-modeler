@@ -48,6 +48,7 @@ struct Node {
   ElementKind kind;
   Rect box;
   std::vector<Label> labels;
+  std::vector<double> dividers{};
 };
 
 struct Edge {
@@ -57,6 +58,9 @@ struct Edge {
   Label label;
   Rect stroke_bounds;
   std::optional<std::array<Point, 3>> arrowhead;
+  RelationshipKind kind{RelationshipKind::link};
+  std::array<Multiplicity, 2> cardinalities{};
+  std::vector<Label> end_labels{};
 };
 
 struct Boundary {

@@ -32,6 +32,12 @@ test('C4 document and atomic persistence', document_test,
 test('Flowchart profile and native persistence', document_test,
   args: [files('fixtures/decision.flowchart.model.json'), '--flowchart'],
 )
+test('ERD validation and native persistence', document_test,
+  args: [files('fixtures/orders.erd.model.json'), '--erd'],
+)
+test('UML class validation and native persistence', document_test,
+  args: [files('fixtures/library.uml-class.model.json'), '--uml-class'],
+)
 
 diagram_library = static_library('modeler-diagram', 'src/diagram.cpp',
   dependencies: model_dep,
@@ -113,6 +119,12 @@ test('C4 workspace input, layout and accessibility', workspace_test,
 test('Flowchart workspace authoring', workspace_test,
   args: [files('fixtures/notes.model.json'), '--flowchart'],
 )
+test('ERD workspace authoring', workspace_test,
+  args: [files('fixtures/notes.model.json'), '--erd'],
+)
+test('UML class workspace authoring', workspace_test,
+  args: [files('fixtures/notes.model.json'), '--uml-class'],
+)
 notes_example = configure_file(
   input: 'src/notes_example.hpp.in',
   output: 'notes_example.hpp',
@@ -135,6 +147,7 @@ executable('plainroot-modeler',
   install: true,
 )
 install_data('fixtures/notes.model.json', 'fixtures/decision.flowchart.model.json',
+  'fixtures/orders.erd.model.json', 'fixtures/library.uml-class.model.json',
   install_dir: data_path,
 )
 install_data('data/org.plainroot.modeler.desktop',

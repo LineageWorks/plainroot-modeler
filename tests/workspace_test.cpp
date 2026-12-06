@@ -227,8 +227,13 @@ struct WorkspaceTest {
 
   void add_from_pointer(std::string_view name) {
     click(named_child(workspace.toolbar_, _("Add")));
-    const auto *menu = workspace.document_.model().profile == Profile::flowchart
-                           ? workspace.flowchart_add_menu_ : workspace.add_menu_;
+    const plainroot_ui_widget *menu{};
+    switch (workspace.document_.model().profile) {
+    case Profile::c4: menu = workspace.add_menu_; break;
+    case Profile::flowchart: menu = workspace.flowchart_add_menu_; break;
+    case Profile::erd: menu = workspace.erd_add_menu_; break;
+    case Profile::uml_class: menu = workspace.uml_add_menu_; break;
+    }
     std::uint32_t open{};
     check(plainroot_ui_menu_get_open_v1(menu, &open) ==
                   PLAINROOT_UI_RESULT_OK &&
@@ -1384,6 +1389,157 @@ struct WorkspaceTest {
     check(doc.model().profile == Profile::c4, "New model still opens the C4 editor");
   }
 
+  void verify_structure(Profile profile) {
+    const bool erd = profile == Profile::erd;
+    size(390, 844);
+    click(workspace.file_action_);
+    click(named_child(workspace.file_menu_, erd ? _("New ERD") : _("New UML class diagram")));
+    const auto &document = workspace.document_;
+    check(document.model().profile == profile && workspace.view_ == 1,
+          "create a native diagram and its first view from File");
+    const auto add_node = [&](std::string_view name) {
+      add_from_pointer(erd ? _("Entity") : _("Class"));
+      check(workspace.form_ && workspace.form_->controls.size() == 2,
+            "open the element creation dialog");
+      enter(workspace.form_->controls[0], name);
+      activate(workspace.form_->confirmation);
+      check(!workspace.form_ &&
+                document.model().elements.at(workspace.selected_).name == name,
+            "add the named element to the model");
+      return workspace.selected_;
+    };
+    const auto parent = add_node(erd ? "Customer" : "Library");
+    const auto child = add_node(erd ? "Order" : "Loan");
+    const auto select_option = [&](std::size_t field, std::string_view name) {
+      auto *control = workspace.form_->controls.at(field);
+      click(control);
+      click(named_child(control, name));
+    };
+    const auto show_members = [&](Id id) {
+      focus_model_row(id);
+      key(PLAINROOT_UI_KEY_ENTER);
+      if (!workspace.inspector_visible_)
+        activate(workspace.inspector_action_);
+      activate(workspace.edit_);
+      const auto *action = find_role(workspace.form_->root, PLAINROOT_UI_WIDGET_BUTTON,
+                                     erd ? _("Edit columns") : _("Edit members"));
+      activate(action);
+      check(workspace.form_ && workspace.form_->controls.size() == 1,
+            "open the keyboard-accessible member chooser from the inspector");
+    };
+    const auto choose_member = [&](std::string_view row) {
+      if (!row.empty())
+        click(named_child(workspace.form_->controls[0], row));
+      activate(workspace.form_->confirmation);
+    };
+    const auto submit_member = [&](std::string_view name, std::string_view type) {
+      enter(workspace.form_->controls[0], name);
+      enter(workspace.form_->controls[1], type);
+    };
+
+    show_members(parent);
+    choose_member("");
+    submit_member(erd ? "id" : "name", erd ? "UUID" : "String");
+    select_option(2, erd ? _("Primary key") : _("Private"));
+    activate(workspace.form_->confirmation);
+    check(document.model().elements.at(parent).members.size() == 1,
+          "apply the first typed member");
+    if (erd) {
+      plainroot_ui_context_dismiss_modal_immediately_v1(ui);
+      show_members(child);
+      choose_member("");
+      submit_member("customer_id", "UUID");
+      select_option(2, _("Foreign key"));
+      select_option(3, element_reference(parent, document.model().elements.at(parent)));
+      enter(workspace.form_->controls[4], "missing");
+      activate(workspace.form_->confirmation);
+      check(workspace.form_ && workspace.issue_ &&
+                workspace.issue_->problem == Problem::invalid_key_reference &&
+                document.model().elements.at(child).members.empty(),
+            "report the missing referenced key without saving the column");
+      enter(workspace.form_->controls[4], "id");
+      activate(workspace.form_->confirmation);
+      check(document.model().elements.at(child).members.front().reference ==
+                ColumnReference{parent, "id"},
+            "apply a foreign-key reference to the primary key");
+    } else {
+      choose_member(_("Add operation"));
+      submit_member("checkout", "Loan");
+      select_option(2, _("Public"));
+      enter(workspace.form_->controls[3], "item : UUID");
+      activate(workspace.form_->confirmation);
+      const auto &members = document.model().elements.at(parent).members;
+      check(members.size() == 2 && member_signature(members.back()) ==
+                "+ checkout(item : UUID) : Loan",
+            "apply a visible operation and its signature");
+    }
+    plainroot_ui_context_dismiss_modal_immediately_v1(ui);
+
+    size(768, 1024);
+    add_from_keyboard(1);
+    check(workspace.form_ && workspace.form_->controls.size() == (erd ? 5u : 6u),
+          "open the relationship form from the keyboard");
+    select_option(0, element_reference(parent, document.model().elements.at(parent)));
+    select_option(1, element_reference(child, document.model().elements.at(child)));
+    enter(workspace.form_->controls[2], "Owns");
+    if (!erd) {
+      select_option(3, "1");
+      select_option(4, "0..*");
+      select_option(5, _("Composition"));
+    }
+    activate(workspace.form_->confirmation);
+    check(!workspace.form_ && document.model().relationships.size() == 1,
+          "place the relationship between the two visible elements");
+    const auto link = workspace.selected_;
+    if (!erd) {
+      add_from_keyboard(2);
+      select_option(0, element_reference(child, document.model().elements.at(child)));
+      select_option(1, element_reference(parent, document.model().elements.at(parent)));
+      activate(workspace.form_->confirmation);
+      check(!workspace.form_ && document.model().relationships.size() == 2,
+            "create a generalization from subclass to superclass");
+    }
+
+    size(1366, 768);
+    workspace.fit();
+    layout();
+    const auto &scene = workspace.canvas_.scene();
+    const auto edge = std::ranges::find(scene.edges, link, &Edge::id);
+    check(scene.nodes.size() == 2 && !scene.nodes.front().dividers.empty() &&
+              edge != scene.edges.end() && !edge->arrowhead,
+          "render compartments and notation-specific relationship geometry");
+    if (erd)
+      check(edge->cardinalities == std::array{Multiplicity::one, Multiplicity::zero_or_many},
+            "pass both crow's-foot ends to the canvas");
+    else
+      check(edge->kind == RelationshipKind::composition && edge->end_labels.size() == 2 &&
+                scene.nodes.front().dividers.size() == 2 &&
+                scene.edges.back().kind == RelationshipKind::generalization,
+            "render class compartments, multiplicities and both UML relationship kinds");
+    for (const auto &[width, height] :
+         {std::pair{390, 844}, std::pair{768, 1024}, std::pair{1366, 768}}) {
+      size(width, height);
+      if (workspace.model_visible_ && !workspace.wide_)
+        activate(workspace.model_action_);
+      if (workspace.inspector_visible_ && !workspace.wide_)
+        activate(workspace.inspector_action_);
+      workspace.fit();
+      layout();
+    }
+    char temporary[] = "/tmp/plainroot-structure-workspace.XXXXXX";
+    const auto *directory = mkdtemp(temporary);
+    check(directory != nullptr, "create a private test directory");
+    const auto path = std::filesystem::path(directory) / "authored.model.json";
+    const auto authored = document.model();
+    workspace.choose_path(true);
+    enter(workspace.form_->controls[0], path.string());
+    activate(workspace.form_->confirmation);
+    check(!workspace.form_ && read_model(path.string()) == authored &&
+              workspace.load(path.string()) && document.model() == authored,
+          "save and reopen the authored native diagram from the workspace");
+    std::filesystem::remove_all(directory);
+  }
+
   void verify() {
     size(1366, 768);
     const auto &doc = workspace.document_;
@@ -1766,18 +1922,22 @@ struct WorkspaceTest {
 int main(int argc, char **argv) {
   using namespace plainroot::modeler;
   check(argc == 2 || argc == 3, "fixture path");
-  const bool flowchart = argc == 3 && std::string_view(argv[2]) == "--flowchart";
-  const auto *catalogs = flowchart ? std::getenv("PLAINROOT_I18N_LOCALE_DIR") : nullptr;
+  const std::string_view mode = argc == 3 ? argv[2] : "";
+  const bool flowchart = mode == "--flowchart";
+  const bool structure = mode == "--erd" || mode == "--uml-class";
+  const auto *catalogs = flowchart || structure ? std::getenv("PLAINROOT_I18N_LOCALE_DIR") : nullptr;
   if (catalogs) {
     const plainroot_i18n_options_v1 options{sizeof(options), nullptr, "en"};
     check(plainroot_i18n_initialize_v1(&options, nullptr, 0) == PLAINROOT_I18N_RESULT_OK &&
               plainroot_i18n_bind_domain_v1("plainroot-modeler", catalogs, nullptr, 0) ==
                   PLAINROOT_I18N_RESULT_OK,
-          "initialize the installed flowchart catalog");
+          "initialize the installed Modeler catalog");
     const std::string_view language = plainroot_i18n_language_tag_v1();
+    const auto *title = flowchart ? "New flowchart" : mode == "--erd" ? "New ERD" : "New UML class diagram";
+    const std::string_view translated = plainroot_i18n_gettext_v1("plainroot-modeler", title);
     check(language == "en" || language.starts_with("en-") ||
-              std::string_view(_("New flowchart")) != "New flowchart",
-          "the selected catalog supplies the new flowchart command");
+              translated != title,
+          "the selected catalog supplies the command for the profile");
   }
   const auto fixture = read_model(argv[1]);
   check(fixture.has_value(), "read fixture");
@@ -1815,6 +1975,8 @@ int main(int argc, char **argv) {
     WorkspaceTest probe{workspace, ui.get()};
     if (flowchart)
       probe.verify_flowchart();
+    else if (structure)
+      probe.verify_structure(mode == "--erd" ? Profile::erd : Profile::uml_class);
     else if (argc == 3)
       probe.verify_scale_layouts();
     else

@@ -281,6 +281,75 @@ void test_flowchart(const Model &model) {
           "save and reopen the native flowchart from disk");
 }
 
+void test_structure(const Model &model, Profile profile) {
+  require(model.profile == profile &&
+              model.views.begin()->second.kind == standalone_view_kind(profile),
+          "open the native notation profile");
+  const auto bytes = encode(model);
+  require(bytes && decode(*bytes) == model, "round-trip members, ends and routes");
+  auto unknown = *bytes;
+  const auto field = unknown.find("\"profile\": \"");
+  require(field != std::string::npos, "write the profile discriminator");
+  const auto value = field + std::string_view("\"profile\": \"").size();
+  unknown.replace(value, unknown.find('"', value) - value, "unsupported-notation");
+  const auto rejected = decode(unknown);
+  require(!rejected && rejected.error().problem == Problem::unsupported_version,
+          "reject an unknown document profile");
+  Document document("structural-test");
+  require(!document.open(model), "initialize a native notation document");
+  const auto reject = [&](const Command &command, Problem problem) {
+    const auto issue = document.apply(command);
+    require(issue && issue->problem == problem && document.model() == model,
+            "an invalid edit preserves the full prior document");
+  };
+  auto duplicate = model.elements.at(1);
+  duplicate.members.push_back(duplicate.members.front());
+  reject(PutElement{1, duplicate}, Problem::duplicate_member);
+  auto other_kind = model.elements.at(1);
+  other_kind.kind = ElementKind::process;
+  reject(PutElement{1, other_kind}, Problem::invalid_kind);
+
+  if (profile == Profile::erd) {
+    const auto &foreign = model.elements.at(2).members.back();
+    require(foreign.reference == ColumnReference{1, "id"},
+            "persist the referenced entity and primary-key column");
+    auto order = model.elements.at(2);
+    order.members.back().reference->column = "email";
+    reject(PutElement{2, order}, Problem::invalid_key_reference);
+    order.members.back().reference->entity = 99;
+    reject(PutElement{2, order}, Problem::invalid_key_reference);
+    reject(DeleteElement{1}, Problem::invalid_key_reference);
+    auto link = model.relationships.at(3);
+    link.target_multiplicity = Multiplicity::unspecified;
+    reject(PutRelationship{3, link}, Problem::invalid_multiplicity);
+  } else {
+    const auto &operation = model.elements.at(1).members.back();
+    require(operation.parameters == "id : UUID" && operation.visibility == Visibility::public_,
+            "persist the operation signature and visibility");
+    auto association = model.relationships.at(4);
+    association.source = 99;
+    reject(PutRelationship{4, association}, Problem::missing_endpoint);
+    association.source = 1;
+    association.target_multiplicity = static_cast<Multiplicity>(99);
+    reject(PutRelationship{4, association}, Problem::invalid_multiplicity);
+    auto generalization = model.relationships.at(5);
+    generalization.source = 2;
+    generalization.target = 3;
+    reject(PutRelationship{document.next_id(), generalization}, Problem::invalid_generalization);
+    generalization.source_multiplicity = Multiplicity::one;
+    reject(PutRelationship{5, generalization}, Problem::invalid_multiplicity);
+  }
+  require(!document.apply(RenameElement{1, "Edited"}) && document.undo() &&
+              encode(document.model()) == bytes && document.redo() &&
+              document.model().elements.at(1).name == "Edited",
+          "undo and redo a persistent profile edit");
+  TemporaryDirectory directory;
+  const auto path = directory.path / "structure.model.json";
+  require(write_model(path.string(), document.model(), false).has_value() &&
+              read_model(path.string()) == document.model(),
+          "save and reopen the edited native diagram from disk");
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -291,6 +360,12 @@ int main(int argc, char **argv) {
     require(model.has_value(), "read the model fixture");
     if (argc == 3 && std::string_view(argv[2]) == "--flowchart") {
       test_flowchart(*model);
+      return 0;
+    }
+    if (argc == 3) {
+      const std::string_view profile = argv[2];
+      require(profile == "--erd" || profile == "--uml-class", "known test profile");
+      test_structure(*model, profile == "--erd" ? Profile::erd : Profile::uml_class);
       return 0;
     }
     test_shared_identity_and_history(*model);

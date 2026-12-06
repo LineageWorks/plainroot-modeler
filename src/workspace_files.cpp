@@ -38,7 +38,9 @@ bool Workspace::build_document_bar(plainroot_ui_widget *bar) {
          menu_item(file_menu_, _("New flowchart"), &Workspace::new_flowchart) &&
          menu_item(file_menu_, _("Open model"), &Workspace::open_model) &&
          menu_item(file_menu_, _("Save"), &Workspace::save_model) &&
-         menu_item(file_menu_, _("Save as"), &Workspace::save_model_as);
+         menu_item(file_menu_, _("Save as"), &Workspace::save_model_as) &&
+         menu_item(file_menu_, _("New ERD"), &Workspace::new_erd) &&
+         menu_item(file_menu_, _("New UML class diagram"), &Workspace::new_uml_class);
 }
 
 void Workspace::update_document_bar() {
@@ -99,15 +101,40 @@ int Workspace::close_requested(void *data, plainroot_toolkit_window *) {
 void Workspace::new_model() { new_document(Profile::c4); }
 
 void Workspace::new_flowchart() { new_document(Profile::flowchart); }
+void Workspace::new_erd() { new_document(Profile::erd); }
+void Workspace::new_uml_class() { new_document(Profile::uml_class); }
 
 void Workspace::new_document(Profile profile) {
-  const bool flowchart = profile == Profile::flowchart;
-  confirm_discard(flowchart ? _("New flowchart") : _("New model"), [this, profile, flowchart] {
+  const char *action{};
+  const char *title{};
+  const char *instruction{};
+  switch (profile) {
+  case Profile::c4:
+    action = _("New model");
+    instruction = _("Add a software system, then create a context or container view.");
+    break;
+  case Profile::flowchart:
+    action = _("New flowchart");
+    title = _("Flowchart");
+    instruction = _("Add a start, process step, decision, or end.");
+    break;
+  case Profile::erd:
+    action = _("New ERD");
+    title = _("Entity relationship diagram");
+    instruction = _("Add an entity, then use Edit properties to add columns.");
+    break;
+  case Profile::uml_class:
+    action = _("New UML class diagram");
+    title = _("UML class diagram");
+    instruction = _("Add a class, then use Edit properties to add members.");
+    break;
+  }
+  confirm_discard(action, [this, profile, title, instruction] {
     Model model;
     model.document_id = new_document_id();
     model.profile = profile;
-    if (flowchart) {
-      model.views.emplace(1, View{ViewKind::flowchart, 0, _("Flowchart"), {}, {}});
+    if (const auto kind = standalone_view_kind(profile)) {
+      model.views.emplace(1, View{*kind, 0, title, {}, {}});
       model.next_id = 2;
     }
     document_.open(std::move(model));
@@ -119,8 +146,7 @@ void Workspace::new_document(Profile profile) {
     page_index_ = 0;
     collapsed_nodes_.clear();
     issue_.reset();
-    status(flowchart ? _("Add a start, process step, decision, or end.")
-                     : _("Add a software system, then create a context or container view."));
+    status(instruction);
     refresh(true);
   });
 }

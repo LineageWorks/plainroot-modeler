@@ -193,24 +193,34 @@ std::string read_model_page(const Document &document, json_t *args) {
         const auto locations =
             view_id ? json(position(view->second.placements.at(id)))
                     : json(json_incref(json_null()));
-        json_array_append_new(elements.get(),
-                              json_pack("{s:I,s:s,s:I,s:s,s:O}", "id",
+        auto entry = json(json_pack("{s:I,s:s,s:I,s:s,s:O}", "id",
                                         static_cast<json_int_t>(id), "kind",
                                         element_kind_key(value.kind), "parentId",
                                         static_cast<json_int_t>(value.parent),
                                         "name", value.name.c_str(), "position",
                                         locations.get()));
+        if (has_members(model.profile))
+          json_object_set_new(entry.get(), "memberCount",
+                              json_integer(static_cast<json_int_t>(value.members.size())));
+        json_array_append_new(elements.get(), entry.release());
       });
   const auto num_relationships = append_page(
       model.relationships,
       [&](Id id) { return !view_id || view->second.routes.contains(id); },
       [&](Id id, const Relationship &value) {
-        json_array_append_new(
-            relationships.get(),
-            json_pack("{s:I,s:I,s:I,s:s}", "id", static_cast<json_int_t>(id),
+        auto entry = json(json_pack("{s:I,s:I,s:I,s:s}", "id", static_cast<json_int_t>(id),
                       "sourceId", static_cast<json_int_t>(value.source),
                       "targetId", static_cast<json_int_t>(value.target),
                       "label", value.label.c_str()));
+        if (has_members(model.profile)) {
+          json_object_set_new(entry.get(), "kind",
+                              json_string(relationship_kind_key(value.kind)));
+          json_object_set_new(entry.get(), "sourceMultiplicity",
+                              json_string(multiplicity_key(value.source_multiplicity)));
+          json_object_set_new(entry.get(), "targetMultiplicity",
+                              json_string(multiplicity_key(value.target_multiplicity)));
+        }
+        json_array_append_new(relationships.get(), entry.release());
       });
   const auto num_views = append_page(
       model.views, [&](Id id) { return !view_id || id == *view_id; },
@@ -223,7 +233,7 @@ std::string read_model_page(const Document &document, json_t *args) {
                       "systemId", static_cast<json_int_t>(value.system),
                       "title", value.title.c_str()));
       });
-  return outcome(json_pack(
+  auto result = json(json_pack(
       "{s:s,s:I,s:I,s:I,s:I,s:I,s:I,s:o,s:o,s:o}", "documentId",
       model.document_id.c_str(), "revision",
       static_cast<json_int_t>(document.revision()), "offset",
@@ -231,6 +241,9 @@ std::string read_model_page(const Document &document, json_t *args) {
       "elementCount", num_elements, "relationshipCount", num_relationships,
       "viewCount", num_views, "elements", elements.release(), "relationships",
       relationships.release(), "views", views.release()));
+  if (has_members(model.profile))
+    json_object_set_new(result.get(), "profile", json_string(profile_key(model.profile)));
+  return outcome(result.release());
 }
 
 constexpr auto tools_json = R"({

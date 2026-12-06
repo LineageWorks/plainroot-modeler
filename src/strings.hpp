@@ -30,12 +30,38 @@ inline const char *kind_name(ElementKind kind) {
     return _("Decision");
   case ElementKind::end:
     return _("End");
+  case ElementKind::entity:
+    return _("Entity");
+  case ElementKind::uml_class:
+    return _("Class");
+  }
+  return "";
+}
+
+inline const char *view_name(ViewKind kind) {
+  switch (kind) {
+  case ViewKind::context: return _("Context view");
+  case ViewKind::container: return _("Container view");
+  case ViewKind::flowchart: return _("Flowchart view");
+  case ViewKind::erd: return _("ERD view");
+  case ViewKind::uml_class: return _("UML class view");
   }
   return "";
 }
 
 inline const char *connection_kind(Profile profile) {
   return profile == Profile::flowchart ? _("Transition") : _("Relationship");
+}
+
+inline const char *connection_kind(Profile profile, RelationshipKind kind) {
+  switch (kind) {
+  case RelationshipKind::association: return _("Association");
+  case RelationshipKind::generalization: return _("Generalization");
+  case RelationshipKind::aggregation: return _("Aggregation");
+  case RelationshipKind::composition: return _("Composition");
+  case RelationshipKind::link: return connection_kind(profile);
+  }
+  return "";
 }
 
 inline const char *connection_label(Profile profile) {
@@ -46,7 +72,10 @@ inline std::string connection_name(const Model &model,
                                    const Relationship &relationship) {
   if (!relationship.label.empty())
     return relationship.label;
-  return model.elements.at(relationship.source).name + " → " +
+  const char *separator = has_members(model.profile) &&
+                                  relationship.kind != RelationshipKind::generalization
+                              ? " — " : " → ";
+  return model.elements.at(relationship.source).name + separator +
          model.elements.at(relationship.target).name;
 }
 
@@ -56,12 +85,15 @@ inline std::string element_reference(Id id, const Element &element) {
 
 inline std::string relationship_endpoints(const Model &model,
                                           const Relationship &relationship) {
-  return std::string(_("Source")) + "\n" +
-         element_reference(relationship.source,
-                           model.elements.at(relationship.source)) +
-         "\n\n" + _("Target") + "\n" +
-         element_reference(relationship.target,
-                           model.elements.at(relationship.target));
+  const auto endpoint = [&](const char *caption, Id id, Multiplicity value) {
+    auto text = std::string(caption) + "\n" +
+                element_reference(id, model.elements.at(id));
+    if (value != Multiplicity::unspecified)
+      text += "\n" + std::string(multiplicity_key(value));
+    return text;
+  };
+  return endpoint(_("Source"), relationship.source, relationship.source_multiplicity) +
+         "\n\n" + endpoint(_("Target"), relationship.target, relationship.target_multiplicity);
 }
 
 } // namespace plainroot::modeler

@@ -5,8 +5,9 @@ Plainroot Modeler is a software and systems modeling application in the optional
 
 The first milestone saves and reopens C4 context and container views. Model
 elements and relationships keep their identity across views. Each view owns
-its layout. Flowcharts are available as a separate native profile with their
-own validation. Modeler owns document edits proposed through MCP. See the
+its layout. Flowcharts, entity relationship diagrams, and UML class diagrams
+are available as native profiles with their own validation. Modeler owns
+document edits proposed through MCP. See the
 [agentic applications roadmap](https://github.com/LineageWorks/plainroot-docs/blob/main/plainroot-agentic-apps-roadmap.md).
 
 ## Configure
@@ -69,6 +70,37 @@ A start only has outgoing transitions and an end only has incoming ones.
 Open the [request-review example](fixtures/decision.flowchart.model.json) for
 a saved flowchart with both branches. Flowcharts use the native
 `profile: "flowchart"` identifier and profile version 1.
+
+## Author an entity relationship diagram
+
+Choose **File → New ERD** and add entities with **Add → Entity**. Select an
+entity and use **Inspector → Edit properties → Edit columns** to add typed
+columns and mark their primary or foreign key roles. To link a foreign key,
+choose the referenced entity and enter its primary-key column name. You can
+leave a foreign key unassigned while drafting. Modeler rejects missing or
+non-primary target columns. Clear or update dependent references before
+removing a referenced primary key.
+
+Use **Add → Relationship** to choose the cardinality at each end. The canvas
+shows crow's-foot markers for zero or one, exactly one, zero or many, and one
+or many. Entity relationships and column references are edited separately.
+The native profile is `erd`, version 1.
+[Customer orders example](fixtures/orders.erd.model.json) · [Crow's-foot notation](https://support.microsoft.com/en-us/visio/create-a-diagram-with-crow-s-foot-database-notation)
+
+## Author a UML class diagram
+
+Choose **File → New UML class diagram** and add classes with **Add → Class**.
+Use **Inspector → Edit properties → Edit members** to add attributes and
+operations with visibility, types, and operation parameters. The canvas shows
+attributes and operations in separate compartments.
+
+**Add → Association** supports plain associations, aggregations, and
+compositions. Use the whole as the source for aggregation or composition.
+Each end supports optional multiplicity. **Add → Generalization** connects
+a subclass to its superclass and rejects inheritance cycles. The native
+profile is `uml-class`, version 1, and implements this subset of UML 2.5.1
+class notation.
+[Library checkouts example](fixtures/library.uml-class.model.json) · [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
 
 ## Connect an MCP client
 

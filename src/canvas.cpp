@@ -66,8 +66,9 @@ void card(rendering::Canvas2D &canvas, Rect rect, rendering::Color background,
                      background);
 }
 
-void arrow(rendering::Canvas2D &canvas, const Camera &camera, const Edge &edge,
-           rendering::Color tint, float width) {
+void draw_connection(rendering::Canvas2D &canvas, const Camera &camera,
+                     const Edge &edge, rendering::Color tint,
+                     rendering::Color background, float width) {
   if (edge.path.size() < 2)
     return;
   const auto vertex = [&](Point point) {
@@ -95,6 +96,69 @@ void arrow(rendering::Canvas2D &canvas, const Camera &camera, const Edge &edge,
     std::ranges::transform(*edge.arrowhead, head.begin(), vertex);
     canvas.stroke_polyline(head, width);
   }
+
+  const auto decorate = [&](bool source, Multiplicity cardinality) {
+    const bool triangle = !source && edge.kind == RelationshipKind::generalization;
+    const bool diamond = source && (edge.kind == RelationshipKind::aggregation ||
+                                    edge.kind == RelationshipKind::composition);
+    if (!triangle && !diamond && cardinality == Multiplicity::unspecified)
+      return;
+    const auto point_at = [&](std::size_t index) {
+      return camera.project(edge.path[source ? index : edge.path.size() - index - 1]);
+    };
+    const auto tip = point_at(0);
+    std::size_t index = 1;
+    auto inner = point_at(index);
+    while (inner == tip && ++index < edge.path.size())
+      inner = point_at(index);
+    const double length = std::hypot(inner.x - tip.x, inner.y - tip.y);
+    if (length < 0.01)
+      return;
+    const double x = (inner.x - tip.x) / length;
+    const double y = (inner.y - tip.y) / length;
+    const double clearance = edge.path.size() == 2 && cardinality != Multiplicity::unspecified
+                                 ? 50 : 27;
+    const auto unit = std::min(std::clamp(camera.scale(), 0.45, 1.5), length / clearance);
+    const auto point = [&](double along, double across) {
+      return render_point({tip.x + unit * (x * along - y * across),
+                           tip.y + unit * (y * along + x * across)});
+    };
+    const auto line = [&](rendering::Point a, rendering::Point b) {
+      rendering::Path segment;
+      segment.move_to(a).line_to(b);
+      canvas.stroke_path(segment, tint, width);
+    };
+    if (triangle || diamond) {
+      rendering::Path marker;
+      marker.move_to(point(0, 0)).line_to(point(diamond ? 10 : 16, 6));
+      if (diamond)
+        marker.line_to(point(20, 0));
+      marker.line_to(point(diamond ? 10 : 16, -6)).close();
+      canvas.fill_path(marker, edge.kind == RelationshipKind::composition ? tint : background);
+      canvas.stroke_path(marker, tint, width);
+      return;
+    }
+    if (cardinality == Multiplicity::zero_or_many ||
+        cardinality == Multiplicity::one_or_many) {
+      line(point(12, 0), point(2, 6));
+      line(point(12, 0), point(2, -6));
+    } else {
+      line(point(6, 6), point(6, -6));
+    }
+    if (cardinality == Multiplicity::zero_or_one ||
+        cardinality == Multiplicity::zero_or_many) {
+      const auto center = point(20, 0);
+      const auto radius = 4 * unit;
+      canvas.fill_ellipse({center.x - radius - width / 2, center.y - radius - width / 2,
+                           radius * 2 + width, radius * 2 + width}, tint);
+      canvas.fill_ellipse({center.x - radius, center.y - radius, radius * 2, radius * 2},
+                          background);
+    } else {
+      line(point(20, 6), point(20, -6));
+    }
+  };
+  decorate(true, edge.cardinalities[0]);
+  decorate(false, edge.cardinalities[1]);
 }
 
 bool visible_edge(const Edge &edge, Rect visible) {
@@ -268,6 +332,8 @@ std::uint32_t DiagramCanvas::node_fill_role(ElementKind kind) {
     return PLAINROOT_UI_COLOR_TERTIARY_CONTAINER_V3;
   case ElementKind::container:
   case ElementKind::process:
+  case ElementKind::entity:
+  case ElementKind::uml_class:
     return PLAINROOT_UI_COLOR_PRIMARY_CONTAINER_V3;
   }
   return PLAINROOT_UI_COLOR_SURFACE_V3;
@@ -476,9 +542,9 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands,
   }
   const auto draw_edge = [&](const Edge &edge) {
     if (visible_edge(edge, visible))
-      arrow(canvas, camera_, edge,
-            edge.id == selection_ ? selected_stroke : foreground,
-            edge.id == selection_ ? 2.8f : 1.6f);
+      draw_connection(canvas, camera_, edge,
+                      edge.id == selection_ ? selected_stroke : foreground,
+                      surface, edge.id == selection_ ? 2.8f : 1.6f);
   };
   for (const auto &edge : scene_.edges)
     draw_edge(edge);
@@ -511,18 +577,27 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands,
     } else {
       card(canvas, box, colors.fill, outline, weight);
     }
+    for (const auto y : node.dividers) {
+      const auto projected = camera_.project({node.box.x, y});
+      canvas.fill_rect({box.x, projected.y, box.width, 1}, outline);
+    }
     for (const auto &text : node.labels)
       label(text, colors.ink);
   }
   for (const auto &edge : scene_.edges) {
-    const auto box = edge.label.box;
-    if (show_labels && !edge.label.text.empty() && intersects(box, visible)) {
+    const auto draw_label = [&](const Label &caption) {
+      const auto box = caption.box;
+      if (!show_labels || caption.text.empty() || !intersects(box, visible))
+        return;
       canvas.fill_rect(
           render_rect(project_rect(
               {box.x - 4, box.y - 2, box.width + 8, box.height + 4})),
           label_fill, static_cast<float>(2 * zoom));
-      label(edge.label, edge.id == selection_ ? selected_caption : foreground);
-    }
+      label(caption, edge.id == selection_ ? selected_caption : foreground);
+    };
+    draw_label(edge.label);
+    for (const auto &end : edge.end_labels)
+      draw_label(end);
     if (edge.id == selection_) {
       const double radius = 4.0 / zoom;
       for (const auto bend : edge.bends)

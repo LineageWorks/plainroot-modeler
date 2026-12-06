@@ -576,3 +576,168 @@ msgstr "مخطط انسيابي"
 
 msgid "Add a start, process step, decision, or end."
 msgstr "أضف بداية أو خطوة في العملية أو قرارًا أو نهاية."
+
+msgid "Entity"
+msgstr "كيان"
+
+msgid "Class"
+msgstr "فئة"
+
+msgid "ERD view"
+msgstr "عرض مخطط الكيانات والعلاقات"
+
+msgid "UML class view"
+msgstr "عرض فئات UML"
+
+msgid "Association"
+msgstr "اقتران"
+
+msgid "Generalization"
+msgstr "تعميم"
+
+msgid "Aggregation"
+msgstr "تجميع"
+
+msgid "Composition"
+msgstr "تركيب"
+
+msgid "Enter a valid member name and use a single line per field."
+msgstr "أدخل اسم عضو صالحًا واستخدم سطرًا واحدًا لكل حقل."
+
+msgid "This name or operation signature already exists on the item."
+msgstr "هذا الاسم أو توقيع العملية موجود بالفعل في العنصر."
+
+msgid "A foreign-key reference must point to an existing primary-key column."
+msgstr "يجب أن يشير المفتاح الخارجي إلى عمود مفتاح أساسي موجود."
+
+msgid "Choose a valid multiplicity for each end."
+msgstr "اختر تعددية صالحة لكل طرف."
+
+msgid "Generalizations must be unique and cannot form an inheritance cycle."
+msgstr "يجب أن تكون التعميمات فريدة وألا تشكّل حلقة وراثة."
+
+msgid "Unspecified"
+msgstr "غير محدد"
+
+msgid "Subclass"
+msgstr "فئة فرعية"
+
+msgid "Superclass"
+msgstr "فئة أصلية"
+
+msgid "Source cardinality"
+msgstr "تعداد طرف المصدر"
+
+msgid "Source multiplicity"
+msgstr "تعددية طرف المصدر"
+
+msgid "Target cardinality"
+msgstr "تعداد طرف الهدف"
+
+msgid "Target multiplicity"
+msgstr "تعددية طرف الهدف"
+
+msgid "Relationship type"
+msgstr "نوع العلاقة"
+
+msgid "For aggregation or composition, choose the whole as the source."
+msgstr "في التجميع أو التركيب، اختر الكلّ بوصفه المصدر."
+
+msgid "Columns"
+msgstr "الأعمدة"
+
+msgid "Class members"
+msgstr "أعضاء الفئة"
+
+msgid "Add column"
+msgstr "إضافة عمود"
+
+msgid "Add attribute"
+msgstr "إضافة سمة"
+
+msgid "Add operation"
+msgstr "إضافة عملية"
+
+msgid "Choose a member or an add action."
+msgstr "اختر عضوًا أو أمر إضافة."
+
+msgid "Column"
+msgstr "عمود"
+
+msgid "Operation"
+msgstr "عملية"
+
+msgid "Attribute"
+msgstr "سمة"
+
+msgid "Remove"
+msgstr "إزالة"
+
+msgid "Return type"
+msgstr "نوع القيمة المرجعة"
+
+msgid "Data type"
+msgstr "نوع البيانات"
+
+msgid "None"
+msgstr "بلا"
+
+msgid "Key"
+msgstr "مفتاح"
+
+msgid "Primary key"
+msgstr "مفتاح أساسي"
+
+msgid "Foreign key"
+msgstr "مفتاح خارجي"
+
+msgid "Primary and foreign key"
+msgstr "مفتاح أساسي وخارجي"
+
+msgid "Referenced entity"
+msgstr "الكيان المشار إليه"
+
+msgid "Referenced column"
+msgstr "العمود المشار إليه"
+
+msgid "Visibility"
+msgstr "إمكانية الوصول"
+
+msgid "Public"
+msgstr "عام"
+
+msgid "Protected"
+msgstr "محمي"
+
+msgid "Private"
+msgstr "خاص"
+
+msgid "Package"
+msgstr "ضمن الحزمة"
+
+msgid "Parameters"
+msgstr "المعاملات"
+
+msgid "Edit columns"
+msgstr "تحرير الأعمدة"
+
+msgid "Edit members"
+msgstr "تحرير الأعضاء"
+
+msgid "New ERD"
+msgstr "مخطط كيانات وعلاقات جديد"
+
+msgid "New UML class diagram"
+msgstr "مخطط فئات UML جديد"
+
+msgid "Entity relationship diagram"
+msgstr "مخطط الكيانات والعلاقات"
+
+msgid "Add an entity, then use Edit properties to add columns."
+msgstr "أضِف كيانًا، ثم استخدم «تحرير الخصائص» لإضافة الأعمدة."
+
+msgid "UML class diagram"
+msgstr "مخطط فئات UML"
+
+msgid "Add a class, then use Edit properties to add members."
+msgstr "أضِف فئة، ثم استخدم «تحرير الخصائص» لإضافة أعضائها."

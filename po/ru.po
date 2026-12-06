@@ -576,3 +576,168 @@ msgstr "Блок-схема"
 
 msgid "Add a start, process step, decision, or end."
 msgstr "Добавьте начало, шаг процесса, решение или конец."
+
+msgid "Entity"
+msgstr "Сущность"
+
+msgid "Class"
+msgstr "Класс"
+
+msgid "ERD view"
+msgstr "Представление ER-диаграммы"
+
+msgid "UML class view"
+msgstr "Представление классов UML"
+
+msgid "Association"
+msgstr "Ассоциация"
+
+msgid "Generalization"
+msgstr "Обобщение"
+
+msgid "Aggregation"
+msgstr "Агрегация"
+
+msgid "Composition"
+msgstr "Композиция"
+
+msgid "Enter a valid member name and use a single line per field."
+msgstr "Введите допустимое имя и используйте одну строку на поле."
+
+msgid "This name or operation signature already exists on the item."
+msgstr "Такое имя или сигнатура операции уже есть у этого элемента."
+
+msgid "A foreign-key reference must point to an existing primary-key column."
+msgstr "Внешний ключ должен ссылаться на существующий столбец первичного ключа."
+
+msgid "Choose a valid multiplicity for each end."
+msgstr "Выберите допустимую кратность для каждого конца связи."
+
+msgid "Generalizations must be unique and cannot form an inheritance cycle."
+msgstr "Обобщения должны быть уникальными и не могут образовывать цикл наследования."
+
+msgid "Unspecified"
+msgstr "Не указано"
+
+msgid "Subclass"
+msgstr "Подкласс"
+
+msgid "Superclass"
+msgstr "Суперкласс"
+
+msgid "Source cardinality"
+msgstr "Кардинальность у источника"
+
+msgid "Source multiplicity"
+msgstr "Кратность у источника"
+
+msgid "Target cardinality"
+msgstr "Кардинальность у цели"
+
+msgid "Target multiplicity"
+msgstr "Кратность у цели"
+
+msgid "Relationship type"
+msgstr "Тип связи"
+
+msgid "For aggregation or composition, choose the whole as the source."
+msgstr "Для агрегации или композиции укажите целое в качестве источника."
+
+msgid "Columns"
+msgstr "Столбцы"
+
+msgid "Class members"
+msgstr "Члены класса"
+
+msgid "Add column"
+msgstr "Добавить столбец"
+
+msgid "Add attribute"
+msgstr "Добавить атрибут"
+
+msgid "Add operation"
+msgstr "Добавить операцию"
+
+msgid "Choose a member or an add action."
+msgstr "Выберите член или действие добавления."
+
+msgid "Column"
+msgstr "Столбец"
+
+msgid "Operation"
+msgstr "Операция"
+
+msgid "Attribute"
+msgstr "Атрибут"
+
+msgid "Remove"
+msgstr "Удалить"
+
+msgid "Return type"
+msgstr "Тип результата"
+
+msgid "Data type"
+msgstr "Тип данных"
+
+msgid "None"
+msgstr "Нет"
+
+msgid "Key"
+msgstr "Ключ"
+
+msgid "Primary key"
+msgstr "Первичный ключ"
+
+msgid "Foreign key"
+msgstr "Внешний ключ"
+
+msgid "Primary and foreign key"
+msgstr "Первичный и внешний ключ"
+
+msgid "Referenced entity"
+msgstr "Целевая сущность"
+
+msgid "Referenced column"
+msgstr "Целевой столбец"
+
+msgid "Visibility"
+msgstr "Видимость"
+
+msgid "Public"
+msgstr "Открытый"
+
+msgid "Protected"
+msgstr "Защищённый"
+
+msgid "Private"
+msgstr "Закрытый"
+
+msgid "Package"
+msgstr "В пределах пакета"
+
+msgid "Parameters"
+msgstr "Параметры"
+
+msgid "Edit columns"
+msgstr "Правка столбцов"
+
+msgid "Edit members"
+msgstr "Правка членов класса"
+
+msgid "New ERD"
+msgstr "Новая ER-диаграмма"
+
+msgid "New UML class diagram"
+msgstr "Новая диаграмма классов UML"
+
+msgid "Entity relationship diagram"
+msgstr "Диаграмма «сущность — связь»"
+
+msgid "Add an entity, then use Edit properties to add columns."
+msgstr "Добавьте сущность, а затем добавьте столбцы через «Правка свойств»."
+
+msgid "UML class diagram"
+msgstr "Диаграмма классов UML"
+
+msgid "Add a class, then use Edit properties to add members."
+msgstr "Добавьте класс, а затем добавьте его члены через «Правка свойств»."

@@ -576,3 +576,168 @@ msgstr "Flussdiagramm"
 
 msgid "Add a start, process step, decision, or end."
 msgstr "Fügen Sie einen Start, einen Prozessschritt, eine Entscheidung oder ein Ende hinzu."
+
+msgid "Entity"
+msgstr "Entität"
+
+msgid "Class"
+msgstr "Klasse"
+
+msgid "ERD view"
+msgstr "ERD-Ansicht"
+
+msgid "UML class view"
+msgstr "UML-Klassenansicht"
+
+msgid "Association"
+msgstr "Assoziation"
+
+msgid "Generalization"
+msgstr "Generalisierung"
+
+msgid "Aggregation"
+msgstr "Aggregation"
+
+msgid "Composition"
+msgstr "Komposition"
+
+msgid "Enter a valid member name and use a single line per field."
+msgstr "Geben Sie einen gültigen Namen ein und verwenden Sie pro Feld nur eine Zeile."
+
+msgid "This name or operation signature already exists on the item."
+msgstr "Dieser Name oder diese Operationssignatur ist bereits vorhanden."
+
+msgid "A foreign-key reference must point to an existing primary-key column."
+msgstr "Ein Fremdschlüsselverweis muss auf eine vorhandene Primärschlüsselspalte zeigen."
+
+msgid "Choose a valid multiplicity for each end."
+msgstr "Wählen Sie für jedes Ende eine gültige Multiplizität."
+
+msgid "Generalizations must be unique and cannot form an inheritance cycle."
+msgstr "Generalisierungen müssen eindeutig sein und dürfen keinen Vererbungszyklus bilden."
+
+msgid "Unspecified"
+msgstr "Nicht angegeben"
+
+msgid "Subclass"
+msgstr "Unterklasse"
+
+msgid "Superclass"
+msgstr "Oberklasse"
+
+msgid "Source cardinality"
+msgstr "Kardinalität am Ausgangspunkt"
+
+msgid "Source multiplicity"
+msgstr "Multiplizität am Ausgangspunkt"
+
+msgid "Target cardinality"
+msgstr "Kardinalität am Ziel"
+
+msgid "Target multiplicity"
+msgstr "Multiplizität am Ziel"
+
+msgid "Relationship type"
+msgstr "Beziehungstyp"
+
+msgid "For aggregation or composition, choose the whole as the source."
+msgstr "Wählen Sie bei Aggregation oder Komposition das Ganze als Ausgangspunkt."
+
+msgid "Columns"
+msgstr "Spalten"
+
+msgid "Class members"
+msgstr "Klassenmitglieder"
+
+msgid "Add column"
+msgstr "Spalte hinzufügen"
+
+msgid "Add attribute"
+msgstr "Attribut hinzufügen"
+
+msgid "Add operation"
+msgstr "Operation hinzufügen"
+
+msgid "Choose a member or an add action."
+msgstr "Wählen Sie ein Mitglied oder eine Aktion zum Hinzufügen."
+
+msgid "Column"
+msgstr "Spalte"
+
+msgid "Operation"
+msgstr "Operation"
+
+msgid "Attribute"
+msgstr "Attribut"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Return type"
+msgstr "Rückgabetyp"
+
+msgid "Data type"
+msgstr "Datentyp"
+
+msgid "None"
+msgstr "Kein Eintrag"
+
+msgid "Key"
+msgstr "Schlüssel"
+
+msgid "Primary key"
+msgstr "Primärschlüssel"
+
+msgid "Foreign key"
+msgstr "Fremdschlüssel"
+
+msgid "Primary and foreign key"
+msgstr "Primär- und Fremdschlüssel"
+
+msgid "Referenced entity"
+msgstr "Referenzierte Entität"
+
+msgid "Referenced column"
+msgstr "Referenzierte Spalte"
+
+msgid "Visibility"
+msgstr "Sichtbarkeit"
+
+msgid "Public"
+msgstr "Öffentlich"
+
+msgid "Protected"
+msgstr "Geschützt"
+
+msgid "Private"
+msgstr "Privat"
+
+msgid "Package"
+msgstr "Paketsichtbar"
+
+msgid "Parameters"
+msgstr "Parameter"
+
+msgid "Edit columns"
+msgstr "Spalten bearbeiten"
+
+msgid "Edit members"
+msgstr "Klassenmitglieder bearbeiten"
+
+msgid "New ERD"
+msgstr "Neues ER-Diagramm"
+
+msgid "New UML class diagram"
+msgstr "Neues UML-Klassendiagramm"
+
+msgid "Entity relationship diagram"
+msgstr "Entitätsbeziehungsdiagramm"
+
+msgid "Add an entity, then use Edit properties to add columns."
+msgstr "Fügen Sie eine Entität hinzu. Über „Eigenschaften bearbeiten“ können Sie Spalten hinzufügen."
+
+msgid "UML class diagram"
+msgstr "UML-Klassendiagramm"
+
+msgid "Add a class, then use Edit properties to add members."
+msgstr "Fügen Sie eine Klasse hinzu. Über „Eigenschaften bearbeiten“ können Sie Klassenmitglieder hinzufügen."

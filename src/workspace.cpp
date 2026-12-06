@@ -48,7 +48,8 @@ Workspace::Workspace(plainroot_ui_context *context,
     view_ = document_.model().views.begin()->first;
   // Give Modeler's popup menus precedence over custom canvas input.
   canvas_.pointer_blocked = [this] {
-    for (auto *menu : {file_menu_, add_menu_, flowchart_add_menu_, more_menu_}) {
+    for (auto *menu : {file_menu_, add_menu_, flowchart_add_menu_, erd_add_menu_,
+                       uml_add_menu_, more_menu_}) {
       std::uint32_t open{};
       if (menu &&
           plainroot_ui_menu_get_open_v1(menu, &open) ==
@@ -523,8 +524,8 @@ void Workspace::update_view_labels() {
   set_text(title_, active ? view->second.title : _("No active view"));
   plainroot_ui_widget_set_visible_v1(view_scope_, active);
   if (active) {
-    if (view->second.kind == ViewKind::flowchart) {
-      set_text(view_scope_, _("Flowchart view"));
+    if (model.profile != Profile::c4) {
+      set_text(view_scope_, view_name(view->second.kind));
     } else {
       const auto *level = view->second.kind == ViewKind::container
                               ? _("Container view") : _("System context view");
@@ -541,9 +542,11 @@ void Workspace::update_view_labels() {
     plainroot_ui_widget_set_visible_v1(node_legend_[index], present);
   }
   plainroot_ui_widget_set_visible_v1(boundary_legend_, scene.boundary.has_value());
-  plainroot_ui_widget_set_visible_v1(relationship_legend_, !scene.edges.empty());
+  const bool directed = !has_members(model.profile) && !scene.edges.empty();
+  plainroot_ui_widget_set_visible_v1(relationship_legend_, directed);
   plainroot_ui_widget_set_visible_v1(
-      legend_, !scene.nodes.empty() || scene.boundary || !scene.edges.empty());
+      legend_, !has_members(model.profile) &&
+                   (!scene.nodes.empty() || scene.boundary || directed));
 }
 
 void Workspace::resize(std::uint32_t width) {
@@ -636,7 +639,9 @@ void Workspace::sync_navigator(bool reset_tree) {
   const bool matches_relationship_type = matches(connection_kind(model.profile));
   for (const auto &[id, relationship] : model.relationships)
     if ((!in_this_view_ || (scope && scope->routes.contains(id))) &&
-        (matches_relationship_type || matches(relationship.label) ||
+        (matches_relationship_type ||
+         matches(connection_kind(model.profile, relationship.kind)) ||
+         matches(relationship.label) ||
          matching_elements.contains(relationship.source) ||
          matching_elements.contains(relationship.target)))
       matching.push_back(id);

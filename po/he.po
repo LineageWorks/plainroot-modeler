@@ -576,3 +576,168 @@ msgstr "תרשים זרימה"
 
 msgid "Add a start, process step, decision, or end."
 msgstr "אפשר להוסיף התחלה, שלב בתהליך, החלטה או סיום."
+
+msgid "Entity"
+msgstr "ישות"
+
+msgid "Class"
+msgstr "מחלקה"
+
+msgid "ERD view"
+msgstr "תצוגת ERD"
+
+msgid "UML class view"
+msgstr "תצוגת מחלקות UML"
+
+msgid "Association"
+msgstr "קישור"
+
+msgid "Generalization"
+msgstr "הכללה"
+
+msgid "Aggregation"
+msgstr "אגרגציה"
+
+msgid "Composition"
+msgstr "קומפוזיציה"
+
+msgid "Enter a valid member name and use a single line per field."
+msgstr "יש להזין שם איבר תקין ולהשתמש בשורה אחת בכל שדה."
+
+msgid "This name or operation signature already exists on the item."
+msgstr "השם או חתימת הפעולה כבר קיימים בפריט."
+
+msgid "A foreign-key reference must point to an existing primary-key column."
+msgstr "הפניית מפתח זר חייבת להצביע על עמודת מפתח ראשי קיימת."
+
+msgid "Choose a valid multiplicity for each end."
+msgstr "יש לבחור ריבוי תקין לכל קצה."
+
+msgid "Generalizations must be unique and cannot form an inheritance cycle."
+msgstr "הכללות חייבות להיות ייחודיות וללא מעגלי ירושה."
+
+msgid "Unspecified"
+msgstr "לא צוין"
+
+msgid "Subclass"
+msgstr "תת־מחלקה"
+
+msgid "Superclass"
+msgstr "מחלקת־על"
+
+msgid "Source cardinality"
+msgstr "עוצמת קצה המקור"
+
+msgid "Source multiplicity"
+msgstr "ריבוי בקצה המקור"
+
+msgid "Target cardinality"
+msgstr "עוצמת קצה היעד"
+
+msgid "Target multiplicity"
+msgstr "ריבוי בקצה היעד"
+
+msgid "Relationship type"
+msgstr "סוג קשר"
+
+msgid "For aggregation or composition, choose the whole as the source."
+msgstr "באגרגציה או בקומפוזיציה יש לבחור את השלם כמקור."
+
+msgid "Columns"
+msgstr "עמודות"
+
+msgid "Class members"
+msgstr "איברי המחלקה"
+
+msgid "Add column"
+msgstr "הוספת עמודה"
+
+msgid "Add attribute"
+msgstr "הוספת תכונה"
+
+msgid "Add operation"
+msgstr "הוספת פעולה"
+
+msgid "Choose a member or an add action."
+msgstr "יש לבחור איבר או פעולת הוספה."
+
+msgid "Column"
+msgstr "עמודה"
+
+msgid "Operation"
+msgstr "פעולה"
+
+msgid "Attribute"
+msgstr "תכונה"
+
+msgid "Remove"
+msgstr "הסרה"
+
+msgid "Return type"
+msgstr "טיפוס החזרה"
+
+msgid "Data type"
+msgstr "טיפוס נתונים"
+
+msgid "None"
+msgstr "ללא"
+
+msgid "Key"
+msgstr "מפתח"
+
+msgid "Primary key"
+msgstr "מפתח ראשי"
+
+msgid "Foreign key"
+msgstr "מפתח זר"
+
+msgid "Primary and foreign key"
+msgstr "מפתח ראשי וזר"
+
+msgid "Referenced entity"
+msgstr "ישות מופנית"
+
+msgid "Referenced column"
+msgstr "עמודה מופנית"
+
+msgid "Visibility"
+msgstr "נראות"
+
+msgid "Public"
+msgstr "ציבורי"
+
+msgid "Protected"
+msgstr "מוגן"
+
+msgid "Private"
+msgstr "פרטי"
+
+msgid "Package"
+msgstr "בתוך החבילה"
+
+msgid "Parameters"
+msgstr "פרמטרים"
+
+msgid "Edit columns"
+msgstr "עריכת עמודות"
+
+msgid "Edit members"
+msgstr "עריכת איברים"
+
+msgid "New ERD"
+msgstr "תרשים ישויות וקשרים חדש"
+
+msgid "New UML class diagram"
+msgstr "תרשים מחלקות UML חדש"
+
+msgid "Entity relationship diagram"
+msgstr "תרשים ישויות וקשרים"
+
+msgid "Add an entity, then use Edit properties to add columns."
+msgstr "יש להוסיף ישות, ואז להשתמש ב״עריכת מאפיינים״ להוספת עמודות."
+
+msgid "UML class diagram"
+msgstr "תרשים מחלקות UML"
+
+msgid "Add a class, then use Edit properties to add members."
+msgstr "יש להוסיף מחלקה, ואז להשתמש ב״עריכת מאפיינים״ להוספת איברים."

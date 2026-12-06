@@ -167,11 +167,31 @@ Node make_node(Id id, const Element &element, Point position,
     node.labels.push_back(std::move(label));
   };
   add(element.name, LabelRole::title);
-  add(std::string(kind_label(element.kind)), LabelRole::detail);
-  add(element.technology, LabelRole::detail);
-  add(element.description, LabelRole::detail);
+  const bool structural = element.kind == ElementKind::entity ||
+                          element.kind == ElementKind::uml_class;
+  if (structural) {
+    const auto compartment = [&](bool operations) {
+      const auto belongs = [operations](const Member &member) {
+        return (member.kind == MemberKind::operation) == operations;
+      };
+      if (!std::ranges::any_of(element.members, belongs))
+        return;
+      node.dividers.push_back(next_y + 3);
+      next_y += 9;
+      for (const auto &member : element.members)
+        if (belongs(member))
+          add(member_signature(member), LabelRole::detail);
+    };
+    compartment(false);
+    compartment(true);
+  } else {
+    add(std::string(kind_label(element.kind)), LabelRole::detail);
+    add(element.technology, LabelRole::detail);
+    add(element.description, LabelRole::detail);
+  }
   node.box.height = next_y + node_padding - position.y - 3;
-  if (is_flowchart_node(element.kind)) {
+  if (element.kind == ElementKind::start || element.kind == ElementKind::process ||
+      element.kind == ElementKind::decision || element.kind == ElementKind::end) {
     const bool diamond = element.kind == ElementKind::decision;
     const bool terminal = element.kind == ElementKind::start || element.kind == ElementKind::end;
     const double extra_width = diamond ? node.box.width * 0.8 : terminal ? 32 : 0;
@@ -183,6 +203,9 @@ Node make_node(Id id, const Element &element, Point position,
       label.box.y += extra_height / 2;
     }
   }
+  if (structural && !node.labels.empty())
+    node.labels.front().box.x = node.box.x +
+        (node.box.width - node.labels.front().box.width) / 2;
   return node;
 }
 
@@ -328,9 +351,43 @@ Scene make_scene(const Model &model, Id id, const MeasureLabel &measure,
     }
     if (!label.text.empty())
       scene.bounds = unite(scene.bounds, pad(label.box, label_padding));
-    auto head = arrowhead(path);
-    scene.edges.push_back({relationship_id, std::move(path), route.bends,
-                           std::move(label), stroke_bounds, std::move(head)});
+    Edge edge{relationship_id, std::move(path), route.bends, std::move(label),
+              stroke_bounds, {}, relationship.kind};
+    if (!has_members(model.profile)) {
+      edge.arrowhead = arrowhead(edge.path);
+    } else if (model.profile == Profile::erd) {
+      edge.cardinalities = {relationship.source_multiplicity,
+                            relationship.target_multiplicity};
+    } else {
+      const auto add_end_label = [&](Multiplicity value, Point tip, Point inward) {
+        if (value == Multiplicity::unspecified)
+          return;
+        const auto size = distance(tip, inward);
+        if (size < 0.01)
+          return;
+        const auto unit = (inward - tip) * (1 / size);
+        Point across{-unit.y, unit.x};
+        if (across.y > 0 || (across.y == 0 && across.x < 0))
+          across = across * -1;
+        auto end_label = place_label(multiplicity_key(value), LabelRole::relationship,
+                                     {}, measure);
+        const auto label_center = tip + unit * std::min(27.0, size / 3) +
+            across * (std::abs(across.x) * end_label.box.width / 2 +
+                      std::abs(across.y) * end_label.box.height / 2 + 8);
+        end_label.box.x = label_center.x;
+        end_label.box.y = label_center.y;
+        end_label.box.x -= end_label.box.width / 2;
+        end_label.box.y -= end_label.box.height / 2;
+        end_label.box = clear_endpoints(end_label.box, boxes.at(relationship.source),
+                                       boxes.at(relationship.target));
+        scene.bounds = unite(scene.bounds, pad(end_label.box, label_padding));
+        edge.end_labels.push_back(std::move(end_label));
+      };
+      add_end_label(relationship.source_multiplicity, edge.path.front(), edge.path[1]);
+      add_end_label(relationship.target_multiplicity, edge.path.back(),
+                    edge.path[edge.path.size() - 2]);
+    }
+    scene.edges.push_back(std::move(edge));
   }
   return scene;
 }
@@ -351,6 +408,10 @@ std::optional<Hit> Scene::pick(const Camera &camera, Point screen_position,
     for (auto edge = edges.rbegin(); edge != edges.rend(); ++edge) {
       if (!edge->label.text.empty() && pad(edge->label.box, label_padding).contains(point))
         return Hit{HitKind::label, edge->id};
+      if (std::ranges::any_of(edge->end_labels, [&](const Label &label) {
+            return pad(label.box, label_padding).contains(point);
+          }))
+        return Hit{HitKind::edge, edge->id};
     }
   }
   for (auto node = nodes.rbegin(); node != nodes.rend(); ++node) {

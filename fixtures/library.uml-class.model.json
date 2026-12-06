@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "profile": "uml-class",
+  "profileVersion": 1,
+  "documentId": "library.uml-class",
+  "nextId": 7,
+  "elements": [
+    {
+      "id": 1,
+      "kind": "class",
+      "parent": 0,
+      "name": "Library",
+      "description": "",
+      "technology": "",
+      "members": [
+        {
+          "kind": "attribute",
+          "name": "name",
+          "type": "String",
+          "visibility": "private",
+          "parameters": ""
+        },
+        {
+          "kind": "operation",
+          "name": "checkout",
+          "type": "Loan",
+          "visibility": "public",
+          "parameters": "id : UUID"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "kind": "class",
+      "parent": 0,
+      "name": "Loan",
+      "description": "",
+      "technology": "",
+      "members": [
+        {
+          "kind": "attribute",
+          "name": "due",
+          "type": "Date",
+          "visibility": "public",
+          "parameters": ""
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "kind": "class",
+      "parent": 0,
+      "name": "DigitalLoan",
+      "description": "",
+      "technology": "",
+      "members": [
+        {
+          "kind": "operation",
+          "name": "renew",
+          "type": "Boolean",
+          "visibility": "public",
+          "parameters": ""
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": 4,
+      "source": 1,
+      "target": 2,
+      "label": "Manages",
+      "technology": "",
+      "kind": "composition",
+      "sourceMultiplicity": "1",
+      "targetMultiplicity": "0..*"
+    },
+    {
+      "id": 5,
+      "source": 3,
+      "target": 2,
+      "label": "",
+      "technology": "",
+      "kind": "generalization",
+      "sourceMultiplicity": "",
+      "targetMultiplicity": ""
+    }
+  ],
+  "views": [
+    {
+      "id": 6,
+      "kind": "uml-class",
+      "system": 0,
+      "title": "Library checkouts",
+      "placements": [
+        {
+          "element": 1,
+          "position": [
+            0,
+            0
+          ]
+        },
+        {
+          "element": 2,
+          "position": [
+            440,
+            0
+          ]
+        },
+        {
+          "element": 3,
+          "position": [
+            440,
+            220
+          ]
+        }
+      ],
+      "routes": [
+        {
+          "relationship": 4,
+          "bends": [],
+          "labelOffset": [
+            0,
+            0
+          ]
+        },
+        {
+          "relationship": 5,
+          "bends": [],
+          "labelOffset": [
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

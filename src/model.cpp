@@ -7,6 +7,7 @@
 #include <limits>
 #include <set>
 #include <stdexcept>
+#include <tuple>
 #include <utility>
 
 namespace plainroot::modeler {
@@ -194,6 +195,16 @@ DeletionImpact deletion_impact(const Model &model, Id id) {
   return impact;
 }
 
+const char *profile_key(Profile profile) {
+  switch (profile) {
+  case Profile::c4: return "c4";
+  case Profile::flowchart: return "flowchart";
+  case Profile::erd: return "erd";
+  case Profile::uml_class: return "uml-class";
+  }
+  return "";
+}
+
 const char *element_kind_key(ElementKind kind) {
   switch (kind) {
   case ElementKind::person: return "person";
@@ -203,6 +214,8 @@ const char *element_kind_key(ElementKind kind) {
   case ElementKind::process: return "process";
   case ElementKind::decision: return "decision";
   case ElementKind::end: return "end";
+  case ElementKind::entity: return "entity";
+  case ElementKind::uml_class: return "class";
   }
   return "";
 }
@@ -212,13 +225,177 @@ const char *view_kind_key(ViewKind kind) {
   case ViewKind::context: return "context";
   case ViewKind::container: return "container";
   case ViewKind::flowchart: return "flowchart";
+  case ViewKind::erd: return "erd";
+  case ViewKind::uml_class: return "uml-class";
   }
   return "";
 }
 
+const char *member_kind_key(MemberKind kind) {
+  switch (kind) {
+  case MemberKind::column: return "column";
+  case MemberKind::primary_key: return "primary";
+  case MemberKind::foreign_key: return "foreign";
+  case MemberKind::primary_foreign_key: return "primary-foreign";
+  case MemberKind::attribute: return "attribute";
+  case MemberKind::operation: return "operation";
+  }
+  return "";
+}
+
+const char *visibility_key(Visibility visibility) {
+  switch (visibility) {
+  case Visibility::unspecified: return "unspecified";
+  case Visibility::public_: return "public";
+  case Visibility::protected_: return "protected";
+  case Visibility::private_: return "private";
+  case Visibility::package: return "package";
+  }
+  return "";
+}
+
+const char *relationship_kind_key(RelationshipKind kind) {
+  switch (kind) {
+  case RelationshipKind::link: return "link";
+  case RelationshipKind::association: return "association";
+  case RelationshipKind::generalization: return "generalization";
+  case RelationshipKind::aggregation: return "aggregation";
+  case RelationshipKind::composition: return "composition";
+  }
+  return "";
+}
+
+const char *multiplicity_key(Multiplicity value) {
+  switch (value) {
+  case Multiplicity::unspecified: return "";
+  case Multiplicity::zero_or_one: return "0..1";
+  case Multiplicity::one: return "1";
+  case Multiplicity::zero_or_many: return "0..*";
+  case Multiplicity::one_or_many: return "1..*";
+  }
+  return "";
+}
+
+std::string member_signature(const Member &member) {
+  std::string text;
+  switch (member.kind) {
+  case MemberKind::primary_key: text = "PK  "; break;
+  case MemberKind::foreign_key: text = "FK  "; break;
+  case MemberKind::primary_foreign_key: text = "PK/FK  "; break;
+  default: break;
+  }
+  switch (member.visibility) {
+  case Visibility::public_: text += "+ "; break;
+  case Visibility::protected_: text += "# "; break;
+  case Visibility::private_: text += "- "; break;
+  case Visibility::package: text += "~ "; break;
+  case Visibility::unspecified: break;
+  }
+  text += member.name;
+  if (member.kind == MemberKind::operation)
+    text += "(" + member.parameters + ")";
+  if (!member.type.empty())
+    text += " : " + member.type;
+  return text;
+}
+
+namespace {
+
+std::optional<Profile> kind_profile(ElementKind kind) {
+  switch (kind) {
+  case ElementKind::person:
+  case ElementKind::system:
+  case ElementKind::container: return Profile::c4;
+  case ElementKind::start:
+  case ElementKind::process:
+  case ElementKind::decision:
+  case ElementKind::end: return Profile::flowchart;
+  case ElementKind::entity: return Profile::erd;
+  case ElementKind::uml_class: return Profile::uml_class;
+  }
+  return std::nullopt;
+}
+
+std::optional<Profile> kind_profile(ViewKind kind) {
+  switch (kind) {
+  case ViewKind::context:
+  case ViewKind::container: return Profile::c4;
+  case ViewKind::flowchart: return Profile::flowchart;
+  case ViewKind::erd: return Profile::erd;
+  case ViewKind::uml_class: return Profile::uml_class;
+  }
+  return std::nullopt;
+}
+
+std::optional<Problem> validate_members(const std::vector<Member> &members,
+                                        Profile profile) {
+  if (!has_members(profile) && !members.empty())
+    return Problem::invalid_member;
+  if (members.size() > maximum_members_per_element)
+    return Problem::size_limit;
+  using Signature = std::tuple<bool, std::string_view, std::string_view>;
+  std::set<Signature> names;
+  for (const auto &member : members) {
+    const bool entity = profile == Profile::erd;
+    const bool operation = member.kind == MemberKind::operation;
+    const bool uml_member = operation || member.kind == MemberKind::attribute;
+    if (!*member_kind_key(member.kind) || !*visibility_key(member.visibility) ||
+        entity == uml_member ||
+        (entity && member.visibility != Visibility::unspecified) ||
+        (!operation && !member.parameters.empty()) ||
+        !valid_text(member.name, maximum_title_bytes, true) ||
+        !valid_text(member.type, maximum_title_bytes, false) ||
+        !valid_text(member.parameters, maximum_title_bytes, false) ||
+        member.name.find_first_of("\r\n\t") != std::string::npos ||
+        member.type.find_first_of("\r\n\t") != std::string::npos ||
+        member.parameters.find_first_of("\r\n\t") != std::string::npos)
+      return Problem::invalid_member;
+    if (!names.emplace(operation, member.name, member.parameters).second)
+      return Problem::duplicate_member;
+    if (member.reference &&
+        (member.kind != MemberKind::foreign_key && member.kind != MemberKind::primary_foreign_key))
+      return Problem::invalid_key_reference;
+  }
+  return std::nullopt;
+}
+
+// Walk the inheritance graph iteratively so long hierarchies stay bounded.
+std::optional<Id> inheritance_cycle(const Model &model) {
+  std::map<Id, std::vector<Id>> parents;
+  std::map<Id, std::size_t> incoming;
+  for (const auto &[id, edge] : model.relationships) {
+    if (edge.kind != RelationshipKind::generalization)
+      continue;
+    parents[edge.source].push_back(edge.target);
+    incoming.try_emplace(edge.source, 0);
+    ++incoming[edge.target];
+  }
+  std::vector<Id> pending;
+  for (const auto &[node, count] : incoming)
+    if (!count)
+      pending.push_back(node);
+  while (!pending.empty()) {
+    const auto node = pending.back();
+    pending.pop_back();
+    for (auto parent : parents[node])
+      if (--incoming.at(parent) == 0)
+        pending.push_back(parent);
+  }
+  for (const auto &[id, edge] : model.relationships)
+    if (edge.kind == RelationshipKind::generalization &&
+        incoming.at(edge.source) && incoming.at(edge.target))
+      return id;
+  return std::nullopt;
+}
+
+} // namespace
+
 bool in_scope(const View &view, Id id, const Element &element) {
-  if (view.kind == ViewKind::flowchart)
-    return is_flowchart_node(element.kind);
+  const auto profile = kind_profile(view.kind);
+  if (!profile || kind_profile(element.kind) != profile)
+    return false;
+  if (*profile != Profile::c4)
+    return true;
   if (view.kind == ViewKind::context)
     return element.kind != ElementKind::container;
   return id != view.system && (element.kind != ElementKind::container ||
@@ -244,6 +421,8 @@ std::vector<AuthoringWarning> completeness_warnings(const Model &model) {
         result.push_back({id, AuthoringField::decision_branches});
     return result;
   }
+  if (model.profile != Profile::c4)
+    return result;
   for (const auto &[id, element] : model.elements) {
     if (blank(element.description))
       result.push_back({id, AuthoringField::description});
@@ -271,11 +450,12 @@ std::optional<Issue> validate(const Model &model) {
     return Issue{Problem::size_limit};
   if (model.next_id == 0)
     return Issue{Problem::invalid_id};
-  if (model.profile != Profile::c4 && model.profile != Profile::flowchart)
+  if (!*profile_key(model.profile))
     return Issue{Problem::invalid_document};
   const bool flowchart = model.profile == Profile::flowchart;
 
   std::set<Id> ids;
+  std::size_t member_count = 0;
   const auto unique_id = [&](Id id) {
     return id != 0 && id < model.next_id && ids.insert(id).second;
   };
@@ -286,8 +466,13 @@ std::optional<Issue> validate(const Model &model) {
         !valid_text(element.description, maximum_description_bytes, false) ||
         !valid_text(element.technology, maximum_title_bytes, false))
       return Issue{Problem::invalid_text, id};
-    if (flowchart != is_flowchart_node(element.kind))
+    if (kind_profile(element.kind) != model.profile)
       return Issue{Problem::invalid_kind, id};
+    if (auto problem = validate_members(element.members, model.profile))
+      return Issue{*problem, id};
+    member_count += element.members.size();
+    if (member_count > maximum_members)
+      return Issue{Problem::size_limit, id};
     switch (element.kind) {
     case ElementKind::person:
     case ElementKind::system:
@@ -295,6 +480,8 @@ std::optional<Issue> validate(const Model &model) {
     case ElementKind::process:
     case ElementKind::decision:
     case ElementKind::end:
+    case ElementKind::entity:
+    case ElementKind::uml_class:
       if (element.parent != 0)
         return Issue{Problem::invalid_parent, id};
       break;
@@ -309,7 +496,24 @@ std::optional<Issue> validate(const Model &model) {
       return Issue{Problem::invalid_kind, id};
     }
   }
+  if (model.profile == Profile::erd) {
+    for (const auto &[id, element] : model.elements)
+      for (const auto &column : element.members) {
+        if (!column.reference)
+          continue;
+        const auto &reference = *column.reference;
+        const auto target = model.elements.find(reference.entity);
+        if (target == model.elements.end() ||
+            !std::ranges::any_of(target->second.members, [&](const Member &key) {
+              return key.name == reference.column &&
+                     (key.kind == MemberKind::primary_key ||
+                      key.kind == MemberKind::primary_foreign_key);
+            }))
+          return Issue{Problem::invalid_key_reference, id};
+      }
+  }
   std::map<Id, std::set<std::string_view>> branch_labels;
+  std::set<std::pair<Id, Id>> generalizations;
   for (const auto &[id, relationship] : model.relationships) {
     if (!unique_id(id))
       return Issue{Problem::invalid_id, id};
@@ -317,9 +521,29 @@ std::optional<Issue> validate(const Model &model) {
     const auto target = model.elements.find(relationship.target);
     if (source == model.elements.end() || target == model.elements.end())
       return Issue{Problem::missing_endpoint, id};
-    if (!valid_text(relationship.label, maximum_title_bytes, !flowchart) ||
+    if (!valid_text(relationship.label, maximum_title_bytes,
+                    model.profile == Profile::c4) ||
         !valid_text(relationship.technology, maximum_title_bytes, false))
       return Issue{Problem::invalid_text, id};
+    const bool uml = model.profile == Profile::uml_class;
+    const bool generic_link = relationship.kind == RelationshipKind::link;
+    if (!*relationship_kind_key(relationship.kind) ||
+        (uml ? generic_link : !generic_link))
+      return Issue{Problem::invalid_kind, id};
+    const bool generalization = relationship.kind == RelationshipKind::generalization;
+    const auto valid_end = [&](Multiplicity end) {
+      if (model.profile == Profile::erd)
+        return *multiplicity_key(end) != '\0';
+      if (uml && !generalization)
+        return end == Multiplicity::unspecified || *multiplicity_key(end);
+      return end == Multiplicity::unspecified;
+    };
+    if (!valid_end(relationship.source_multiplicity) ||
+        !valid_end(relationship.target_multiplicity))
+      return Issue{Problem::invalid_multiplicity, id};
+    if (generalization && !generalizations.emplace(relationship.source,
+                                                     relationship.target).second)
+      return Issue{Problem::invalid_generalization, id};
     if (flowchart && (source->second.kind == ElementKind::end ||
                       target->second.kind == ElementKind::start))
       return Issue{Problem::invalid_transition, id};
@@ -333,18 +557,20 @@ std::optional<Issue> validate(const Model &model) {
         return Issue{Problem::invalid_decision_branches, id};
     }
   }
+  if (!generalizations.empty())
+    if (const auto cycle = inheritance_cycle(model))
+      return Issue{Problem::invalid_generalization, *cycle};
   std::size_t placement_count = 0;
   std::size_t route_count = 0;
   std::size_t point_count = 0;
   for (const auto &[id, view] : model.views) {
     if (!unique_id(id))
       return Issue{Problem::invalid_id, 0, id};
-    if (flowchart ? view.kind != ViewKind::flowchart
-                  : view.kind != ViewKind::context && view.kind != ViewKind::container)
+    if (kind_profile(view.kind) != model.profile)
       return Issue{Problem::invalid_kind, 0, id};
     const auto system = model.elements.find(view.system);
-    if (flowchart ? view.system != 0 : system == model.elements.end() ||
-                                          system->second.kind != ElementKind::system)
+    if (model.profile != Profile::c4 ? view.system != 0
+        : system == model.elements.end() || system->second.kind != ElementKind::system)
       return Issue{Problem::invalid_scope, view.system, id};
     if (!valid_text(view.title, maximum_title_bytes, true))
       return Issue{Problem::invalid_text, 0, id};

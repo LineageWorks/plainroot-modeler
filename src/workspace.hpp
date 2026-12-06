@@ -89,6 +89,8 @@ private:
   void show_file_menu();
   void new_model();
   void new_flowchart();
+  void new_erd();
+  void new_uml_class();
   void new_document(Profile profile);
   void open_model();
   void save_model();
@@ -113,12 +115,19 @@ private:
   void add_process();
   void add_decision();
   void add_end();
+  void add_entity();
+  void add_class();
   void add_element(ElementKind kind);
   void add_context_view();
   void add_container_view();
-  void add_flowchart_view();
+  void add_standalone_view();
   void add_view(ViewKind kind);
   void add_relationship();
+  void add_association();
+  void add_generalization();
+  void edit_structural_relationship(std::optional<Id> id, RelationshipKind kind);
+  void show_members(Id id);
+  void edit_member(Id id, std::optional<std::size_t> index, MemberKind kind);
   std::vector<Choice>
   element_choices(std::optional<ElementKind> kind = std::nullopt) const;
   void edit_selection();
@@ -217,6 +226,8 @@ private:
   plainroot_ui_widget *redo_{};
   plainroot_ui_widget *add_menu_{};
   plainroot_ui_widget *flowchart_add_menu_{};
+  plainroot_ui_widget *erd_add_menu_{};
+  plainroot_ui_widget *uml_add_menu_{};
   plainroot_ui_widget *file_menu_{};
   std::string path_;
   std::string saved_bytes_;

@@ -43,6 +43,16 @@ const char *problem_message(Problem problem) {
     return _("A transition cannot enter a start or leave an end.");
   case Problem::invalid_decision_branches:
     return _("A decision can have at most two branches with different labels.");
+  case Problem::invalid_member:
+    return _("Enter a valid member name and use a single line per field.");
+  case Problem::duplicate_member:
+    return _("This name or operation signature already exists on the item.");
+  case Problem::invalid_key_reference:
+    return _("A foreign-key reference must point to an existing primary-key column.");
+  case Problem::invalid_multiplicity:
+    return _("Choose a valid multiplicity for each end.");
+  case Problem::invalid_generalization:
+    return _("Generalizations must be unique and cannot form an inheritance cycle.");
   case Problem::invalid_parent:
     return _("Choose a software system for this container.");
   case Problem::invalid_position:
@@ -209,7 +219,9 @@ bool Workspace::build_tools(plainroot_ui_widget *toolbar) {
   more_menu_ = plainroot_ui_menu_create_v1(context_, more_action_, 0);
   add_menu_ = plainroot_ui_menu_create_v1(context_, add_button, 0);
   flowchart_add_menu_ = plainroot_ui_menu_create_v1(context_, add_button, 0);
-  if (!more_menu_ || !add_menu_ || !flowchart_add_menu_)
+  erd_add_menu_ = plainroot_ui_menu_create_v1(context_, add_button, 0);
+  uml_add_menu_ = plainroot_ui_menu_create_v1(context_, add_button, 0);
+  if (!more_menu_ || !add_menu_ || !flowchart_add_menu_ || !erd_add_menu_ || !uml_add_menu_)
     return false;
   undo_item_ = menu_item(more_menu_, _("Undo"), &Workspace::undo);
   redo_item_ = menu_item(more_menu_, _("Redo"), &Workspace::redo);
@@ -239,7 +251,16 @@ bool Workspace::build_tools(plainroot_ui_widget *toolbar) {
          menu_item(flowchart_add_menu_, _("Decision"), &Workspace::add_decision) &&
          menu_item(flowchart_add_menu_, _("End"), &Workspace::add_end) &&
          menu_item(flowchart_add_menu_, _("Transition"), &Workspace::add_relationship) &&
-         menu_item(flowchart_add_menu_, _("Flowchart view"), &Workspace::add_flowchart_view);
+         menu_item(flowchart_add_menu_, view_name(ViewKind::flowchart),
+                   &Workspace::add_standalone_view) &&
+         menu_item(erd_add_menu_, kind_name(ElementKind::entity), &Workspace::add_entity) &&
+         menu_item(erd_add_menu_, _("Relationship"), &Workspace::add_relationship) &&
+         menu_item(erd_add_menu_, view_name(ViewKind::erd), &Workspace::add_standalone_view) &&
+         menu_item(uml_add_menu_, kind_name(ElementKind::uml_class), &Workspace::add_class) &&
+         menu_item(uml_add_menu_, _("Association"), &Workspace::add_association) &&
+         menu_item(uml_add_menu_, _("Generalization"), &Workspace::add_generalization) &&
+         menu_item(uml_add_menu_, view_name(ViewKind::uml_class),
+                   &Workspace::add_standalone_view);
 }
 
 void Workspace::update_toolbar(bool compact) {
@@ -309,7 +330,7 @@ void Workspace::update_inspector() {
   }
   if (is_relationship) {
     text(selection_, connection_name(model, relationship->second));
-    text(kind_, connection_kind(model.profile));
+    text(kind_, connection_kind(model.profile, relationship->second.kind));
     const auto endpoints = relationship_endpoints(model, relationship->second);
     plainroot_ui_rich_text_clear_v1(endpoints_);
     plainroot_ui_rich_text_append_v1(
@@ -389,8 +410,14 @@ bool Workspace::apply(std::span<const Command> commands) {
 }
 
 void Workspace::show_add_menu() {
-  const bool flowchart = document_.model().profile == Profile::flowchart;
-  plainroot_ui_menu_set_open_v1(flowchart ? flowchart_add_menu_ : add_menu_, 1);
+  plainroot_ui_widget *menu{};
+  switch (document_.model().profile) {
+  case Profile::c4: menu = add_menu_; break;
+  case Profile::flowchart: menu = flowchart_add_menu_; break;
+  case Profile::erd: menu = erd_add_menu_; break;
+  case Profile::uml_class: menu = uml_add_menu_; break;
+  }
+  plainroot_ui_menu_set_open_v1(menu, 1);
   redraw();
 }
 
@@ -503,6 +530,8 @@ void Workspace::add_start() { add_element(ElementKind::start); }
 void Workspace::add_process() { add_element(ElementKind::process); }
 void Workspace::add_decision() { add_element(ElementKind::decision); }
 void Workspace::add_end() { add_element(ElementKind::end); }
+void Workspace::add_entity() { add_element(ElementKind::entity); }
+void Workspace::add_class() { add_element(ElementKind::uml_class); }
 
 void Workspace::add_element(ElementKind kind) {
   const auto create = [this, kind](Form &input) {
@@ -535,11 +564,14 @@ void Workspace::add_element(ElementKind kind) {
 void Workspace::add_context_view() { add_view(ViewKind::context); }
 void Workspace::add_container_view() { add_view(ViewKind::container); }
 
-void Workspace::add_flowchart_view() {
-  form(_("Flowchart view"), {}, _("Create"), {{_("Title"), "", 512}},
-       [this](Form &input) {
+void Workspace::add_standalone_view() {
+  const auto kind = standalone_view_kind(document_.model().profile);
+  if (!kind)
+    return;
+  form(view_name(*kind), {}, _("Create"), {{_("Title"), "", 512}},
+       [this, kind = *kind](Form &input) {
          const auto id = document_.next_id();
-         if (!apply(PutView{id, {ViewKind::flowchart, 0, input.get(0), {}, {}}}))
+         if (!apply(PutView{id, {kind, 0, input.get(0), {}, {}}}))
            return input.fail(problem_message(issue_->problem));
          set_view(id);
          plainroot_ui_tree_set_selected_v1(tree_, id);
@@ -568,6 +600,10 @@ void Workspace::add_view(ViewKind kind) {
 }
 
 void Workspace::add_relationship() {
+  if (document_.model().profile == Profile::erd) {
+    edit_structural_relationship(std::nullopt, RelationshipKind::link);
+    return;
+  }
   const auto choices = element_choices();
   const auto profile = document_.model().profile;
   const auto create = [this, profile](Form &input) {
@@ -596,11 +632,213 @@ void Workspace::add_relationship() {
          {source, target, label, {_("Technology"), "", 512}}, create);
 }
 
+void Workspace::add_association() {
+  edit_structural_relationship(std::nullopt, RelationshipKind::association);
+}
+
+void Workspace::add_generalization() {
+  edit_structural_relationship(std::nullopt, RelationshipKind::generalization);
+}
+
+void Workspace::edit_structural_relationship(std::optional<Id> id,
+                                              RelationshipKind kind) {
+  const auto profile = document_.model().profile;
+  const bool erd = profile == Profile::erd;
+  const bool inheritance = kind == RelationshipKind::generalization;
+  Relationship current{selected_, 0, {}, {}, kind};
+  if (id)
+    current = document_.model().relationships.at(*id);
+  else if (erd) {
+    current.source_multiplicity = Multiplicity::one;
+    current.target_multiplicity = Multiplicity::zero_or_many;
+  }
+
+  const auto multiplicities = [&] {
+    std::vector<Choice> result;
+    if (!erd)
+      result.push_back({1, _("Unspecified")});
+    for (auto value : {Multiplicity::zero_or_one, Multiplicity::one,
+                       Multiplicity::zero_or_many, Multiplicity::one_or_many})
+      result.push_back({static_cast<Id>(value) + 1, multiplicity_key(value)});
+    return result;
+  }();
+  const auto nodes = element_choices();
+  const FormField source{inheritance ? _("Subclass") : _("Source"), "", 0,
+                         nodes, current.source};
+  const FormField target{inheritance ? _("Superclass") : _("Target"), "", 0,
+                         nodes, current.target};
+  const FormField label{_("Relationship label"), current.label, 512};
+  const FormField source_end{erd ? _("Source cardinality") : _("Source multiplicity"),
+                             "", 0, multiplicities,
+                             static_cast<Id>(current.source_multiplicity) + 1};
+  const FormField target_end{erd ? _("Target cardinality") : _("Target multiplicity"),
+                             "", 0, multiplicities,
+                             static_cast<Id>(current.target_multiplicity) + 1};
+  const FormField relation_type{_("Relationship type"), "", 0,
+      {{static_cast<Id>(RelationshipKind::association), _("Association")},
+       {static_cast<Id>(RelationshipKind::aggregation), _("Aggregation")},
+       {static_cast<Id>(RelationshipKind::composition), _("Composition")}},
+      static_cast<Id>(kind)};
+  const auto submit = [this, id, current, inheritance, erd,
+                       revision = document_.revision()](Form &input) {
+    if (document_.revision() != revision)
+      return input.fail(problem_message(Problem::stale_revision));
+    auto relationship = current;
+    if (!id) {
+      relationship.source = input.choice(0);
+      relationship.target = input.choice(1);
+    }
+    std::size_t field = id ? 0 : 2;
+    relationship.label = input.get(field++);
+    if (!inheritance) {
+      relationship.source_multiplicity = static_cast<Multiplicity>(input.choice(field++) - 1);
+      relationship.target_multiplicity = static_cast<Multiplicity>(input.choice(field++) - 1);
+      if (!erd && input.choice(field))
+        relationship.kind = static_cast<RelationshipKind>(input.choice(field));
+    }
+    const auto item = id.value_or(document_.next_id());
+    std::vector<Command> commands{PutRelationship{item, relationship}};
+    const auto view = document_.model().views.find(view_);
+    if (!id && view != document_.model().views.end() &&
+        view->second.placements.contains(relationship.source) &&
+        view->second.placements.contains(relationship.target))
+      commands.emplace_back(ShowRelationship{view_, item, {}});
+    if (!apply(commands))
+      return input.fail(problem_message(issue_->problem));
+    select(item, false);
+    return true;
+  };
+  const auto *title = connection_kind(profile, kind);
+  const auto *action = id ? _("Apply") : _("Create");
+  const std::string explanation = id ? describe_shared_edit(document_.model(), *id)
+      : erd || inheritance ? "" : _("For aggregation or composition, choose the whole as the source.");
+  if (id && inheritance)
+    form(title, explanation, action, {label}, submit, {}, true);
+  else if (inheritance)
+    form(title, explanation, action, {source, target, label}, submit);
+  else if (id && erd)
+    form(title, explanation, action, {label, source_end, target_end}, submit, {}, true);
+  else if (erd)
+    form(title, explanation, action, {source, target, label, source_end, target_end}, submit);
+  else if (id)
+    form(title, explanation, action, {label, source_end, target_end, relation_type}, submit,
+         {}, true);
+  else
+    form(title, explanation, action, {source, target, label, source_end, target_end, relation_type},
+         submit, {}, true);
+}
+
+void Workspace::show_members(Id id) {
+  const auto &model = document_.model();
+  const auto element = model.elements.find(id);
+  if (element == model.elements.end() || !has_members(model.profile))
+    return;
+  const bool erd = model.profile == Profile::erd;
+  const auto *title = erd ? _("Columns") : _("Class members");
+  constexpr Id first_member = 3;
+  std::vector<Choice> choices{{1, erd ? _("Add column") : _("Add attribute")}};
+  if (!erd)
+    choices.push_back({2, _("Add operation")});
+  const auto &members = element->second.members;
+  for (std::size_t index = 0; index < members.size(); ++index)
+    choices.push_back({static_cast<Id>(index) + first_member, member_signature(members[index])});
+  form(title, element->second.name, _("Continue"),
+       {{.caption = title, .initial = "", .maximum = 0, .choices = std::move(choices),
+         .chosen = 1, .list = true, .initial_focus = true}},
+       [this, id, erd, revision = document_.revision()](Form &input) {
+         if (document_.revision() != revision)
+           return input.fail(problem_message(Problem::stale_revision));
+         const auto choice = input.choice(0);
+         if (!choice)
+           return input.fail(_("Choose a member or an add action."));
+         input.after = [this, id, erd, choice] {
+           if (choice < first_member)
+             edit_member(id, std::nullopt, choice == 2 ? MemberKind::operation
+                                           : erd ? MemberKind::column : MemberKind::attribute);
+           else {
+             const auto index = choice - first_member;
+             edit_member(id, index, document_.model().elements.at(id).members.at(index).kind);
+           }
+         };
+         return true;
+       }, {}, true);
+}
+
+void Workspace::edit_member(Id id, std::optional<std::size_t> index, MemberKind kind) {
+  const auto &model = document_.model();
+  const bool erd = model.profile == Profile::erd;
+  const bool operation = kind == MemberKind::operation;
+  const auto &element = model.elements.at(id);
+  const Member member = index ? element.members.at(*index) : Member{kind, {}, {}, {}, {}};
+  const auto *title = erd ? _("Column") : operation ? _("Operation") : _("Attribute");
+  const auto revision = document_.revision();
+  const auto update = [this, id, index, revision](Form &input, std::optional<Member> value) {
+    if (document_.revision() != revision)
+      return input.fail(problem_message(Problem::stale_revision));
+    auto changed = document_.model().elements.at(id);
+    if (index && value)
+      changed.members.at(*index) = std::move(*value);
+    else if (index)
+      changed.members.erase(changed.members.begin() + *index);
+    else
+      changed.members.push_back(std::move(*value));
+    if (!apply(PutElement{id, std::move(changed)}))
+      return input.fail(problem_message(issue_->problem));
+    input.after = [this, id] { show_members(id); };
+    return true;
+  };
+  const auto save = [update, erd, operation, kind](Form &input) {
+    Member value{kind, input.get(0), input.get(1), Visibility::unspecified, {}};
+    if (erd) {
+      value.kind = static_cast<MemberKind>(input.choice(2) - 1);
+      const auto target = input.choice(3);
+      auto column = input.get(4);
+      if (target || !column.empty())
+        value.reference = ColumnReference{target, std::move(column)};
+    } else {
+      value.visibility = static_cast<Visibility>(input.choice(2) - 1);
+      if (operation)
+        value.parameters = input.get(3);
+    }
+    return update(input, std::move(value));
+  };
+  std::vector<AlternateAction> actions;
+  if (index)
+    actions.push_back({_("Remove"), [update](Form &input) {
+      return update(input, std::nullopt);
+    }});
+  const FormField name{_("Name"), member.name, 512};
+  const FormField type{operation ? _("Return type") : _("Data type"), member.type, 512};
+  if (erd) {
+    auto entities = element_choices(ElementKind::entity);
+    entities.insert(entities.begin(), {0, _("None")});
+    const auto target = member.reference ? member.reference->entity : 0;
+    const auto column = member.reference ? member.reference->column : std::string{};
+    form(title, {}, _("Apply"),
+         {name, type, {_("Key"), "", 0,
+          {{1, _("None")}, {2, _("Primary key")}, {3, _("Foreign key")},
+           {4, _("Primary and foreign key")}}, static_cast<Id>(member.kind) + 1},
+          {_("Referenced entity"), "", 0, std::move(entities), target},
+          {_("Referenced column"), column, 512}},
+         save, std::move(actions));
+  } else {
+    const FormField visibility{_("Visibility"), "", 0,
+        {{1, _("Unspecified")}, {2, _("Public")}, {3, _("Protected")},
+         {4, _("Private")}, {5, _("Package")}}, static_cast<Id>(member.visibility) + 1};
+    if (operation)
+      form(title, {}, _("Apply"), {name, type, visibility, {_("Parameters"), member.parameters, 512}},
+           save, std::move(actions));
+    else
+      form(title, {}, _("Apply"), {name, type, visibility}, save, std::move(actions));
+  }
+}
+
 void Workspace::edit_selection() { edit_properties(std::nullopt); }
 
 void Workspace::edit_properties(std::optional<AuthoringField> focus) {
   const auto &model = document_.model();
   const bool flowchart = model.profile == Profile::flowchart;
+  const bool structural = has_members(model.profile);
   const auto id = selected_;
   const auto revision = document_.revision();
   if (const auto item = model.elements.find(id); item != model.elements.end()) {
@@ -610,19 +848,28 @@ void Workspace::edit_properties(std::optional<AuthoringField> focus) {
                                 .initial = element.description,
                                 .maximum = 4096,
                                 .initial_focus = focus == AuthoringField::description};
-    const auto save = [this, id, element, revision, flowchart](Form &input) mutable {
+    const auto save = [this, id, element, revision, c4 = model.profile == Profile::c4](Form &input) {
       if (document_.revision() != revision)
         return input.fail(problem_message(Problem::stale_revision));
       auto updated = element;
       updated.name = input.get(0);
       updated.description = input.get(1);
-      if (!flowchart)
+      if (c4)
         updated.technology = input.get(2);
       return apply(PutElement{id, std::move(updated)}) ||
              input.fail(problem_message(issue_->problem));
     };
     const auto explanation = describe_shared_edit(model, id);
-    if (flowchart)
+    if (structural) {
+      const auto label = model.profile == Profile::erd ? _("Edit columns") : _("Edit members");
+      form(_("Model properties"), explanation, _("Apply"),
+           {name, description}, save, {}, true, AlternateAction{label, [this, id, revision](Form &input) {
+             if (document_.revision() != revision)
+               return input.fail(problem_message(Problem::stale_revision));
+             input.after = [this, id] { show_members(id); };
+             return true;
+           }});
+    } else if (flowchart)
       form(_("Model properties"), explanation, _("Apply"), {name, description}, save, {}, true);
     else
       form(_("Model properties"), explanation, _("Apply"),
@@ -634,6 +881,10 @@ void Workspace::edit_properties(std::optional<AuthoringField> focus) {
   } else if (const auto relation = model.relationships.find(id);
              relation != model.relationships.end()) {
     auto relationship = relation->second;
+    if (structural) {
+      edit_structural_relationship(id, relationship.kind);
+      return;
+    }
     if (flowchart) {
       rename_item(id);
       return;
