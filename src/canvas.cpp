@@ -58,12 +58,19 @@ rendering::Rect render_rect(Rect rect) {
 rendering::Point render_point(Point point) { return {point.x, point.y}; }
 
 void card(rendering::Canvas2D &canvas, Rect rect, rendering::Color background,
-          rendering::Color border, float width) {
-  canvas.fill_rect(render_rect(rect), border);
+          rendering::Color border, float width, float radius = 0) {
+  canvas.fill_rect(render_rect(rect), border, radius);
   if (rect.width > width * 2 && rect.height > width * 2)
     canvas.fill_rect({rect.x + width, rect.y + width, rect.width - width * 2,
                       rect.height - width * 2},
-                     background);
+                     background, std::max(0.0f, radius - width));
+}
+
+void stroke_segment(rendering::Canvas2D &canvas, rendering::Point from,
+                    rendering::Point to, rendering::Color tint, float width) {
+  rendering::Path segment;
+  segment.move_to(from).line_to(to);
+  canvas.stroke_path(segment, tint, width);
 }
 
 void draw_connection(rendering::Canvas2D &canvas, const Camera &camera,
@@ -92,16 +99,27 @@ void draw_connection(rendering::Canvas2D &canvas, const Camera &camera,
   }
 
   if (edge.arrowhead) {
-    std::array<rendering::PolylinePoint, 3> head;
-    std::ranges::transform(*edge.arrowhead, head.begin(), vertex);
-    canvas.stroke_polyline(head, width);
+    if (edge.kind == RelationshipKind::sequence_flow ||
+        edge.kind == RelationshipKind::default_sequence_flow) {
+      const auto &head = *edge.arrowhead;
+      rendering::Path marker;
+      marker.move_to(render_point(camera.project(head[0])))
+          .line_to(render_point(camera.project(head[1])))
+          .line_to(render_point(camera.project(head[2]))).close();
+      canvas.fill_path(marker, tint);
+    } else {
+      std::array<rendering::PolylinePoint, 3> head;
+      std::ranges::transform(*edge.arrowhead, head.begin(), vertex);
+      canvas.stroke_polyline(head, width);
+    }
   }
 
   const auto decorate = [&](bool source, Multiplicity cardinality) {
     const bool triangle = !source && edge.kind == RelationshipKind::generalization;
     const bool diamond = source && (edge.kind == RelationshipKind::aggregation ||
                                     edge.kind == RelationshipKind::composition);
-    if (!triangle && !diamond && cardinality == Multiplicity::unspecified)
+    const bool default_flow = source && edge.kind == RelationshipKind::default_sequence_flow;
+    if (!triangle && !diamond && !default_flow && cardinality == Multiplicity::unspecified)
       return;
     const auto point_at = [&](std::size_t index) {
       return camera.project(edge.path[source ? index : edge.path.size() - index - 1]);
@@ -124,10 +142,12 @@ void draw_connection(rendering::Canvas2D &canvas, const Camera &camera,
                            tip.y + unit * (y * along + x * across)});
     };
     const auto line = [&](rendering::Point a, rendering::Point b) {
-      rendering::Path segment;
-      segment.move_to(a).line_to(b);
-      canvas.stroke_path(segment, tint, width);
+      stroke_segment(canvas, a, b, tint, width);
     };
+    if (default_flow) {
+      line(point(7, -6), point(13, 6));
+      return;
+    }
     if (triangle || diamond) {
       rendering::Path marker;
       marker.move_to(point(0, 0)).line_to(point(diamond ? 10 : 16, 6));
@@ -326,14 +346,20 @@ std::uint32_t DiagramCanvas::node_fill_role(ElementKind kind) {
   case ElementKind::person:
   case ElementKind::start:
   case ElementKind::end:
+  case ElementKind::start_event:
+  case ElementKind::end_event:
     return PLAINROOT_UI_COLOR_SECONDARY_CONTAINER_V3;
   case ElementKind::system:
   case ElementKind::decision:
+  case ElementKind::exclusive_gateway:
+  case ElementKind::requirement:
     return PLAINROOT_UI_COLOR_TERTIARY_CONTAINER_V3;
   case ElementKind::container:
   case ElementKind::process:
   case ElementKind::entity:
   case ElementKind::uml_class:
+  case ElementKind::task:
+  case ElementKind::part:
     return PLAINROOT_UI_COLOR_PRIMARY_CONTAINER_V3;
   }
   return PLAINROOT_UI_COLOR_SURFACE_V3;
@@ -549,16 +575,20 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands,
   for (const auto &edge : scene_.edges)
     draw_edge(edge);
   for (const auto &node : scene_.nodes) {
-    if (!intersects(node.box, visible))
+    const bool external_caption = has_external_caption(node.kind);
+    if (!intersects(node.box, visible)) {
+      if (external_caption)
+        label(node.labels.front(), foreground);
       continue;
+    }
     const auto fill = node_fill_role(node.kind);
     const auto &colors = fill == PLAINROOT_UI_COLOR_SECONDARY_CONTAINER_V3 ? person
                        : fill == PLAINROOT_UI_COLOR_TERTIARY_CONTAINER_V3 ? system
                                                                          : container;
     const auto outline = node.id == selection_ ? colors.selection : border;
-    const float weight = node.id == selection_ ? 3.0F : 1.0F;
+    float weight = node.id == selection_ ? 3.0F : 1.0F;
     const auto box = project_rect(node.box);
-    if (node.kind == ElementKind::decision) {
+    if (node.kind == ElementKind::decision || node.kind == ElementKind::exclusive_gateway) {
       const auto center = box.center();
       rendering::Path diamond;
       diamond.move_to({center.x, box.y})
@@ -568,21 +598,33 @@ int DiagramCanvas::draw(plainroot_render_command_list_v2 *commands,
           .close();
       canvas.fill_path(diamond, colors.fill);
       canvas.stroke_path(diamond, outline, weight);
-    } else if (node.kind == ElementKind::start || node.kind == ElementKind::end) {
+      if (node.kind == ElementKind::exclusive_gateway) {
+        const auto mark = box.width / 7;
+        const auto ink_width = static_cast<float>(std::clamp(2 * zoom, 1.0, 5.0));
+        stroke_segment(canvas, {center.x - mark, center.y - mark},
+                       {center.x + mark, center.y + mark}, colors.ink, ink_width);
+        stroke_segment(canvas, {center.x - mark, center.y + mark},
+                       {center.x + mark, center.y - mark}, colors.ink, ink_width);
+      }
+    } else if (node.kind == ElementKind::start || node.kind == ElementKind::end ||
+               is_bpmn_event(node.kind)) {
+      if (node.kind == ElementKind::end_event)
+        weight += static_cast<float>(std::max(1.0, 2 * zoom));
       canvas.fill_ellipse(render_rect(box), outline);
       const Rect interior{box.x + weight, box.y + weight,
                           box.width - 2 * weight, box.height - 2 * weight};
       if (interior.width > 0 && interior.height > 0)
         canvas.fill_ellipse(render_rect(interior), colors.fill);
     } else {
-      card(canvas, box, colors.fill, outline, weight);
+      const auto radius = node.kind == ElementKind::task ? static_cast<float>(8 * zoom) : 0;
+      card(canvas, box, colors.fill, outline, weight, radius);
     }
     for (const auto y : node.dividers) {
       const auto projected = camera_.project({node.box.x, y});
       canvas.fill_rect({box.x, projected.y, box.width, 1}, outline);
     }
     for (const auto &text : node.labels)
-      label(text, colors.ink);
+      label(text, external_caption ? foreground : colors.ink);
   }
   for (const auto &edge : scene_.edges) {
     const auto draw_label = [&](const Label &caption) {

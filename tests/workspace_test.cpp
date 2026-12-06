@@ -227,13 +227,7 @@ struct WorkspaceTest {
 
   void add_from_pointer(std::string_view name) {
     click(named_child(workspace.toolbar_, _("Add")));
-    const plainroot_ui_widget *menu{};
-    switch (workspace.document_.model().profile) {
-    case Profile::c4: menu = workspace.add_menu_; break;
-    case Profile::flowchart: menu = workspace.flowchart_add_menu_; break;
-    case Profile::erd: menu = workspace.erd_add_menu_; break;
-    case Profile::uml_class: menu = workspace.uml_add_menu_; break;
-    }
+    const auto *menu = workspace.profile_add_menu();
     std::uint32_t open{};
     check(plainroot_ui_menu_get_open_v1(menu, &open) ==
                   PLAINROOT_UI_RESULT_OK &&
@@ -1540,6 +1534,136 @@ struct WorkspaceTest {
     std::filesystem::remove_all(directory);
   }
 
+  void verify_process_or_requirements(Profile profile) {
+    const bool bpmn = profile == Profile::bpmn;
+    size(390, 844);
+    click(workspace.file_action_);
+    click(named_child(workspace.file_menu_, bpmn ? _("New BPMN process") : _("New SysML model")));
+    const auto &document = workspace.document_;
+    check(document.model().profile == profile && workspace.view_ == 1,
+          "create the native document and its first view from File");
+    const auto add_node = [&](ElementKind kind, std::string_view name) {
+      add_from_pointer(kind_name(kind));
+      check(workspace.form_ && workspace.form_->controls.size() == 2,
+            "open the named element editor");
+      enter(workspace.form_->controls[0], name);
+      activate(workspace.form_->confirmation);
+      const Id id = workspace.selected_;
+      check(!workspace.form_ && document.model().elements.at(id).kind == kind &&
+                document.model().views.at(1).placements.contains(id),
+            "author and place the node");
+      return id;
+    };
+    const auto reference = [&](Id id) {
+      return element_reference(id, document.model().elements.at(id));
+    };
+    const auto choose = [&](std::size_t index, std::string_view name) {
+      auto *control = workspace.form_->controls.at(index);
+      click(control);
+      const auto *option = named_child(control, name);
+      if (!option)
+        std::cerr << "missing dropdown option " << name << " for field " << index << '\n';
+      check(option != nullptr, "find a valid endpoint or flow type");
+      click(option);
+    };
+    const auto fix_warning = [&](Id item, AuthoringField field, std::string_view content) {
+      check(workspace.warnings_ == std::vector<AuthoringWarning>{{item, field}},
+            "show the exact authoring warning for the draft");
+      activate(workspace.problems_);
+      activate(workspace.form_->confirmation);
+      const auto index = field == AuthoringField::requirement_text ? 1 : 0;
+      check(workspace.form_ && focused(workspace.form_->controls[index]),
+            "Problems opens the editor with focus on the missing field");
+      enter(workspace.form_->controls[index], content);
+      activate(workspace.form_->confirmation);
+      check(!workspace.form_ && workspace.warnings_.empty(), "complete the draft field");
+    };
+    Id first{}, second{}, gateway{}, end{};
+    if (bpmn) {
+      first = add_node(ElementKind::start_event, "Request opened");
+      second = add_node(ElementKind::task, "Check request");
+      gateway = add_node(ElementKind::exclusive_gateway, "Complete?");
+      end = add_node(ElementKind::end_event, "Accepted");
+    } else {
+      first = add_node(ElementKind::part, "Draft store");
+      second = add_node(ElementKind::requirement, "REQ-01 Save offline");
+      fix_warning(second, AuthoringField::requirement_text,
+                  "The application shall save drafts without a network connection.");
+    }
+
+    size(768, 1024);
+    const auto connect = [&](Id source, Id target, bool fallback = false) {
+      add_from_keyboard(bpmn ? 4 : 2);
+      check(workspace.form_ && workspace.form_->controls.size() == (bpmn ? 4u : 3u),
+            "open the relationship editor from the keyboard");
+      choose(0, reference(source));
+      choose(1, reference(target));
+      if (fallback)
+        choose(3, _("Default sequence flow"));
+      activate(workspace.form_->confirmation);
+      const Id id = workspace.selected_;
+      check(!workspace.form_ && document.model().views.at(1).routes.contains(id),
+            "create and show the relationship");
+      return id;
+    };
+    const auto link = connect(first, second);
+    Id conditional{}, fallback{};
+    if (bpmn) {
+      connect(second, gateway);
+      conditional = connect(gateway, end);
+      fallback = connect(gateway, second, true);
+      fix_warning(conditional, AuthoringField::gateway_condition, "All details supplied");
+    }
+
+    size(1366, 768);
+    workspace.fit();
+    layout();
+    const auto &scene = workspace.canvas_.scene();
+    if (bpmn) {
+      const auto decision = std::ranges::find(scene.nodes, gateway, &Node::id);
+      const auto branch = std::ranges::find(scene.edges, conditional, &Edge::id);
+      const auto default_flow = std::ranges::find(scene.edges, fallback, &Edge::id);
+      check(scene.nodes.size() == 4 && scene.edges.size() == 4 &&
+                scene.nodes.front().box.width == scene.nodes.front().box.height &&
+                decision->labels.front().box.y > decision->box.y + decision->box.height &&
+                branch->arrowhead && branch->label.text == "All details supplied" &&
+                default_flow->kind == RelationshipKind::default_sequence_flow,
+            "render event circles, the gateway symbol, and both directed flows");
+      check(scene.pick(workspace.canvas_.camera_, workspace.canvas_.camera_.project(
+                           decision->labels.front().box.center())) == Hit{HitKind::node, gateway},
+            "pick a gateway by its outside caption");
+    } else {
+      check(scene.nodes.size() == 2 && scene.edges.size() == 1 && scene.edges.front().id == link &&
+                scene.nodes.front().labels.front().text == "«part»" &&
+                scene.nodes.back().labels.front().text == "«requirement»" &&
+                !scene.nodes.back().dividers.empty() &&
+                scene.edges.front().label.text == "«satisfy»" && scene.edges.front().arrowhead,
+            "render the SysML part and requirement compartments and directed Satisfy link");
+    }
+    for (const auto &[width, height] :
+         {std::pair{390, 844}, std::pair{768, 1024}, std::pair{1366, 768}}) {
+      size(width, height);
+      if (workspace.model_visible_ && !workspace.wide_)
+        activate(workspace.model_action_);
+      if (workspace.inspector_visible_ && !workspace.wide_)
+        activate(workspace.inspector_action_);
+      workspace.fit();
+      layout();
+    }
+    char temporary[] = "/tmp/plainroot-notation-workspace.XXXXXX";
+    const auto *directory = mkdtemp(temporary);
+    check(directory != nullptr, "create a private test directory");
+    const auto path = std::filesystem::path(directory) / "authored.model.json";
+    const auto authored = document.model();
+    workspace.choose_path(true);
+    enter(workspace.form_->controls[0], path.string());
+    activate(workspace.form_->confirmation);
+    check(!workspace.form_ && read_model(path.string()) == authored &&
+              workspace.load(path.string()) && document.model() == authored,
+          "save and reopen the authored native notation through the workspace");
+    std::filesystem::remove_all(directory);
+  }
+
   void verify() {
     size(1366, 768);
     const auto &doc = workspace.document_;
@@ -1925,7 +2049,9 @@ int main(int argc, char **argv) {
   const std::string_view mode = argc == 3 ? argv[2] : "";
   const bool flowchart = mode == "--flowchart";
   const bool structure = mode == "--erd" || mode == "--uml-class";
-  const auto *catalogs = flowchart || structure ? std::getenv("PLAINROOT_I18N_LOCALE_DIR") : nullptr;
+  const bool process_or_requirements = mode == "--bpmn" || mode == "--sysml";
+  const auto *catalogs = flowchart || structure || process_or_requirements
+                             ? std::getenv("PLAINROOT_I18N_LOCALE_DIR") : nullptr;
   if (catalogs) {
     const plainroot_i18n_options_v1 options{sizeof(options), nullptr, "en"};
     check(plainroot_i18n_initialize_v1(&options, nullptr, 0) == PLAINROOT_I18N_RESULT_OK &&
@@ -1933,7 +2059,9 @@ int main(int argc, char **argv) {
                   PLAINROOT_I18N_RESULT_OK,
           "initialize the installed Modeler catalog");
     const std::string_view language = plainroot_i18n_language_tag_v1();
-    const auto *title = flowchart ? "New flowchart" : mode == "--erd" ? "New ERD" : "New UML class diagram";
+    const auto *title = flowchart ? "New flowchart" : mode == "--erd" ? "New ERD"
+        : mode == "--bpmn" ? "New BPMN process" : mode == "--sysml" ? "New SysML model"
+        : "New UML class diagram";
     const std::string_view translated = plainroot_i18n_gettext_v1("plainroot-modeler", title);
     check(language == "en" || language.starts_with("en-") ||
               translated != title,
@@ -1977,6 +2105,8 @@ int main(int argc, char **argv) {
       probe.verify_flowchart();
     else if (structure)
       probe.verify_structure(mode == "--erd" ? Profile::erd : Profile::uml_class);
+    else if (process_or_requirements)
+      probe.verify_process_or_requirements(mode == "--bpmn" ? Profile::bpmn : Profile::sysml);
     else if (argc == 3)
       probe.verify_scale_layouts();
     else

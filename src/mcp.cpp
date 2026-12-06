@@ -212,9 +212,10 @@ std::string read_model_page(const Document &document, json_t *args) {
                       "sourceId", static_cast<json_int_t>(value.source),
                       "targetId", static_cast<json_int_t>(value.target),
                       "label", value.label.c_str()));
-        if (has_members(model.profile)) {
+        if (has_typed_relationships(model.profile))
           json_object_set_new(entry.get(), "kind",
                               json_string(relationship_kind_key(value.kind)));
+        if (has_members(model.profile)) {
           json_object_set_new(entry.get(), "sourceMultiplicity",
                               json_string(multiplicity_key(value.source_multiplicity)));
           json_object_set_new(entry.get(), "targetMultiplicity",
@@ -241,7 +242,7 @@ std::string read_model_page(const Document &document, json_t *args) {
       "elementCount", num_elements, "relationshipCount", num_relationships,
       "viewCount", num_views, "elements", elements.release(), "relationships",
       relationships.release(), "views", views.release()));
-  if (has_members(model.profile))
+  if (has_typed_relationships(model.profile))
     json_object_set_new(result.get(), "profile", json_string(profile_key(model.profile)));
   return outcome(result.release());
 }

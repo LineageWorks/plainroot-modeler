@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "profile": "bpmn",
+  "profileVersion": 1,
+  "documentId": "review-bpmn",
+  "nextId": 13,
+  "elements": [
+    {"id": 1, "kind": "start-event", "parent": 0, "name": "Request opened", "description": "", "technology": ""},
+    {"id": 2, "kind": "task", "parent": 0, "name": "Check request", "description": "", "technology": ""},
+    {"id": 3, "kind": "exclusive-gateway", "parent": 0, "name": "Complete?", "description": "", "technology": ""},
+    {"id": 4, "kind": "task", "parent": 0, "name": "Request missing details", "description": "", "technology": ""},
+    {"id": 5, "kind": "end-event", "parent": 0, "name": "Accepted", "description": "", "technology": ""},
+    {"id": 6, "kind": "end-event", "parent": 0, "name": "Returned", "description": "", "technology": ""}
+  ],
+  "relationships": [
+    {"id": 7, "kind": "sequence-flow", "source": 1, "target": 2, "label": "", "technology": ""},
+    {"id": 8, "kind": "sequence-flow", "source": 2, "target": 3, "label": "", "technology": ""},
+    {"id": 9, "kind": "sequence-flow", "source": 3, "target": 5, "label": "All details supplied", "technology": ""},
+    {"id": 10, "kind": "default-sequence-flow", "source": 3, "target": 4, "label": "", "technology": ""},
+    {"id": 11, "kind": "sequence-flow", "source": 4, "target": 6, "label": "", "technology": ""}
+  ],
+  "views": [
+    {"id": 12, "kind": "bpmn", "system": 0, "title": "Request review",
+      "placements": [
+        {"element": 1, "position": [0, 6]},
+        {"element": 2, "position": [150, 0]},
+        {"element": 3, "position": [420, 0]},
+        {"element": 4, "position": [545, 165]},
+        {"element": 5, "position": [730, 6]},
+        {"element": 6, "position": [880, 171]}
+      ],
+      "routes": [
+        {"relationship": 7, "bends": [], "labelOffset": [0, 0]},
+        {"relationship": 8, "bends": [], "labelOffset": [0, 0]},
+        {"relationship": 9, "bends": [], "labelOffset": [0, -20]},
+        {"relationship": 10, "bends": [], "labelOffset": [0, 0]},
+        {"relationship": 11, "bends": [], "labelOffset": [0, 0]}
+      ]
+    }
+  ]
+}

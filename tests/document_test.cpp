@@ -350,6 +350,67 @@ void test_structure(const Model &model, Profile profile) {
           "save and reopen the edited native diagram from disk");
 }
 
+void test_process_or_requirements(const Model &model, Profile profile) {
+  require(model.profile == profile &&
+              model.views.begin()->second.kind == standalone_view_kind(profile),
+          "open the native notation and view");
+  require(completeness_warnings(model).empty(), "the bundled example is complete");
+  const auto bytes = encode(model);
+  require(bytes && decode(*bytes) == model, "round-trip typed relationships and routes");
+  Document document("notation-test");
+  require(!document.open(model), "open a fresh document from the fixture");
+  const auto reject = [&](Relationship link, Problem problem) {
+    const auto before = document.snapshot();
+    const auto issue = document.apply(PutRelationship{document.next_id(), std::move(link)});
+    require(issue && issue->problem == problem && document.snapshot() == before,
+            "reject the invalid link without committing a revision");
+  };
+  if (profile == Profile::bpmn) {
+    const auto sequence = RelationshipKind::sequence_flow;
+    const auto fallback = RelationshipKind::default_sequence_flow;
+    reject({2, 1, "", {}, sequence}, Problem::invalid_sequence_flow);
+    reject({5, 2, "", {}, sequence}, Problem::invalid_sequence_flow);
+    reject({3, 4, "", {}, fallback}, Problem::invalid_default_flow);
+    reject({2, 4, "", {}, fallback}, Problem::invalid_default_flow);
+    reject({3, 6, "  All details supplied  ", {}, sequence},
+           Problem::duplicate_gateway_condition);
+    const auto branch_id = document.next_id();
+    require(!document.apply(PutRelationship{branch_id, {3, 6, "", {}, sequence}}),
+            "allow a third gateway branch and preserve the incomplete draft");
+    require(completeness_warnings(document.model()) ==
+                std::vector<AuthoringWarning>{{branch_id, AuthoringField::gateway_condition}},
+            "report the unlabeled conditional branch and accept the blank default");
+    auto unknown = *bytes;
+    const auto identifier = unknown.find("\"sequence-flow\"");
+    require(identifier != std::string::npos, "serialize the sequence-flow kind");
+    unknown.replace(identifier, std::string_view("\"sequence-flow\"").size(),
+                    "\"message-flow\"");
+    const auto unsupported = decode(unknown);
+    require(!unsupported && unsupported.error().problem == Problem::invalid_kind &&
+                unsupported.error().item == 7,
+            "reject an unsupported native BPMN relationship kind");
+  } else {
+    const auto satisfy = RelationshipKind::satisfy;
+    reject({2, 1, "", {}, satisfy}, Problem::invalid_satisfaction);
+    reject({1, 1, "", {}, satisfy}, Problem::invalid_satisfaction);
+    reject({1, 2, "", {}, satisfy}, Problem::invalid_satisfaction);
+    reject({1, 999, "", {}, satisfy}, Problem::missing_endpoint);
+    auto requirement = model.elements.at(2);
+    requirement.description.clear();
+    require(!document.apply(PutElement{2, requirement}) &&
+                completeness_warnings(document.model()) ==
+                    std::vector<AuthoringWarning>{{2, AuthoringField::requirement_text}},
+            "keep an incomplete requirement and identify its missing text");
+  }
+  require(document.undo() && document.model() == model && document.redo() && document.dirty(),
+          "undo and redo an incomplete notation draft");
+  TemporaryDirectory directory;
+  const auto path = directory.path / "draft.model.json";
+  require(write_model(path.string(), document.model(), false).has_value() &&
+              read_model(path.string()) == document.model(),
+          "save and reopen the native draft through disk");
+}
+
 } // namespace
 
 int main(int argc, char **argv) {
@@ -364,6 +425,10 @@ int main(int argc, char **argv) {
     }
     if (argc == 3) {
       const std::string_view profile = argv[2];
+      if (profile == "--bpmn" || profile == "--sysml") {
+        test_process_or_requirements(*model, profile == "--bpmn" ? Profile::bpmn : Profile::sysml);
+        return 0;
+      }
       require(profile == "--erd" || profile == "--uml-class", "known test profile");
       test_structure(*model, profile == "--erd" ? Profile::erd : Profile::uml_class);
       return 0;

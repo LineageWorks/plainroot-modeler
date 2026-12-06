@@ -84,6 +84,7 @@ private:
   void toggle_model();
   void toggle_inspector();
   void set_panels(bool model, bool inspector);
+  plainroot_ui_widget *profile_add_menu() const;
   void show_add_menu();
   void show_more_menu();
   void show_file_menu();
@@ -91,6 +92,8 @@ private:
   void new_flowchart();
   void new_erd();
   void new_uml_class();
+  void new_bpmn();
+  void new_sysml();
   void new_document(Profile profile);
   void open_model();
   void save_model();
@@ -98,7 +101,7 @@ private:
   void choose_file(bool save);
   void choose_path(bool save);
   void confirm_discard(const char *title, std::function<void()> action);
-  bool load(std::string path);
+  bool load(std::string path, const char **error = nullptr);
   bool save(std::string path, bool replace_existing);
   void install_shortcuts();
   void show_problem();
@@ -117,6 +120,12 @@ private:
   void add_end();
   void add_entity();
   void add_class();
+  void add_start_event();
+  void add_task();
+  void add_exclusive_gateway();
+  void add_end_event();
+  void add_part();
+  void add_requirement();
   void add_element(ElementKind kind);
   void add_context_view();
   void add_container_view();
@@ -125,6 +134,9 @@ private:
   void add_relationship();
   void add_association();
   void add_generalization();
+  bool save_relationship(Form &input, std::optional<Id> id, Relationship relationship);
+  void edit_process_relationship(std::optional<Id> id,
+                                 std::optional<AuthoringField> focus = std::nullopt);
   void edit_structural_relationship(std::optional<Id> id, RelationshipKind kind);
   void show_members(Id id);
   void edit_member(Id id, std::optional<std::size_t> index, MemberKind kind);
@@ -228,6 +240,8 @@ private:
   plainroot_ui_widget *flowchart_add_menu_{};
   plainroot_ui_widget *erd_add_menu_{};
   plainroot_ui_widget *uml_add_menu_{};
+  plainroot_ui_widget *bpmn_add_menu_{};
+  plainroot_ui_widget *sysml_add_menu_{};
   plainroot_ui_widget *file_menu_{};
   std::string path_;
   std::string saved_bytes_;

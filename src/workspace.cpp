@@ -48,8 +48,7 @@ Workspace::Workspace(plainroot_ui_context *context,
     view_ = document_.model().views.begin()->first;
   // Give Modeler's popup menus precedence over custom canvas input.
   canvas_.pointer_blocked = [this] {
-    for (auto *menu : {file_menu_, add_menu_, flowchart_add_menu_, erd_add_menu_,
-                       uml_add_menu_, more_menu_}) {
+    for (auto *menu : {file_menu_, profile_add_menu(), more_menu_}) {
       std::uint32_t open{};
       if (menu &&
           plainroot_ui_menu_get_open_v1(menu, &open) ==
@@ -542,11 +541,11 @@ void Workspace::update_view_labels() {
     plainroot_ui_widget_set_visible_v1(node_legend_[index], present);
   }
   plainroot_ui_widget_set_visible_v1(boundary_legend_, scene.boundary.has_value());
-  const bool directed = !has_members(model.profile) && !scene.edges.empty();
+  const bool show_legend = model.profile == Profile::c4 || model.profile == Profile::flowchart;
+  const bool directed = show_legend && !scene.edges.empty();
   plainroot_ui_widget_set_visible_v1(relationship_legend_, directed);
   plainroot_ui_widget_set_visible_v1(
-      legend_, !has_members(model.profile) &&
-                   (!scene.nodes.empty() || scene.boundary || directed));
+      legend_, show_legend && (!scene.nodes.empty() || scene.boundary || directed));
 }
 
 void Workspace::resize(std::uint32_t width) {
@@ -743,9 +742,7 @@ void Workspace::sync_navigator(bool reset_tree) {
       (!in_this_view_ || std::ranges::any_of(page, [&](Id id) {
          return model.relationships.contains(id);
        })))
-    row(relationship_group, 0,
-        model.profile == Profile::flowchart ? _("Transitions") : _("Relationships"),
-        {}, true);
+    row(relationship_group, 0, connection_group(model.profile), {}, true);
   std::vector<std::string> transition_names;
   transition_names.reserve(page.size());
   for (const auto &[id, relationship] : model.relationships) {

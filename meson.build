@@ -38,6 +38,12 @@ test('ERD validation and native persistence', document_test,
 test('UML class validation and native persistence', document_test,
   args: [files('fixtures/library.uml-class.model.json'), '--uml-class'],
 )
+test('BPMN process validation and native persistence', document_test,
+  args: [files('fixtures/review.bpmn.model.json'), '--bpmn'],
+)
+test('SysML requirements validation and native persistence', document_test,
+  args: [files('fixtures/offline-drafts.sysml.model.json'), '--sysml'],
+)
 
 diagram_library = static_library('modeler-diagram', 'src/diagram.cpp',
   dependencies: model_dep,
@@ -125,6 +131,12 @@ test('ERD workspace authoring', workspace_test,
 test('UML class workspace authoring', workspace_test,
   args: [files('fixtures/notes.model.json'), '--uml-class'],
 )
+test('BPMN workspace authoring', workspace_test,
+  args: [files('fixtures/notes.model.json'), '--bpmn'],
+)
+test('SysML workspace authoring', workspace_test,
+  args: [files('fixtures/notes.model.json'), '--sysml'],
+)
 notes_example = configure_file(
   input: 'src/notes_example.hpp.in',
   output: 'notes_example.hpp',
@@ -148,6 +160,7 @@ executable('plainroot-modeler',
 )
 install_data('fixtures/notes.model.json', 'fixtures/decision.flowchart.model.json',
   'fixtures/orders.erd.model.json', 'fixtures/library.uml-class.model.json',
+  'fixtures/review.bpmn.model.json', 'fixtures/offline-drafts.sysml.model.json',
   install_dir: data_path,
 )
 install_data('data/org.plainroot.modeler.desktop',

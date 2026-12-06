@@ -111,9 +111,9 @@ double outline_ratio(Rect box, Point point, ElementKind kind) {
   const auto delta = point - box.center();
   const double x = std::abs(delta.x) / (box.width / 2);
   const double y = std::abs(delta.y) / (box.height / 2);
-  if (kind == ElementKind::decision)
+  if (kind == ElementKind::decision || kind == ElementKind::exclusive_gateway)
     return x + y;
-  if (kind == ElementKind::start || kind == ElementKind::end)
+  if (kind == ElementKind::start || kind == ElementKind::end || is_bpmn_event(kind))
     return std::hypot(x, y);
   return std::max(x, y);
 }
@@ -155,6 +155,15 @@ Node make_node(Id id, const Element &element, Point position,
                const MeasureLabel &measure,
                const ElementKindLabel &kind_label) {
   Node node{id, element.kind, {position.x, position.y, 160, 0}, {}};
+  if (has_external_caption(element.kind)) {
+    const double size = is_bpmn_event(element.kind) ? 48 : 60;
+    node.box.width = node.box.height = size;
+    auto caption = place_label(element.name, LabelRole::detail,
+                               {position.x, position.y + size + 6}, measure);
+    caption.box.x += (size - caption.box.width) / 2;
+    node.labels.push_back(std::move(caption));
+    return node;
+  }
   double next_y = position.y + node_padding;
   const auto add = [&](std::string text, LabelRole role) {
     if (text.empty())
@@ -166,6 +175,9 @@ Node make_node(Id id, const Element &element, Point position,
         std::max(node.box.width, label.box.width + 2 * node_padding);
     node.labels.push_back(std::move(label));
   };
+  const bool sysml = element.kind == ElementKind::part || element.kind == ElementKind::requirement;
+  if (sysml)
+    add(element.kind == ElementKind::part ? "«part»" : "«requirement»", LabelRole::detail);
   add(element.name, LabelRole::title);
   const bool structural = element.kind == ElementKind::entity ||
                           element.kind == ElementKind::uml_class;
@@ -184,7 +196,13 @@ Node make_node(Id id, const Element &element, Point position,
     };
     compartment(false);
     compartment(true);
-  } else {
+  } else if (sysml) {
+    if (!element.description.empty()) {
+      node.dividers.push_back(next_y + 3);
+      next_y += 9;
+      add(element.description, LabelRole::detail);
+    }
+  } else if (element.kind != ElementKind::task) {
     add(std::string(kind_label(element.kind)), LabelRole::detail);
     add(element.technology, LabelRole::detail);
     add(element.description, LabelRole::detail);
@@ -203,9 +221,12 @@ Node make_node(Id id, const Element &element, Point position,
       label.box.y += extra_height / 2;
     }
   }
-  if (structural && !node.labels.empty())
+  if ((structural || element.kind == ElementKind::task) && !node.labels.empty())
     node.labels.front().box.x = node.box.x +
         (node.box.width - node.labels.front().box.width) / 2;
+  if (sysml)
+    for (auto &heading : std::span(node.labels).first(std::min(node.labels.size(), std::size_t{2})))
+      heading.box.x = node.box.x + (node.box.width - heading.box.width) / 2;
   return node;
 }
 
@@ -301,6 +322,8 @@ Scene make_scene(const Model &model, Id id, const MeasureLabel &measure,
     if (element.kind == ElementKind::container && element.parent == view.system)
       contained = unite(contained, node.box);
     scene.bounds = unite(scene.bounds, node.box);
+    if (has_external_caption(element.kind))
+      scene.bounds = unite(scene.bounds, node.labels.front().box);
     scene.nodes.push_back(std::move(node));
   }
   if (contained.width > 0) {
@@ -338,6 +361,8 @@ Scene make_scene(const Model &model, Id id, const MeasureLabel &measure,
     auto caption = relationship.label;
     if (!relationship.technology.empty())
       caption += " · " + relationship.technology;
+    if (relationship.kind == RelationshipKind::satisfy)
+      caption = caption.empty() ? "«satisfy»" : "«satisfy»\n" + caption;
     auto label = place_label(std::move(caption), LabelRole::relationship,
                              midpoint(path) + route.label_offset, measure);
     label.box.x -= label.box.width / 2;
@@ -416,6 +441,9 @@ std::optional<Hit> Scene::pick(const Camera &camera, Point screen_position,
   }
   for (auto node = nodes.rbegin(); node != nodes.rend(); ++node) {
     if (outline_ratio(node->box, point, node->kind) <= 1)
+      return Hit{HitKind::node, node->id};
+    if (camera.scale() >= minimum_label_zoom && has_external_caption(node->kind) &&
+        node->labels.front().box.contains(point))
       return Hit{HitKind::node, node->id};
   }
   for (auto edge = edges.rbegin(); edge != edges.rend(); ++edge) {

@@ -5,9 +5,9 @@ Plainroot Modeler is a software and systems modeling application in the optional
 
 The first milestone saves and reopens C4 context and container views. Model
 elements and relationships keep their identity across views. Each view owns
-its layout. Flowcharts, entity relationship diagrams, and UML class diagrams
-are available as native profiles with their own validation. Modeler owns
-document edits proposed through MCP. See the
+its layout. Native profiles also cover flowcharts, entity relationship
+diagrams, UML class diagrams, BPMN processes, and SysML requirements.
+Modeler owns document edits proposed through MCP. See the
 [agentic applications roadmap](https://github.com/LineageWorks/plainroot-docs/blob/main/plainroot-agentic-apps-roadmap.md).
 
 ## Configure
@@ -101,6 +101,41 @@ a subclass to its superclass and rejects inheritance cycles. The native
 profile is `uml-class`, version 1, and implements this subset of UML 2.5.1
 class notation.
 [Library checkouts example](fixtures/library.uml-class.model.json) · [OMG UML 2.5.1](https://www.omg.org/spec/UML/2.5.1/)
+
+## Author a BPMN process
+
+Choose **File → New BPMN process**. Add start and end events, tasks, and
+exclusive gateways, then connect them with **Add → Sequence flow**. A
+gateway can split into several alternatives or merge incoming paths.
+Enter conditions as text on the outgoing flows. A gateway can have one
+**Default sequence flow**, shown with a slash at its origin.
+
+Modeler rejects flows entering a start event or leaving an end event. It also
+rejects duplicate conditions at a gateway and reports missing conditions in
+**More actions → Problems**. The native profile is `bpmn`, version 1, and
+covers a single process using a subset of BPMN 2.0.2. Conditions are
+documentation for the diagram.
+[Request review example](fixtures/review.bpmn.model.json) · [OMG BPMN 2.0.2](https://www.omg.org/spec/BPMN/2.0.2/)
+
+## Author a SysML requirements model
+
+Choose **File → New SysML model**. Add a **Part** and a **Requirement**.
+Give the requirement a name and write its statement in **Requirement text**.
+Use **Add → Satisfy** to connect the part to the requirement it is intended
+to meet. Use **Problems** to find requirements that still need text.
+
+The native profile is `sysml`, version 1. It models parts, requirements, and
+satisfaction traceability using a subset of SysML 2.0. A Satisfy link records
+the design claim that a part meets a requirement.
+[Offline draft requirements example](fixtures/offline-drafts.sysml.model.json) · [OMG SysML 2.0](https://www.omg.org/spec/SysML/2.0/)
+
+## Try the profiles with a project model
+
+Each library or consumer can keep a native `*.model.json` with the source
+it describes. Start with one real system boundary, workflow, data model, or
+requirement. Save and reopen the file, then change a name or connection and
+undo the change. To report friction, include the profile, the task you tried,
+and the smallest model that demonstrates the issue.
 
 ## Connect an MCP client
 

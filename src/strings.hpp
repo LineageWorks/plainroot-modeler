@@ -34,6 +34,18 @@ inline const char *kind_name(ElementKind kind) {
     return _("Entity");
   case ElementKind::uml_class:
     return _("Class");
+  case ElementKind::start_event:
+    return _("Start event");
+  case ElementKind::task:
+    return _("Task");
+  case ElementKind::exclusive_gateway:
+    return _("Exclusive gateway");
+  case ElementKind::end_event:
+    return _("End event");
+  case ElementKind::part:
+    return _("Part");
+  case ElementKind::requirement:
+    return _("Requirement");
   }
   return "";
 }
@@ -45,12 +57,19 @@ inline const char *view_name(ViewKind kind) {
   case ViewKind::flowchart: return _("Flowchart view");
   case ViewKind::erd: return _("ERD view");
   case ViewKind::uml_class: return _("UML class view");
+  case ViewKind::bpmn: return _("BPMN view");
+  case ViewKind::sysml: return _("SysML view");
   }
   return "";
 }
 
 inline const char *connection_kind(Profile profile) {
-  return profile == Profile::flowchart ? _("Transition") : _("Relationship");
+  switch (profile) {
+  case Profile::flowchart: return _("Transition");
+  case Profile::bpmn: return _("Sequence flow");
+  case Profile::sysml: return _("Satisfy");
+  default: return _("Relationship");
+  }
 }
 
 inline const char *connection_kind(Profile profile, RelationshipKind kind) {
@@ -59,13 +78,29 @@ inline const char *connection_kind(Profile profile, RelationshipKind kind) {
   case RelationshipKind::generalization: return _("Generalization");
   case RelationshipKind::aggregation: return _("Aggregation");
   case RelationshipKind::composition: return _("Composition");
+  case RelationshipKind::sequence_flow: return _("Sequence flow");
+  case RelationshipKind::default_sequence_flow: return _("Default sequence flow");
+  case RelationshipKind::satisfy: return _("Satisfy");
   case RelationshipKind::link: return connection_kind(profile);
   }
   return "";
 }
 
 inline const char *connection_label(Profile profile) {
-  return profile == Profile::flowchart ? _("Transition label") : _("Relationship label");
+  switch (profile) {
+  case Profile::flowchart: return _("Transition label");
+  case Profile::bpmn: return _("Flow label or condition");
+  default: return _("Relationship label");
+  }
+}
+
+inline const char *connection_group(Profile profile) {
+  switch (profile) {
+  case Profile::flowchart: return _("Transitions");
+  case Profile::bpmn: return _("Sequence flows");
+  case Profile::sysml: return _("Satisfaction links");
+  default: return _("Relationships");
+  }
 }
 
 inline std::string connection_name(const Model &model,

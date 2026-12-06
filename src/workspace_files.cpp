@@ -36,11 +36,13 @@ bool Workspace::build_document_bar(plainroot_ui_widget *bar) {
   return file_menu_ &&
          menu_item(file_menu_, _("New model"), &Workspace::new_model) &&
          menu_item(file_menu_, _("New flowchart"), &Workspace::new_flowchart) &&
+         menu_item(file_menu_, _("New ERD"), &Workspace::new_erd) &&
+         menu_item(file_menu_, _("New UML class diagram"), &Workspace::new_uml_class) &&
+         menu_item(file_menu_, _("New BPMN process"), &Workspace::new_bpmn) &&
+         menu_item(file_menu_, _("New SysML model"), &Workspace::new_sysml) &&
          menu_item(file_menu_, _("Open model"), &Workspace::open_model) &&
          menu_item(file_menu_, _("Save"), &Workspace::save_model) &&
-         menu_item(file_menu_, _("Save as"), &Workspace::save_model_as) &&
-         menu_item(file_menu_, _("New ERD"), &Workspace::new_erd) &&
-         menu_item(file_menu_, _("New UML class diagram"), &Workspace::new_uml_class);
+         menu_item(file_menu_, _("Save as"), &Workspace::save_model_as);
 }
 
 void Workspace::update_document_bar() {
@@ -103,6 +105,8 @@ void Workspace::new_model() { new_document(Profile::c4); }
 void Workspace::new_flowchart() { new_document(Profile::flowchart); }
 void Workspace::new_erd() { new_document(Profile::erd); }
 void Workspace::new_uml_class() { new_document(Profile::uml_class); }
+void Workspace::new_bpmn() { new_document(Profile::bpmn); }
+void Workspace::new_sysml() { new_document(Profile::sysml); }
 
 void Workspace::new_document(Profile profile) {
   const char *action{};
@@ -127,6 +131,16 @@ void Workspace::new_document(Profile profile) {
     action = _("New UML class diagram");
     title = _("UML class diagram");
     instruction = _("Add a class, then use Edit properties to add members.");
+    break;
+  case Profile::bpmn:
+    action = _("New BPMN process");
+    title = _("BPMN process");
+    instruction = _("Add events and tasks, then connect them with sequence flows.");
+    break;
+  case Profile::sysml:
+    action = _("New SysML model");
+    title = _("SysML requirements");
+    instruction = _("Add parts and requirements, then connect a part with Satisfy.");
     break;
   }
   confirm_discard(action, [this, profile, title, instruction] {
@@ -217,23 +231,29 @@ void Workspace::choose_path(bool saving) {
          auto path = input.get(0);
          if (path.empty())
            return input.fail(_("Enter a local file path."));
-         const bool done =
-             saving ? save(std::move(path), false) : load(std::move(path));
-         return done ||
-                input.fail(saving ? _("Could not create the file. You can "
-                                      "choose a different path.")
-                                  : _("Could not open the model document."));
+         if (saving)
+           return save(std::move(path), false) ||
+                  input.fail(_("Could not create the file. You can choose a different path."));
+         const char *message = _("Could not open the model document.");
+         return load(std::move(path), &message) || input.fail(message);
        });
 }
 
-bool Workspace::load(std::string path) {
+bool Workspace::load(std::string path, const char **error) {
   std::string saved_bytes;
   auto model = read_model(path, &saved_bytes);
   if (!model) {
-    status(model.error().issue &&
-                   model.error().issue->problem == Problem::unsupported_version
-               ? _("This model uses a newer document format.")
-               : _("Could not open the model document."));
+    const char *message = _("Could not open the model document.");
+    if (const auto &issue = model.error().issue) {
+      if (issue->problem == Problem::unsupported_version)
+        message = _("This model uses a newer document format.");
+      else if (issue->problem == Problem::invalid_kind)
+        message = _("This model contains a construct that Modeler does not support.");
+    }
+    if (error)
+      *error = message;
+    else
+      status(message);
     return false;
   }
   if (document_.open(std::move(*model)))

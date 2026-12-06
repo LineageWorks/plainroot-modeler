@@ -741,3 +741,93 @@ msgstr "Диаграмма классов UML"
 
 msgid "Add a class, then use Edit properties to add members."
 msgstr "Добавьте класс, а затем добавьте его члены через «Правка свойств»."
+
+msgid "Start event"
+msgstr "Начальное событие"
+
+msgid "Task"
+msgstr "Задача"
+
+msgid "Exclusive gateway"
+msgstr "Исключающий шлюз"
+
+msgid "End event"
+msgstr "Конечное событие"
+
+msgid "Part"
+msgstr "Часть"
+
+msgid "Requirement"
+msgstr "Требование"
+
+msgid "BPMN view"
+msgstr "Представление BPMN"
+
+msgid "SysML view"
+msgstr "Представление SysML"
+
+msgid "Sequence flow"
+msgstr "Поток управления"
+
+msgid "Satisfy"
+msgstr "Выполняет"
+
+msgid "Default sequence flow"
+msgstr "Поток по умолчанию"
+
+msgid "Flow label or condition"
+msgstr "Подпись или условие потока"
+
+msgid "Sequence flows"
+msgstr "Потоки управления"
+
+msgid "Satisfaction links"
+msgstr "Связи выполнения требований"
+
+msgid "A sequence flow cannot enter a start event or leave an end event."
+msgstr "Поток управления не может входить в начальное событие или выходить из конечного события."
+
+msgid "Only an exclusive gateway can have a default flow, and it can have only one."
+msgstr "Поток по умолчанию допустим только у исключающего шлюза, по одному на шлюз."
+
+msgid "Give each outgoing branch from the gateway a different condition."
+msgstr "Задайте своё условие для каждой исходящей ветви шлюза."
+
+msgid "A Satisfy link must connect a part to a requirement. Each pair can be linked once."
+msgstr "Связь выполнения должна идти от части к требованию. Каждую пару можно связать только один раз."
+
+msgid "Add a gateway branch condition"
+msgstr "Добавить условие ветви шлюза"
+
+msgid "Add requirement text"
+msgstr "Добавить текст требования"
+
+msgid "Requirement text"
+msgstr "Текст требования"
+
+msgid "Flow type"
+msgstr "Тип потока"
+
+msgid "An exclusive gateway can have one default flow."
+msgstr "У исключающего шлюза может быть один поток по умолчанию."
+
+msgid "New BPMN process"
+msgstr "Новый процесс BPMN"
+
+msgid "New SysML model"
+msgstr "Новая модель SysML"
+
+msgid "BPMN process"
+msgstr "Процесс BPMN"
+
+msgid "Add events and tasks, then connect them with sequence flows."
+msgstr "Добавьте события и задачи, затем соедините их потоками управления."
+
+msgid "SysML requirements"
+msgstr "Требования SysML"
+
+msgid "Add parts and requirements, then connect a part with Satisfy."
+msgstr "Добавьте части и требования, затем соедините часть с требованием через «Выполняет»."
+
+msgid "This model contains a construct that Modeler does not support."
+msgstr "В модели есть конструкция, которую Modeler не поддерживает."

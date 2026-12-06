@@ -53,6 +53,14 @@ const char *problem_message(Problem problem) {
     return _("Choose a valid multiplicity for each end.");
   case Problem::invalid_generalization:
     return _("Generalizations must be unique and cannot form an inheritance cycle.");
+  case Problem::invalid_sequence_flow:
+    return _("A sequence flow cannot enter a start event or leave an end event.");
+  case Problem::invalid_default_flow:
+    return _("Only an exclusive gateway can have a default flow, and it can have only one.");
+  case Problem::duplicate_gateway_condition:
+    return _("Give each outgoing branch from the gateway a different condition.");
+  case Problem::invalid_satisfaction:
+    return _("A Satisfy link must connect a part to a requirement. Each pair can be linked once.");
   case Problem::invalid_parent:
     return _("Choose a software system for this container.");
   case Problem::invalid_position:
@@ -66,6 +74,17 @@ const char *problem_message(Problem problem) {
   default:
     return _("This edit would produce an invalid model.");
   }
+}
+
+const char *warning_message(AuthoringField field) {
+  switch (field) {
+  case AuthoringField::description: return _("Add a description");
+  case AuthoringField::technology: return _("Specify technology");
+  case AuthoringField::decision_branches: return _("Add two labeled branches");
+  case AuthoringField::gateway_condition: return _("Add a gateway branch condition");
+  case AuthoringField::requirement_text: return _("Add requirement text");
+  }
+  return "";
 }
 
 std::optional<double> coordinate(std::string_view value) {
@@ -221,7 +240,10 @@ bool Workspace::build_tools(plainroot_ui_widget *toolbar) {
   flowchart_add_menu_ = plainroot_ui_menu_create_v1(context_, add_button, 0);
   erd_add_menu_ = plainroot_ui_menu_create_v1(context_, add_button, 0);
   uml_add_menu_ = plainroot_ui_menu_create_v1(context_, add_button, 0);
-  if (!more_menu_ || !add_menu_ || !flowchart_add_menu_ || !erd_add_menu_ || !uml_add_menu_)
+  bpmn_add_menu_ = plainroot_ui_menu_create_v1(context_, add_button, 0);
+  sysml_add_menu_ = plainroot_ui_menu_create_v1(context_, add_button, 0);
+  if (!more_menu_ || !add_menu_ || !flowchart_add_menu_ || !erd_add_menu_ ||
+      !uml_add_menu_ || !bpmn_add_menu_ || !sysml_add_menu_)
     return false;
   undo_item_ = menu_item(more_menu_, _("Undo"), &Workspace::undo);
   redo_item_ = menu_item(more_menu_, _("Redo"), &Workspace::redo);
@@ -260,7 +282,18 @@ bool Workspace::build_tools(plainroot_ui_widget *toolbar) {
          menu_item(uml_add_menu_, _("Association"), &Workspace::add_association) &&
          menu_item(uml_add_menu_, _("Generalization"), &Workspace::add_generalization) &&
          menu_item(uml_add_menu_, view_name(ViewKind::uml_class),
-                   &Workspace::add_standalone_view);
+                   &Workspace::add_standalone_view) &&
+         menu_item(bpmn_add_menu_, kind_name(ElementKind::start_event), &Workspace::add_start_event) &&
+         menu_item(bpmn_add_menu_, kind_name(ElementKind::task), &Workspace::add_task) &&
+         menu_item(bpmn_add_menu_, kind_name(ElementKind::exclusive_gateway),
+                   &Workspace::add_exclusive_gateway) &&
+         menu_item(bpmn_add_menu_, kind_name(ElementKind::end_event), &Workspace::add_end_event) &&
+         menu_item(bpmn_add_menu_, connection_kind(Profile::bpmn), &Workspace::add_relationship) &&
+         menu_item(bpmn_add_menu_, view_name(ViewKind::bpmn), &Workspace::add_standalone_view) &&
+         menu_item(sysml_add_menu_, kind_name(ElementKind::part), &Workspace::add_part) &&
+         menu_item(sysml_add_menu_, kind_name(ElementKind::requirement), &Workspace::add_requirement) &&
+         menu_item(sysml_add_menu_, connection_kind(Profile::sysml), &Workspace::add_relationship) &&
+         menu_item(sysml_add_menu_, view_name(ViewKind::sysml), &Workspace::add_standalone_view);
 }
 
 void Workspace::update_toolbar(bool compact) {
@@ -409,15 +442,20 @@ bool Workspace::apply(std::span<const Command> commands) {
   return true;
 }
 
-void Workspace::show_add_menu() {
-  plainroot_ui_widget *menu{};
+plainroot_ui_widget *Workspace::profile_add_menu() const {
   switch (document_.model().profile) {
-  case Profile::c4: menu = add_menu_; break;
-  case Profile::flowchart: menu = flowchart_add_menu_; break;
-  case Profile::erd: menu = erd_add_menu_; break;
-  case Profile::uml_class: menu = uml_add_menu_; break;
+  case Profile::c4: return add_menu_;
+  case Profile::flowchart: return flowchart_add_menu_;
+  case Profile::erd: return erd_add_menu_;
+  case Profile::uml_class: return uml_add_menu_;
+  case Profile::bpmn: return bpmn_add_menu_;
+  case Profile::sysml: return sysml_add_menu_;
   }
-  plainroot_ui_menu_set_open_v1(menu, 1);
+  return nullptr;
+}
+
+void Workspace::show_add_menu() {
+  plainroot_ui_menu_set_open_v1(profile_add_menu(), 1);
   redraw();
 }
 
@@ -462,14 +500,10 @@ void Workspace::show_warnings(std::size_t page) {
     const auto element = model.elements.find(warning.item);
     const auto name = element != model.elements.end()
                           ? element_reference(warning.item, element->second)
-                          : model.relationships.at(warning.item).label + " #" +
+                          : connection_name(model, model.relationships.at(warning.item)) + " #" +
                                 std::to_string(warning.item);
-    const auto *field = warning.field == AuthoringField::decision_branches
-                            ? _("Add two labeled branches")
-                        : warning.field == AuthoringField::description
-                            ? _("Add a description") : _("Specify technology");
     choices.push_back({static_cast<Id>(index + 1),
-                       std::string(field) + " · " + name});
+                       std::string(warning_message(warning.field)) + " · " + name});
   }
   std::array<char, 160> heading{};
   std::snprintf(heading.data(), heading.size(), _("Warnings %zu–%zu of %zu"),
@@ -532,6 +566,12 @@ void Workspace::add_decision() { add_element(ElementKind::decision); }
 void Workspace::add_end() { add_element(ElementKind::end); }
 void Workspace::add_entity() { add_element(ElementKind::entity); }
 void Workspace::add_class() { add_element(ElementKind::uml_class); }
+void Workspace::add_start_event() { add_element(ElementKind::start_event); }
+void Workspace::add_task() { add_element(ElementKind::task); }
+void Workspace::add_exclusive_gateway() { add_element(ElementKind::exclusive_gateway); }
+void Workspace::add_end_event() { add_element(ElementKind::end_event); }
+void Workspace::add_part() { add_element(ElementKind::part); }
+void Workspace::add_requirement() { add_element(ElementKind::requirement); }
 
 void Workspace::add_element(ElementKind kind) {
   const auto create = [this, kind](Form &input) {
@@ -549,7 +589,8 @@ void Workspace::add_element(ElementKind kind) {
     return true;
   };
   const FormField name{_("Name"), "", 512};
-  const FormField description{_("Description"), "", 4096};
+  const FormField description{
+      kind == ElementKind::requirement ? _("Requirement text") : _("Description"), "", 4096};
   if (kind == ElementKind::container)
     form(kind_name(kind), {}, _("Create"),
          {name,
@@ -600,26 +641,20 @@ void Workspace::add_view(ViewKind kind) {
 }
 
 void Workspace::add_relationship() {
-  if (document_.model().profile == Profile::erd) {
+  const auto profile = document_.model().profile;
+  if (profile == Profile::erd) {
     edit_structural_relationship(std::nullopt, RelationshipKind::link);
     return;
   }
+  if (profile == Profile::bpmn || profile == Profile::sysml) {
+    edit_process_relationship(std::nullopt);
+    return;
+  }
   const auto choices = element_choices();
-  const auto profile = document_.model().profile;
   const auto create = [this, profile](Form &input) {
-    const auto id = document_.next_id();
-    Relationship relationship{input.choice(0), input.choice(1), input.get(2),
-                              profile == Profile::c4 ? input.get(3) : ""};
-    std::vector<Command> commands{PutRelationship{id, relationship}};
-    const auto view = document_.model().views.find(view_);
-    if (view != document_.model().views.end() &&
-        view->second.placements.contains(relationship.source) &&
-        view->second.placements.contains(relationship.target))
-      commands.emplace_back(ShowRelationship{view_, id, {}});
-    if (!apply(commands))
-      return input.fail(problem_message(issue_->problem));
-    select(id, false);
-    return true;
+    return save_relationship(input, std::nullopt,
+        {input.choice(0), input.choice(1), input.get(2),
+         profile == Profile::c4 ? input.get(3) : ""});
   };
   const FormField source{_("Source"), "", 0, choices, selected_};
   const FormField target{_("Target"), "", 0, choices};
@@ -630,6 +665,77 @@ void Workspace::add_relationship() {
   else
     form(connection_kind(profile), {}, _("Create"),
          {source, target, label, {_("Technology"), "", 512}}, create);
+}
+
+bool Workspace::save_relationship(Form &input, std::optional<Id> id,
+                                  Relationship relationship) {
+  const auto item = id.value_or(document_.next_id());
+  std::vector<Command> commands{PutRelationship{item, relationship}};
+  const auto view = document_.model().views.find(view_);
+  if (!id && view != document_.model().views.end() &&
+      view->second.placements.contains(relationship.source) &&
+      view->second.placements.contains(relationship.target))
+    commands.emplace_back(ShowRelationship{view_, item, {}});
+  if (!apply(commands))
+    return input.fail(problem_message(issue_->problem));
+  select(item, false);
+  return true;
+}
+
+void Workspace::edit_process_relationship(std::optional<Id> id,
+                                          std::optional<AuthoringField> focus) {
+  const auto &model = document_.model();
+  const auto profile = model.profile;
+  const bool bpmn = profile == Profile::bpmn;
+  Relationship relationship{selected_, 0, {}, {},
+      bpmn ? RelationshipKind::sequence_flow : RelationshipKind::satisfy};
+  if (id)
+    relationship = model.relationships.at(*id);
+  const auto endpoint_choices = [&](bool source) {
+    if (!bpmn)
+      return element_choices(source ? ElementKind::part : ElementKind::requirement);
+    auto choices = element_choices();
+    const auto invalid_kind = source ? ElementKind::end_event : ElementKind::start_event;
+    std::erase_if(choices, [&](const Choice &choice) {
+      return model.elements.at(choice.id).kind == invalid_kind;
+    });
+    return choices;
+  };
+  const FormField source{bpmn ? _("Source") : _("Part"), "", 0,
+                         id ? std::vector<Choice>{} : endpoint_choices(true), relationship.source};
+  const FormField target{bpmn ? _("Target") : _("Requirement"), "", 0,
+                         id ? std::vector<Choice>{} : endpoint_choices(false), relationship.target};
+  const FormField label{.caption = connection_label(profile), .initial = relationship.label,
+                        .maximum = 512, .initial_focus = focus == AuthoringField::gateway_condition};
+  const FormField type{_("Flow type"), "", 0,
+      {{static_cast<Id>(RelationshipKind::sequence_flow), _("Sequence flow")},
+       {static_cast<Id>(RelationshipKind::default_sequence_flow), _("Default sequence flow")}},
+      static_cast<Id>(relationship.kind)};
+  const auto save = [this, id, relationship, bpmn, revision = document_.revision()](Form &input) {
+    if (document_.revision() != revision)
+      return input.fail(problem_message(Problem::stale_revision));
+    auto updated = relationship;
+    if (!id) {
+      updated.source = input.choice(0);
+      updated.target = input.choice(1);
+    }
+    const std::size_t label_index = id ? 0 : 2;
+    updated.label = input.get(label_index);
+    if (bpmn)
+      updated.kind = static_cast<RelationshipKind>(input.choice(label_index + 1));
+    return save_relationship(input, id, std::move(updated));
+  };
+  const auto *title = connection_kind(profile);
+  const auto *action = id ? _("Apply") : _("Create");
+  if (id && bpmn)
+    form(title, describe_shared_edit(model, *id), action, {label, type}, save, {}, true);
+  else if (id)
+    form(title, describe_shared_edit(model, *id), action, {label}, save, {}, true);
+  else if (bpmn)
+    form(title, _("An exclusive gateway can have one default flow."), action,
+         {source, target, label, type}, save, {}, true);
+  else
+    form(title, {}, action, {source, target, label}, save);
 }
 
 void Workspace::add_association() {
@@ -696,17 +802,7 @@ void Workspace::edit_structural_relationship(std::optional<Id> id,
       if (!erd && input.choice(field))
         relationship.kind = static_cast<RelationshipKind>(input.choice(field));
     }
-    const auto item = id.value_or(document_.next_id());
-    std::vector<Command> commands{PutRelationship{item, relationship}};
-    const auto view = document_.model().views.find(view_);
-    if (!id && view != document_.model().views.end() &&
-        view->second.placements.contains(relationship.source) &&
-        view->second.placements.contains(relationship.target))
-      commands.emplace_back(ShowRelationship{view_, item, {}});
-    if (!apply(commands))
-      return input.fail(problem_message(issue_->problem));
-    select(item, false);
-    return true;
+    return save_relationship(input, id, std::move(relationship));
   };
   const auto *title = connection_kind(profile, kind);
   const auto *action = id ? _("Apply") : _("Create");
@@ -844,10 +940,12 @@ void Workspace::edit_properties(std::optional<AuthoringField> focus) {
   if (const auto item = model.elements.find(id); item != model.elements.end()) {
     const auto &element = item->second;
     const FormField name{_("Name"), element.name, 512};
-    const FormField description{.caption = _("Description"),
+    const FormField description{.caption = element.kind == ElementKind::requirement
+                                              ? _("Requirement text") : _("Description"),
                                 .initial = element.description,
                                 .maximum = 4096,
-                                .initial_focus = focus == AuthoringField::description};
+                                .initial_focus = focus == AuthoringField::description ||
+                                                 focus == AuthoringField::requirement_text};
     const auto save = [this, id, element, revision, c4 = model.profile == Profile::c4](Form &input) {
       if (document_.revision() != revision)
         return input.fail(problem_message(Problem::stale_revision));
@@ -869,7 +967,7 @@ void Workspace::edit_properties(std::optional<AuthoringField> focus) {
              input.after = [this, id] { show_members(id); };
              return true;
            }});
-    } else if (flowchart)
+    } else if (model.profile != Profile::c4)
       form(_("Model properties"), explanation, _("Apply"), {name, description}, save, {}, true);
     else
       form(_("Model properties"), explanation, _("Apply"),
@@ -881,6 +979,10 @@ void Workspace::edit_properties(std::optional<AuthoringField> focus) {
   } else if (const auto relation = model.relationships.find(id);
              relation != model.relationships.end()) {
     auto relationship = relation->second;
+    if (model.profile == Profile::bpmn || model.profile == Profile::sysml) {
+      edit_process_relationship(id, focus);
+      return;
+    }
     if (structural) {
       edit_structural_relationship(id, relationship.kind);
       return;

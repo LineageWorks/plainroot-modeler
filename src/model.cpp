@@ -201,6 +201,8 @@ const char *profile_key(Profile profile) {
   case Profile::flowchart: return "flowchart";
   case Profile::erd: return "erd";
   case Profile::uml_class: return "uml-class";
+  case Profile::bpmn: return "bpmn";
+  case Profile::sysml: return "sysml";
   }
   return "";
 }
@@ -216,6 +218,12 @@ const char *element_kind_key(ElementKind kind) {
   case ElementKind::end: return "end";
   case ElementKind::entity: return "entity";
   case ElementKind::uml_class: return "class";
+  case ElementKind::start_event: return "start-event";
+  case ElementKind::task: return "task";
+  case ElementKind::exclusive_gateway: return "exclusive-gateway";
+  case ElementKind::end_event: return "end-event";
+  case ElementKind::part: return "part";
+  case ElementKind::requirement: return "requirement";
   }
   return "";
 }
@@ -227,6 +235,8 @@ const char *view_kind_key(ViewKind kind) {
   case ViewKind::flowchart: return "flowchart";
   case ViewKind::erd: return "erd";
   case ViewKind::uml_class: return "uml-class";
+  case ViewKind::bpmn: return "bpmn";
+  case ViewKind::sysml: return "sysml";
   }
   return "";
 }
@@ -261,6 +271,9 @@ const char *relationship_kind_key(RelationshipKind kind) {
   case RelationshipKind::generalization: return "generalization";
   case RelationshipKind::aggregation: return "aggregation";
   case RelationshipKind::composition: return "composition";
+  case RelationshipKind::sequence_flow: return "sequence-flow";
+  case RelationshipKind::default_sequence_flow: return "default-sequence-flow";
+  case RelationshipKind::satisfy: return "satisfy";
   }
   return "";
 }
@@ -312,6 +325,12 @@ std::optional<Profile> kind_profile(ElementKind kind) {
   case ElementKind::end: return Profile::flowchart;
   case ElementKind::entity: return Profile::erd;
   case ElementKind::uml_class: return Profile::uml_class;
+  case ElementKind::start_event:
+  case ElementKind::task:
+  case ElementKind::exclusive_gateway:
+  case ElementKind::end_event: return Profile::bpmn;
+  case ElementKind::part:
+  case ElementKind::requirement: return Profile::sysml;
   }
   return std::nullopt;
 }
@@ -323,8 +342,36 @@ std::optional<Profile> kind_profile(ViewKind kind) {
   case ViewKind::flowchart: return Profile::flowchart;
   case ViewKind::erd: return Profile::erd;
   case ViewKind::uml_class: return Profile::uml_class;
+  case ViewKind::bpmn: return Profile::bpmn;
+  case ViewKind::sysml: return Profile::sysml;
   }
   return std::nullopt;
+}
+
+bool relationship_allowed(Profile profile, RelationshipKind kind) {
+  switch (kind) {
+  case RelationshipKind::link:
+    return profile == Profile::c4 || profile == Profile::flowchart || profile == Profile::erd;
+  case RelationshipKind::association:
+  case RelationshipKind::generalization:
+  case RelationshipKind::aggregation:
+  case RelationshipKind::composition:
+    return profile == Profile::uml_class;
+  case RelationshipKind::sequence_flow:
+  case RelationshipKind::default_sequence_flow:
+    return profile == Profile::bpmn;
+  case RelationshipKind::satisfy:
+    return profile == Profile::sysml;
+  }
+  return false;
+}
+
+std::string_view trimmed(std::string_view text) {
+  constexpr std::string_view whitespace = " \t\r\n\f\v";
+  const auto first = text.find_first_not_of(whitespace);
+  if (first == text.npos)
+    return {};
+  return text.substr(first, text.find_last_not_of(whitespace) - first + 1);
 }
 
 std::optional<Problem> validate_members(const std::vector<Member> &members,
@@ -408,9 +455,7 @@ bool references_shared_item(const View &view, Id id) {
 }
 
 std::vector<AuthoringWarning> completeness_warnings(const Model &model) {
-  const auto blank = [](const std::string &text) {
-    return text.find_first_not_of(" \t\n\r\f\v") == std::string::npos;
-  };
+  const auto blank = [](std::string_view text) { return trimmed(text).empty(); };
   std::vector<AuthoringWarning> result;
   if (model.profile == Profile::flowchart) {
     std::map<Id, std::size_t> outgoing;
@@ -419,6 +464,25 @@ std::vector<AuthoringWarning> completeness_warnings(const Model &model) {
     for (const auto &[id, node] : model.elements)
       if (node.kind == ElementKind::decision && outgoing[id] < 2)
         result.push_back({id, AuthoringField::decision_branches});
+    return result;
+  }
+  if (model.profile == Profile::bpmn) {
+    std::map<Id, std::size_t> outgoing;
+    for (const auto &[id, flow] : model.relationships)
+      ++outgoing[flow.source];
+    for (const auto &[id, flow] : model.relationships) {
+      const auto source = model.elements.find(flow.source);
+      if (source != model.elements.end() && source->second.kind == ElementKind::exclusive_gateway &&
+          outgoing.at(flow.source) > 1 && flow.kind == RelationshipKind::sequence_flow &&
+          blank(flow.label))
+        result.push_back({id, AuthoringField::gateway_condition});
+    }
+    return result;
+  }
+  if (model.profile == Profile::sysml) {
+    for (const auto &[id, item] : model.elements)
+      if (item.kind == ElementKind::requirement && blank(item.description))
+        result.push_back({id, AuthoringField::requirement_text});
     return result;
   }
   if (model.profile != Profile::c4)
@@ -482,6 +546,12 @@ std::optional<Issue> validate(const Model &model) {
     case ElementKind::end:
     case ElementKind::entity:
     case ElementKind::uml_class:
+    case ElementKind::start_event:
+    case ElementKind::task:
+    case ElementKind::exclusive_gateway:
+    case ElementKind::end_event:
+    case ElementKind::part:
+    case ElementKind::requirement:
       if (element.parent != 0)
         return Issue{Problem::invalid_parent, id};
       break;
@@ -514,6 +584,8 @@ std::optional<Issue> validate(const Model &model) {
   }
   std::map<Id, std::set<std::string_view>> branch_labels;
   std::set<std::pair<Id, Id>> generalizations;
+  std::set<Id> default_sources;
+  std::set<std::pair<Id, Id>> satisfactions;
   for (const auto &[id, relationship] : model.relationships) {
     if (!unique_id(id))
       return Issue{Problem::invalid_id, id};
@@ -526,9 +598,7 @@ std::optional<Issue> validate(const Model &model) {
         !valid_text(relationship.technology, maximum_title_bytes, false))
       return Issue{Problem::invalid_text, id};
     const bool uml = model.profile == Profile::uml_class;
-    const bool generic_link = relationship.kind == RelationshipKind::link;
-    if (!*relationship_kind_key(relationship.kind) ||
-        (uml ? generic_link : !generic_link))
+    if (!relationship_allowed(model.profile, relationship.kind))
       return Issue{Problem::invalid_kind, id};
     const bool generalization = relationship.kind == RelationshipKind::generalization;
     const auto valid_end = [&](Multiplicity end) {
@@ -547,6 +617,25 @@ std::optional<Issue> validate(const Model &model) {
     if (flowchart && (source->second.kind == ElementKind::end ||
                       target->second.kind == ElementKind::start))
       return Issue{Problem::invalid_transition, id};
+    if (model.profile == Profile::bpmn) {
+      const auto source_kind = source->second.kind;
+      if (source_kind == ElementKind::end_event || target->second.kind == ElementKind::start_event)
+        return Issue{Problem::invalid_sequence_flow, id};
+      const bool gateway = source_kind == ElementKind::exclusive_gateway;
+      if (relationship.kind == RelationshipKind::default_sequence_flow) {
+        if (!gateway || !default_sources.insert(relationship.source).second)
+          return Issue{Problem::invalid_default_flow, id};
+      } else if (gateway) {
+        const auto label = trimmed(relationship.label);
+        if (!label.empty() && !branch_labels[relationship.source].insert(label).second)
+          return Issue{Problem::duplicate_gateway_condition, id};
+      }
+    }
+    if (model.profile == Profile::sysml &&
+        (source->second.kind != ElementKind::part ||
+         target->second.kind != ElementKind::requirement ||
+         !satisfactions.emplace(relationship.source, relationship.target).second))
+      return Issue{Problem::invalid_satisfaction, id};
     if (source->second.kind == ElementKind::decision) {
       auto &labels = branch_labels[relationship.source];
       const auto first = relationship.label.find_first_not_of(" \t\r\n");

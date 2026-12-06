@@ -172,11 +172,15 @@ std::optional<Issue> read_element(Model &model, const json_t *value,
   const auto kind = read_kind(value, "kind", element_kind_key,
       {ElementKind::person, ElementKind::system, ElementKind::container,
        ElementKind::start, ElementKind::process, ElementKind::decision,
-       ElementKind::end, ElementKind::entity, ElementKind::uml_class});
+       ElementKind::end, ElementKind::entity, ElementKind::uml_class,
+       ElementKind::start_event, ElementKind::task, ElementKind::exclusive_gateway,
+       ElementKind::end_event, ElementKind::part, ElementKind::requirement});
   const auto parent = id_field(value, "parent", true);
   auto name = text_field(value, "name");
   auto description = text_field(value, "description");
   auto technology = text_field(value, "technology", legacy);
+  if (!kind && text_field(value, "kind"))
+    return Issue{Problem::invalid_kind, id.value_or(0)};
   if (!id || !kind || !parent || !name || !description || !technology ||
       json_object_size(value) != (legacy ? 5u : 6u + has_members(model.profile)))
     return Issue{Problem::invalid_json, id.value_or(0)};
@@ -207,21 +211,29 @@ std::optional<Issue> read_relationship(Model &model, const json_t *value,
   const auto target = id_field(value, "target");
   auto label = text_field(value, "label");
   auto technology = text_field(value, "technology", legacy);
+  const bool typed = has_typed_relationships(model.profile);
+  const bool ends = has_members(model.profile);
+  const std::size_t field_count = legacy ? 4u : 5u + typed + 2u * ends;
   if (!id || !source || !target || !label || !technology ||
-      json_object_size(value) != (legacy ? 4u : has_members(model.profile) ? 8u : 5u))
+      json_object_size(value) != field_count)
     return Issue{Problem::invalid_json, id.value_or(0)};
   Relationship relationship{*source, *target, std::move(*label),
                             std::move(*technology)};
-  if (has_members(model.profile)) {
+  if (typed) {
     const auto kind = read_kind(value, "kind", relationship_kind_key,
         {RelationshipKind::link, RelationshipKind::association,
          RelationshipKind::generalization, RelationshipKind::aggregation,
-         RelationshipKind::composition});
+         RelationshipKind::composition, RelationshipKind::sequence_flow,
+         RelationshipKind::default_sequence_flow, RelationshipKind::satisfy});
+    if (!kind)
+      return Issue{text_field(value, "kind") ? Problem::invalid_kind : Problem::invalid_json, *id};
+    relationship.kind = *kind;
+  }
+  if (ends) {
     const auto source_end = read_multiplicity(value, "sourceMultiplicity");
     const auto target_end = read_multiplicity(value, "targetMultiplicity");
-    if (!kind || !source_end || !target_end)
+    if (!source_end || !target_end)
       return Issue{Problem::invalid_json, *id};
-    relationship.kind = *kind;
     relationship.source_multiplicity = *source_end;
     relationship.target_multiplicity = *target_end;
   }
@@ -283,9 +295,11 @@ std::optional<Issue> read_view(Model &model, const json_t *value, bool) {
   const auto id = id_field(value, "id");
   const auto kind = read_kind(value, "kind", view_kind_key,
       {ViewKind::context, ViewKind::container, ViewKind::flowchart,
-       ViewKind::erd, ViewKind::uml_class});
+       ViewKind::erd, ViewKind::uml_class, ViewKind::bpmn, ViewKind::sysml});
   const auto system = id_field(value, "system", model.profile != Profile::c4);
   auto title = text_field(value, "title");
+  if (!kind && text_field(value, "kind"))
+    return Issue{Problem::invalid_kind, 0, id.value_or(0)};
   if (!id || !kind || !system || !title || json_object_size(value) != 6)
     return Issue{Problem::invalid_json, 0, id.value_or(0)};
   View view{*kind, *system, std::move(*title), {}, {}};
@@ -381,8 +395,9 @@ std::expected<std::string, Issue> encode(const Model &model) {
                             json_int_t(relationship.target), "label",
                             relationship.label.c_str(), "technology",
                             relationship.technology.c_str()));
-      if (has_members(model.profile)) {
+      if (has_typed_relationships(model.profile))
         field(entry.get(), "kind", Json(json_string(relationship_kind_key(relationship.kind))));
+      if (has_members(model.profile)) {
         field(entry.get(), "sourceMultiplicity",
               Json(json_string(multiplicity_key(relationship.source_multiplicity))));
         field(entry.get(), "targetMultiplicity",
@@ -436,7 +451,8 @@ std::expected<Model, Issue> decode(std::string_view bytes) {
   const bool explicit_profile = member(root.get(), "profile") != nullptr;
   const auto profile = explicit_profile
       ? read_kind(root.get(), "profile", profile_key,
-                  {Profile::flowchart, Profile::erd, Profile::uml_class})
+                  {Profile::flowchart, Profile::erd, Profile::uml_class, Profile::bpmn,
+                   Profile::sysml})
       : std::optional(Profile::c4);
   if (!profile || (explicit_profile && legacy))
     return std::unexpected(Issue{Problem::unsupported_version});

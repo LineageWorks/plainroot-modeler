@@ -37,6 +37,10 @@ inline constexpr double minimum_label_zoom = 0.4;
 
 enum class LabelRole { title, detail, relationship };
 
+constexpr bool has_external_caption(ElementKind kind) {
+  return is_bpmn_event(kind) || kind == ElementKind::exclusive_gateway;
+}
+
 struct Label {
   std::string text;
   LabelRole role;

@@ -741,3 +741,93 @@ msgstr "مخطط فئات UML"
 
 msgid "Add a class, then use Edit properties to add members."
 msgstr "أضِف فئة، ثم استخدم «تحرير الخصائص» لإضافة أعضائها."
+
+msgid "Start event"
+msgstr "حدث البداية"
+
+msgid "Task"
+msgstr "مهمة"
+
+msgid "Exclusive gateway"
+msgstr "بوابة حصرية"
+
+msgid "End event"
+msgstr "حدث النهاية"
+
+msgid "Part"
+msgstr "جزء"
+
+msgid "Requirement"
+msgstr "متطلب"
+
+msgid "BPMN view"
+msgstr "عرض BPMN"
+
+msgid "SysML view"
+msgstr "عرض SysML"
+
+msgid "Sequence flow"
+msgstr "تدفق تسلسلي"
+
+msgid "Satisfy"
+msgstr "يحقق"
+
+msgid "Default sequence flow"
+msgstr "تدفق تسلسلي افتراضي"
+
+msgid "Flow label or condition"
+msgstr "تسمية التدفق أو شرطه"
+
+msgid "Sequence flows"
+msgstr "التدفقات التسلسلية"
+
+msgid "Satisfaction links"
+msgstr "روابط تحقيق المتطلبات"
+
+msgid "A sequence flow cannot enter a start event or leave an end event."
+msgstr "لا يمكن أن يدخل تدفق تسلسلي إلى حدث البداية أو يخرج من حدث النهاية."
+
+msgid "Only an exclusive gateway can have a default flow, and it can have only one."
+msgstr "لا يمكن تعيين تدفق افتراضي إلا لبوابة حصرية، ويُسمح بتدفق واحد فقط لكل بوابة."
+
+msgid "Give each outgoing branch from the gateway a different condition."
+msgstr "أعطِ كل فرع خارج من البوابة شرطًا مختلفًا."
+
+msgid "A Satisfy link must connect a part to a requirement. Each pair can be linked once."
+msgstr "يجب أن يصل رابط التحقيق من جزء إلى متطلب. يمكن ربط كل زوج مرةً واحدةً فقط."
+
+msgid "Add a gateway branch condition"
+msgstr "إضافة شرط لفرع البوابة"
+
+msgid "Add requirement text"
+msgstr "إضافة نص المتطلب"
+
+msgid "Requirement text"
+msgstr "نص المتطلب"
+
+msgid "Flow type"
+msgstr "نوع التدفق"
+
+msgid "An exclusive gateway can have one default flow."
+msgstr "يمكن أن يكون للبوابة الحصرية تدفق افتراضي واحد."
+
+msgid "New BPMN process"
+msgstr "عملية BPMN جديدة"
+
+msgid "New SysML model"
+msgstr "نموذج SysML جديد"
+
+msgid "BPMN process"
+msgstr "عملية BPMN"
+
+msgid "Add events and tasks, then connect them with sequence flows."
+msgstr "أضف الأحداث والمهام، ثم صِل بينها بتدفقات تسلسلية."
+
+msgid "SysML requirements"
+msgstr "متطلبات SysML"
+
+msgid "Add parts and requirements, then connect a part with Satisfy."
+msgstr "أضف الأجزاء والمتطلبات، ثم اربط جزءًا بمتطلب باستخدام «يحقق»."
+
+msgid "This model contains a construct that Modeler does not support."
+msgstr "يحتوي هذا النموذج على بنية لا يدعمها Modeler."

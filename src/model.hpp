@@ -24,18 +24,28 @@ inline constexpr std::size_t maximum_members_per_element = 128;
 inline constexpr std::size_t maximum_members = 16384;
 inline constexpr double maximum_coordinate = 1'000'000.0;
 
-enum class Profile { c4, flowchart, erd, uml_class };
+enum class Profile { c4, flowchart, erd, uml_class, bpmn, sysml };
 enum class ElementKind { person, system, container, start, process, decision, end,
-                         entity, uml_class };
-enum class ViewKind { context, container, flowchart, erd, uml_class };
+                         entity, uml_class, start_event, task, exclusive_gateway,
+                         end_event, part, requirement };
+enum class ViewKind { context, container, flowchart, erd, uml_class, bpmn, sysml };
 enum class MemberKind { column, primary_key, foreign_key, primary_foreign_key,
                         attribute, operation };
 enum class Visibility { unspecified, public_, protected_, private_, package };
-enum class RelationshipKind { link, association, generalization, aggregation, composition };
+enum class RelationshipKind { link, association, generalization, aggregation, composition,
+                              sequence_flow, default_sequence_flow, satisfy };
 enum class Multiplicity { unspecified, zero_or_one, one, zero_or_many, one_or_many };
 
 constexpr bool has_members(Profile profile) {
   return profile == Profile::erd || profile == Profile::uml_class;
+}
+
+constexpr bool has_typed_relationships(Profile profile) {
+  return profile != Profile::c4 && profile != Profile::flowchart;
+}
+
+constexpr bool is_bpmn_event(ElementKind kind) {
+  return kind == ElementKind::start_event || kind == ElementKind::end_event;
 }
 
 constexpr std::optional<ViewKind> standalone_view_kind(Profile profile) {
@@ -44,6 +54,8 @@ constexpr std::optional<ViewKind> standalone_view_kind(Profile profile) {
   case Profile::flowchart: return ViewKind::flowchart;
   case Profile::erd: return ViewKind::erd;
   case Profile::uml_class: return ViewKind::uml_class;
+  case Profile::bpmn: return ViewKind::bpmn;
+  case Profile::sysml: return ViewKind::sysml;
   }
   return std::nullopt;
 }
@@ -143,6 +155,10 @@ enum class Problem {
   invalid_key_reference,
   invalid_multiplicity,
   invalid_generalization,
+  invalid_sequence_flow,
+  invalid_default_flow,
+  duplicate_gateway_condition,
+  invalid_satisfaction,
   missing_item,
   size_limit,
   stale_revision,
@@ -159,7 +175,8 @@ struct Issue {
   bool operator==(const Issue &) const = default;
 };
 
-enum class AuthoringField { description, technology, decision_branches };
+enum class AuthoringField { description, technology, decision_branches, gateway_condition,
+                            requirement_text };
 
 struct AuthoringWarning {
   Id item;

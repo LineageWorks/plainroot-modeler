@@ -741,3 +741,93 @@ msgstr "UML-Klassendiagramm"
 
 msgid "Add a class, then use Edit properties to add members."
 msgstr "Fügen Sie eine Klasse hinzu. Über „Eigenschaften bearbeiten“ können Sie Klassenmitglieder hinzufügen."
+
+msgid "Start event"
+msgstr "Startereignis"
+
+msgid "Task"
+msgstr "Aufgabe"
+
+msgid "Exclusive gateway"
+msgstr "Exklusives Gateway"
+
+msgid "End event"
+msgstr "Endereignis"
+
+msgid "Part"
+msgstr "Teil"
+
+msgid "Requirement"
+msgstr "Anforderung"
+
+msgid "BPMN view"
+msgstr "BPMN-Ansicht"
+
+msgid "SysML view"
+msgstr "SysML-Ansicht"
+
+msgid "Sequence flow"
+msgstr "Sequenzfluss"
+
+msgid "Satisfy"
+msgstr "Erfüllt"
+
+msgid "Default sequence flow"
+msgstr "Standardsequenzfluss"
+
+msgid "Flow label or condition"
+msgstr "Flussbeschriftung oder Bedingung"
+
+msgid "Sequence flows"
+msgstr "Sequenzflüsse"
+
+msgid "Satisfaction links"
+msgstr "Erfüllungsbeziehungen"
+
+msgid "A sequence flow cannot enter a start event or leave an end event."
+msgstr "Ein Sequenzfluss darf weder in ein Startereignis hinein- noch aus einem Endereignis herausführen."
+
+msgid "Only an exclusive gateway can have a default flow, and it can have only one."
+msgstr "Nur ein exklusives Gateway kann einen Standardfluss haben, und zwar höchstens einen."
+
+msgid "Give each outgoing branch from the gateway a different condition."
+msgstr "Geben Sie jedem vom Gateway ausgehenden Zweig eine andere Bedingung."
+
+msgid "A Satisfy link must connect a part to a requirement. Each pair can be linked once."
+msgstr "Eine Erfüllungsbeziehung muss von einem Teil zu einer Anforderung führen. Jedes Paar darf nur einmal verbunden sein."
+
+msgid "Add a gateway branch condition"
+msgstr "Bedingung für einen Gateway-Zweig hinzufügen"
+
+msgid "Add requirement text"
+msgstr "Anforderungstext hinzufügen"
+
+msgid "Requirement text"
+msgstr "Anforderungstext"
+
+msgid "Flow type"
+msgstr "Flusstyp"
+
+msgid "An exclusive gateway can have one default flow."
+msgstr "Ein exklusives Gateway kann einen Standardfluss haben."
+
+msgid "New BPMN process"
+msgstr "Neuer BPMN-Prozess"
+
+msgid "New SysML model"
+msgstr "Neues SysML-Modell"
+
+msgid "BPMN process"
+msgstr "BPMN-Prozess"
+
+msgid "Add events and tasks, then connect them with sequence flows."
+msgstr "Fügen Sie Ereignisse und Aufgaben hinzu und verbinden Sie sie mit Sequenzflüssen."
+
+msgid "SysML requirements"
+msgstr "SysML-Anforderungen"
+
+msgid "Add parts and requirements, then connect a part with Satisfy."
+msgstr "Fügen Sie Teile und Anforderungen hinzu. Verbinden Sie dann einen Teil über „Erfüllt“ mit einer Anforderung."
+
+msgid "This model contains a construct that Modeler does not support."
+msgstr "Dieses Modell enthält ein Konstrukt, das Modeler nicht unterstützt."
