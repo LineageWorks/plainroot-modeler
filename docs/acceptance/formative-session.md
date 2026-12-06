@@ -1,5 +1,9 @@
 # C4 Modeler formative study
 
+The study is in early preparation. This guide describes the planned sessions.
+The recorded rehearsal verified the setup and task checks. Participant
+observations are pending.
+
 Recruit three people familiar with C4 and three occasional diagram readers.
 Include at least two keyboard-first participants. Use each participant’s usual
 input device and text settings. Assign anonymous participant IDs.
