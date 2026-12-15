@@ -1,0 +1,834 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Plainroot Modeler 0.1.0\n"
+"PO-Revision-Date: 2026-12-09 11:26+0200\n"
+"Last-Translator: PlainrootDE contributors\n"
+"Language-Team: Italian\n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Accept proposal"
+msgstr "Accetta proposta"
+
+msgid "Accepted"
+msgstr "Accettata"
+
+msgid "Add"
+msgstr "Aggiungi"
+
+msgid "Add a description"
+msgstr "Aggiungi una descrizione"
+
+msgid "Add a software system, then create a context or container view."
+msgstr "Aggiungi un sistema software, poi crea una vista di contesto o di contenitori."
+
+msgid "Affected views"
+msgstr "Viste interessate"
+
+msgid "Agent summary"
+msgstr "Riepilogo dell'agente"
+
+msgid "Apply"
+msgstr "Applica"
+
+msgid "Authoring warnings"
+msgstr "Avvisi di redazione"
+
+msgid "Awaiting review"
+msgstr "In attesa di revisione"
+
+msgid "Both endpoints must exist and be visible in the view."
+msgstr "Entrambi gli estremi devono esistere ed essere visibili nella vista."
+
+msgid "Cancel"
+msgstr "Annulla"
+
+msgid "Changes apply to the shared model."
+msgstr "Le modifiche si applicano al modello condiviso."
+
+msgid "Choose a proposal to review."
+msgstr "Scegli una proposta da esaminare."
+
+msgid "Choose a software system for this container."
+msgstr "Scegli un sistema software per questo contenitore."
+
+msgid "Click a new position on the canvas. Escape cancels."
+msgstr "Fai clic su una nuova posizione nell'area di disegno. Esc annulla."
+
+msgid "Close"
+msgstr "Chiudi"
+
+msgid "Close model"
+msgstr "Chiudi modello"
+
+msgid "Container"
+msgstr "Contenitore"
+
+msgid "Container view"
+msgstr "Vista dei contenitori"
+
+msgid "Context view"
+msgstr "Vista di contesto"
+
+msgid "Could not create the file. You can choose a different path."
+msgstr "Impossibile creare il file. Puoi scegliere un altro percorso."
+
+msgid "Could not create the modeling workspace."
+msgstr "Impossibile creare l'area di lavoro di modellazione."
+
+msgid "Could not load fonts for Plainroot Modeler."
+msgstr "Impossibile caricare i caratteri per Plainroot Modeler."
+
+msgid "Could not open the model document."
+msgstr "Impossibile aprire il documento del modello."
+
+msgid "Could not save the model."
+msgstr "Impossibile salvare il modello."
+
+#: src/workspace_files.cpp
+msgid "The file changed on disk. Your edits are still open."
+msgstr "Il file è cambiato su disco. Le modifiche sono ancora aperte."
+
+msgid "Could not start the local Modeler MCP session."
+msgstr "Impossibile avviare la sessione MCP locale di Modeler."
+
+msgid "Create"
+msgstr "Crea"
+
+msgid "Delete from model"
+msgstr "Elimina dal modello"
+
+msgid "Description"
+msgstr "Descrizione"
+
+msgid "Diagram canvas"
+msgstr "Area di disegno del diagramma"
+
+msgid "Diagram legend"
+msgstr "Legenda del diagramma"
+
+msgid "Dialog actions"
+msgstr "Azioni della finestra di dialogo"
+
+msgid "Directed relationship"
+msgstr "Relazione direzionale"
+
+msgid "Discard changes"
+msgstr "Scarta modifiche"
+
+msgid "Edit field"
+msgstr "Modifica campo"
+
+msgid "Edit properties"
+msgstr "Modifica proprietà"
+
+msgid "Elements"
+msgstr "Elementi"
+
+msgid "Enter a local file path."
+msgstr "Inserisci un percorso di file locale."
+
+msgid "Enter a nonempty name or label within the allowed length."
+msgstr "Inserisci un nome o un'etichetta non vuoti entro la lunghezza consentita."
+
+msgid "Enter finite coordinates from −1,000,000 to 1,000,000."
+msgstr "Inserisci coordinate finite da −1.000.000 a 1.000.000."
+
+msgid "File"
+msgstr "File"
+
+msgid "File path"
+msgstr "Percorso file"
+
+msgid "Fit"
+msgstr "Adatta"
+
+msgid "Hidden in this view"
+msgstr "Nascosto in questa vista"
+
+msgid "In this view"
+msgstr "In questa vista"
+
+msgid "Inspector"
+msgstr "Ispettore"
+
+msgid "Invalid"
+msgstr "Non valido"
+
+msgid "Model & Views"
+msgstr "Modello e viste"
+
+msgid "Model opened"
+msgstr "Modello aperto"
+
+msgid "Model pages"
+msgstr "Pagine del modello"
+
+msgid "Model properties"
+msgstr "Proprietà del modello"
+
+msgid "Model saved"
+msgstr "Modello salvato"
+
+msgid "Model saved. Disk durability could not be confirmed."
+msgstr "Modello salvato. Non è stato possibile confermare la persistenza su disco."
+
+msgid "Move here"
+msgstr "Sposta qui"
+
+msgid "Name"
+msgstr "Nome"
+
+msgid "New model"
+msgstr "Nuovo modello"
+
+msgid "Next"
+msgstr "Successivo"
+
+msgid "No active view"
+msgstr "Nessuna vista attiva"
+
+msgid "No items in this view"
+msgstr "Nessun elemento in questa vista"
+
+msgid "No matching items"
+msgstr "Nessun elemento corrispondente"
+
+msgid "No model items"
+msgstr "Nessun elemento del modello"
+
+msgid "No views currently use this item."
+msgstr "Nessuna vista usa questo elemento al momento."
+
+msgid "Notes example"
+msgstr "Esempio di note"
+
+msgid "Only this view changes."
+msgstr "Cambia solo questa vista."
+
+msgid "Open"
+msgstr "Apri"
+
+msgid "Open model"
+msgstr "Apri modello"
+
+msgid "Outside this view"
+msgstr "Fuori da questa vista"
+
+msgid "Parent system"
+msgstr "Sistema principale"
+
+msgid "Person"
+msgstr "Persona"
+
+msgid "Plainroot Modeler"
+msgstr "Plainroot Modeler"
+
+msgid "Position in one view"
+msgstr "Posizione in una vista"
+
+msgid "Previous"
+msgstr "Precedente"
+
+msgid "Problems"
+msgstr "Problemi"
+
+msgid "Proposal"
+msgstr "Proposta"
+
+msgid "Proposal accepted"
+msgstr "Proposta accettata"
+
+msgid "Proposal received"
+msgstr "Proposta ricevuta"
+
+msgid "Proposal rejected"
+msgstr "Proposta rifiutata"
+
+msgid "Proposals"
+msgstr "Proposte"
+
+msgid "Redo"
+msgstr "Ripeti"
+
+msgid "Reject proposal"
+msgstr "Rifiuta proposta"
+
+msgid "Rejected"
+msgstr "Rifiutata"
+
+msgid "Relationship"
+msgstr "Relazione"
+
+msgid "Relationship label"
+msgstr "Etichetta della relazione"
+
+msgid "Relationships"
+msgstr "Relazioni"
+
+msgid "Remove from view"
+msgstr "Rimuovi dalla vista"
+
+msgid "Reveal item"
+msgstr "Mostra elemento"
+
+msgid "Reveal on canvas"
+msgstr "Mostra nell'area di disegno"
+
+msgid "Review"
+msgstr "Revisione"
+
+msgid "Review proposal"
+msgstr "Esamina proposta"
+
+msgid "Save"
+msgstr "Salva"
+
+msgid "Save as"
+msgstr "Salva con nome"
+
+msgid "Save model as"
+msgstr "Salva modello con nome"
+
+msgid "Save to a new file"
+msgstr "Salva in un nuovo file"
+
+msgid "Saved"
+msgstr "Salvato"
+
+msgid "Search model"
+msgstr "Cerca nel modello"
+
+msgid "Select a model item"
+msgstr "Seleziona un elemento del modello"
+
+msgid "Set position"
+msgstr "Imposta posizione"
+
+msgid "Shared rename"
+msgstr "Rinomina condivisa"
+
+msgid "Show in view"
+msgstr "Mostra nella vista"
+
+msgid "Software system"
+msgstr "Sistema software"
+
+msgid "Source"
+msgstr "Origine"
+
+msgid "Specify technology"
+msgstr "Specifica la tecnologia"
+
+msgid "Stale"
+msgstr "Obsoleto"
+
+msgid "System boundary"
+msgstr "Confine del sistema"
+
+msgid "System context view"
+msgstr "Vista del contesto di sistema"
+
+msgid "Target"
+msgstr "Destinazione"
+
+msgid "Technology"
+msgstr "Tecnologia"
+
+msgid "The model changed before this edit was applied."
+msgstr "Il modello è cambiato prima che la modifica fosse applicata."
+
+msgid "The model changed. Ask the agent to submit a new proposal for the current revision."
+msgstr "Il modello è cambiato. Chiedi all'agente di inviare una nuova proposta per la revisione corrente."
+
+msgid "The model exceeds the supported document limits."
+msgstr "Il modello supera i limiti supportati per i documenti."
+
+msgid "The proposal contains an invalid edit and cannot be applied."
+msgstr "La proposta contiene una modifica non valida e non può essere applicata."
+
+msgid "The proposal is stale or invalid."
+msgstr "La proposta è obsoleta o non valida."
+
+msgid "The proposed values already match the current model."
+msgstr "I valori proposti corrispondono già al modello corrente."
+
+msgid "The selected item no longer exists."
+msgstr "L'elemento selezionato non esiste più."
+
+msgid "There are no proposals in this session."
+msgstr "Non ci sono proposte in questa sessione."
+
+msgid "This edit would produce an invalid model."
+msgstr "Questa modifica renderebbe il modello non valido."
+
+msgid "This item is outside the scope of the selected view."
+msgstr "Questo elemento non rientra nell'ambito della vista selezionata."
+
+msgid "This model has unsaved changes. Save them first or discard them to continue."
+msgstr "Questo modello contiene modifiche non salvate. Salvale o scartale prima di continuare."
+
+msgid "This model uses a newer document format."
+msgstr "Questo modello usa un formato documento più recente."
+
+msgid "This view"
+msgstr "Questa vista"
+
+msgid "Title"
+msgstr "Titolo"
+
+msgid "Undo"
+msgstr "Annulla"
+
+msgid "Unsaved"
+msgstr "Non salvato"
+
+msgid "Unsaved changes"
+msgstr "Modifiche non salvate"
+
+msgid "Untitled model"
+msgstr "Modello senza titolo"
+
+msgid "Usage: plainroot-modeler [--agent-socket PATH] [MODEL]\n       plainroot-modeler --mcp-stdio PATH"
+msgstr "Uso: plainroot-modeler [--agent-socket PATH] [MODEL]\n       plainroot-modeler --mcp-stdio PATH"
+
+msgid "Views"
+msgstr "Viste"
+
+msgid "Visible in this view"
+msgstr "Visibile in questa vista"
+
+#, c-format
+msgid "Warnings %zu–%zu of %zu"
+msgstr "Avvisi da %zu a %zu di %zu"
+
+msgid "Workspace actions"
+msgstr "Azioni dell'area di lavoro"
+
+msgid "X coordinate"
+msgstr "Coordinata X"
+
+msgid "Y coordinate"
+msgstr "Coordinata Y"
+
+msgid "Zoom in"
+msgstr "Ingrandisci"
+
+msgid "Zoom out"
+msgstr "Riduci"
+
+msgid "Find item in views"
+msgstr "Trova elemento nelle viste"
+
+msgid "Show views containing this item"
+msgstr "Mostra le viste che contengono questo elemento"
+
+msgid "View"
+msgstr "Visualizza"
+
+#: src/workspace_edit.cpp
+msgid "More actions"
+msgstr "Altre azioni"
+
+msgid "The selected item is no longer in this view."
+msgstr "L'elemento selezionato non è più in questa vista."
+
+msgid "Edit rejected"
+msgstr "Modifica rifiutata"
+
+msgid "Edit route"
+msgstr "Modifica percorso"
+
+#, c-format
+msgid "Bend %u"
+msgstr "Piegatura %u"
+
+msgid "Add bend"
+msgstr "Aggiungi piegatura"
+
+msgid "Label offset"
+msgstr "Scostamento etichetta"
+
+msgid "Continue"
+msgstr "Continua"
+
+msgid "Route position"
+msgstr "Posizione del percorso"
+
+msgid "Choose a route position."
+msgstr "Scegli una posizione del percorso."
+
+msgid "Remove bend"
+msgstr "Rimuovi piegatura"
+
+msgid "Move bend"
+msgstr "Sposta piegatura"
+
+msgid "Horizontal offset"
+msgstr "Scostamento orizzontale"
+
+msgid "Vertical offset"
+msgstr "Scostamento verticale"
+
+msgid "Offset from the default label position in this view."
+msgstr "Scostamento dalla posizione predefinita dell'etichetta in questa vista."
+
+msgid "This deletes items from the shared model. Undo restores them."
+msgstr "Questo elimina elementi dal modello condiviso. Annulla l'operazione per ripristinarli."
+
+msgid "Elements to delete"
+msgstr "Elementi da eliminare"
+
+msgid "Relationships to delete"
+msgstr "Relazioni da eliminare"
+
+msgid "Views to delete"
+msgstr "Viste da eliminare"
+
+msgid "Views to update"
+msgstr "Viste da aggiornare"
+
+msgid "Additional items are included in the total above."
+msgstr "Il totale sopra include altri elementi."
+
+msgid "The model changed. Reopen this confirmation to review the affected items."
+msgstr "Il modello è cambiato. Riapri questa conferma per esaminare gli elementi interessati."
+
+msgid "Rename"
+msgstr "Rinomina"
+
+msgid "Resize navigator"
+msgstr "Ridimensiona navigatore"
+
+msgid "Resize inspector"
+msgstr "Ridimensiona ispettore"
+
+msgid "Reset pane sizes"
+msgstr "Reimposta dimensioni riquadri"
+
+msgid "Proposed move preview"
+msgstr "Anteprima dello spostamento proposto"
+
+msgid "Current revision"
+msgstr "Revisione corrente"
+
+msgid "Preview on canvas"
+msgstr "Anteprima nell'area di disegno"
+
+msgid "Show"
+msgstr "Mostra"
+
+msgid "Proposed move"
+msgstr "Spostamento proposto"
+
+msgid "Choose a proposed move."
+msgstr "Scegli uno spostamento proposto."
+
+msgid "The dashed outline shows the proposed position."
+msgstr "Il contorno tratteggiato indica la posizione proposta."
+
+msgid "Start"
+msgstr "Inizio"
+
+msgid "Process step"
+msgstr "Fase di processo"
+
+msgid "Decision"
+msgstr "Decisione"
+
+msgid "End"
+msgstr "Fine"
+
+msgid "Transition"
+msgstr "Transizione"
+
+msgid "Transition label"
+msgstr "Etichetta della transizione"
+
+msgid "Flowchart view"
+msgstr "Vista del diagramma di flusso"
+
+msgid "Transitions"
+msgstr "Transizioni"
+
+msgid "A transition cannot enter a start or leave an end."
+msgstr "Una transizione non può entrare in un inizio o uscire da una fine."
+
+msgid "A decision can have at most two branches with different labels."
+msgstr "Una decisione può avere al massimo due rami con etichette diverse."
+
+msgid "Add two labeled branches"
+msgstr "Aggiungi due rami con etichetta"
+
+msgid "Add transition"
+msgstr "Aggiungi transizione"
+
+msgid "Give each branch from a decision a different label."
+msgstr "Assegna un'etichetta diversa a ciascun ramo di una decisione."
+
+msgid "New flowchart"
+msgstr "Nuovo diagramma di flusso"
+
+msgid "Flowchart"
+msgstr "Diagramma di flusso"
+
+msgid "Add a start, process step, decision, or end."
+msgstr "Aggiungi un inizio, una fase di processo, una decisione o una fine."
+
+msgid "Entity"
+msgstr "Entità"
+
+msgid "Class"
+msgstr "Classe"
+
+msgid "ERD view"
+msgstr "Vista entità-relazioni"
+
+msgid "UML class view"
+msgstr "Vista classi UML"
+
+msgid "Association"
+msgstr "Associazione"
+
+msgid "Generalization"
+msgstr "Generalizzazione"
+
+msgid "Aggregation"
+msgstr "Aggregazione"
+
+msgid "Composition"
+msgstr "Composizione"
+
+msgid "Enter a valid member name and use a single line per field."
+msgstr "Inserisci un nome membro valido e usa una sola riga per campo."
+
+msgid "This name or operation signature already exists on the item."
+msgstr "Questo nome o questa firma dell'operazione esiste già nell'elemento."
+
+msgid "A foreign-key reference must point to an existing primary-key column."
+msgstr "Un riferimento a chiave esterna deve puntare a una colonna con chiave primaria esistente."
+
+msgid "Choose a valid multiplicity for each end."
+msgstr "Scegli una molteplicità valida per ciascuna estremità."
+
+msgid "Generalizations must be unique and cannot form an inheritance cycle."
+msgstr "Le generalizzazioni devono essere univoche e non possono creare un ciclo di ereditarietà."
+
+msgid "Unspecified"
+msgstr "Non specificato"
+
+msgid "Subclass"
+msgstr "Sottoclasse"
+
+msgid "Superclass"
+msgstr "Superclasse"
+
+msgid "Source cardinality"
+msgstr "Cardinalità sorgente"
+
+msgid "Source multiplicity"
+msgstr "Molteplicità sorgente"
+
+msgid "Target cardinality"
+msgstr "Cardinalità destinazione"
+
+msgid "Target multiplicity"
+msgstr "Molteplicità destinazione"
+
+msgid "Relationship type"
+msgstr "Tipo di relazione"
+
+msgid "For aggregation or composition, choose the whole as the source."
+msgstr "Per aggregazione o composizione, scegli l'insieme come sorgente."
+
+msgid "Columns"
+msgstr "Colonne"
+
+msgid "Class members"
+msgstr "Membri della classe"
+
+msgid "Add column"
+msgstr "Aggiungi colonna"
+
+msgid "Add attribute"
+msgstr "Aggiungi attributo"
+
+msgid "Add operation"
+msgstr "Aggiungi operazione"
+
+msgid "Choose a member or an add action."
+msgstr "Scegli un membro o un'azione di aggiunta."
+
+msgid "Column"
+msgstr "Colonna"
+
+msgid "Operation"
+msgstr "Operazione"
+
+msgid "Attribute"
+msgstr "Attributo"
+
+msgid "Remove"
+msgstr "Rimuovi"
+
+msgid "Return type"
+msgstr "Tipo restituito"
+
+msgid "Data type"
+msgstr "Tipo di dato"
+
+msgid "None"
+msgstr "Nessuna"
+
+msgid "Key"
+msgstr "Chiave"
+
+msgid "Primary key"
+msgstr "Chiave primaria"
+
+msgid "Foreign key"
+msgstr "Chiave esterna"
+
+msgid "Primary and foreign key"
+msgstr "Chiave primaria ed esterna"
+
+msgid "Referenced entity"
+msgstr "Entità referenziata"
+
+msgid "Referenced column"
+msgstr "Colonna referenziata"
+
+msgid "Visibility"
+msgstr "Visibilità"
+
+msgid "Public"
+msgstr "Pubblica"
+
+msgid "Protected"
+msgstr "Protetta"
+
+msgid "Private"
+msgstr "Privata"
+
+msgid "Package"
+msgstr "Pacchetto"
+
+msgid "Parameters"
+msgstr "Parametri"
+
+msgid "Edit columns"
+msgstr "Modifica colonne"
+
+msgid "Edit members"
+msgstr "Modifica membri"
+
+msgid "New ERD"
+msgstr "Nuovo diagramma ER"
+
+msgid "New UML class diagram"
+msgstr "Nuovo diagramma delle classi UML"
+
+msgid "Entity relationship diagram"
+msgstr "Diagramma entità-relazioni"
+
+msgid "Add an entity, then use Edit properties to add columns."
+msgstr "Aggiungi un'entità, poi usa Modifica proprietà per aggiungere colonne."
+
+msgid "UML class diagram"
+msgstr "Diagramma delle classi UML"
+
+msgid "Add a class, then use Edit properties to add members."
+msgstr "Aggiungi una classe, poi usa Modifica proprietà per aggiungere membri."
+
+msgid "Start event"
+msgstr "Evento iniziale"
+
+msgid "Task"
+msgstr "Attività"
+
+msgid "Exclusive gateway"
+msgstr "Gateway esclusivo"
+
+msgid "End event"
+msgstr "Evento finale"
+
+msgid "Part"
+msgstr "Componente"
+
+msgid "Requirement"
+msgstr "Requisito"
+
+msgid "BPMN view"
+msgstr "Vista BPMN"
+
+msgid "SysML view"
+msgstr "Vista SysML"
+
+msgid "Sequence flow"
+msgstr "Flusso di sequenza"
+
+msgid "Satisfy"
+msgstr "Soddisfa"
+
+msgid "Default sequence flow"
+msgstr "Flusso di sequenza predefinito"
+
+msgid "Flow label or condition"
+msgstr "Etichetta o condizione del flusso"
+
+msgid "Sequence flows"
+msgstr "Flussi di sequenza"
+
+msgid "Satisfaction links"
+msgstr "Collegamenti di soddisfacimento"
+
+msgid "A sequence flow cannot enter a start event or leave an end event."
+msgstr "Un flusso di sequenza non può entrare in un evento iniziale né uscire da un evento finale."
+
+msgid "Only an exclusive gateway can have a default flow, and it can have only one."
+msgstr "Solo un gateway esclusivo può avere un flusso predefinito e ne può avere uno solo."
+
+msgid "Give each outgoing branch from the gateway a different condition."
+msgstr "Assegna una condizione diversa a ciascun ramo in uscita dal gateway."
+
+msgid "A Satisfy link must connect a part to a requirement. Each pair can be linked once."
+msgstr "Un collegamento Soddisfa deve unire un componente a un requisito. Ogni coppia può essere collegata una sola volta."
+
+msgid "Add a gateway branch condition"
+msgstr "Aggiungi una condizione al ramo del gateway"
+
+msgid "Add requirement text"
+msgstr "Aggiungi testo del requisito"
+
+msgid "Requirement text"
+msgstr "Testo del requisito"
+
+msgid "Flow type"
+msgstr "Tipo di flusso"
+
+msgid "An exclusive gateway can have one default flow."
+msgstr "Un gateway esclusivo può avere un flusso predefinito."
+
+msgid "New BPMN process"
+msgstr "Nuovo processo BPMN"
+
+msgid "New SysML model"
+msgstr "Nuovo modello SysML"
+
+msgid "BPMN process"
+msgstr "Processo BPMN"
+
+msgid "Add events and tasks, then connect them with sequence flows."
+msgstr "Aggiungi eventi e attività, poi collegali con flussi di sequenza."
+
+msgid "SysML requirements"
+msgstr "Requisiti SysML"
+
+msgid "Add parts and requirements, then connect a part with Satisfy."
+msgstr "Aggiungi componenti e requisiti, poi collega un componente con Soddisfa."
+
+msgid "This model contains a construct that Modeler does not support."
+msgstr "Questo modello contiene una struttura non supportata da Modeler."
