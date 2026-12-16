@@ -1383,6 +1383,48 @@ struct WorkspaceTest {
     check(doc.model().profile == Profile::c4, "New model still opens the C4 editor");
   }
 
+  void verify_outline() {
+    size(1366, 768);
+    const auto &document = workspace.document_;
+    const auto revision = document.revision();
+    const auto original = encode(document.model());
+    activate(workspace.outline_entry_);
+    layout();
+    check(workspace.outline_visible_ && workspace.model_visible_ &&
+          workspace.tree_nodes_.contains(1) && workspace.tree_nodes_.contains(2) &&
+          workspace.tree_nodes_.contains(5) && !workspace.tree_nodes_.contains(3) &&
+          !workspace.tree_nodes_.contains(9), "outline is scoped to the context view");
+    const auto rows = workspace.tree_nodes_;
+    workspace.zoom_in();
+    check(workspace.tree_nodes_ == rows, "zoom does not affect semantic membership");
+    workspace.set_view(9);
+    layout();
+    check(workspace.tree_nodes_.contains(3) && workspace.tree_nodes_.contains(7) &&
+          !workspace.tree_nodes_.contains(2) && !workspace.tree_nodes_.contains(5),
+          "switching views removes stale semantic items");
+    workspace.close_outline();
+    check(!workspace.outline_visible_ && workspace.tree_nodes_.contains(5),
+          "closing the outline restores the document navigator");
+    size(660, 840);
+    workspace.set_panels(false, false);
+    layout();
+    activate(workspace.outline_entry_);
+    layout();
+    check(workspace.outline_visible_ && workspace.model_visible_,
+          "compact view opens the outline");
+    activate(workspace.outline_close_);
+    layout();
+    check(!workspace.model_visible_ && focused(workspace.outline_entry_),
+          "closing the compact outline restores its entry focus");
+    check(document.revision() == revision && encode(document.model()) == original,
+          "semantic navigation preserves the model bytes and history");
+    workspace.set_view(8);
+    workspace.narrow_pane_.reset();
+    workspace.wide_model_.reset();
+    workspace.wide_inspector_.reset();
+    size(1366, 768);
+  }
+
   void verify_structure(Profile profile) {
     const bool erd = profile == Profile::erd;
     size(390, 844);
@@ -2109,7 +2151,9 @@ int main(int argc, char **argv) {
       probe.verify_process_or_requirements(mode == "--bpmn" ? Profile::bpmn : Profile::sysml);
     else if (argc == 3)
       probe.verify_scale_layouts();
-    else
+    else {
+      probe.verify_outline();
       probe.verify();
+    }
   }
 }

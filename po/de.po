@@ -831,3 +831,9 @@ msgstr "Fügen Sie Teile und Anforderungen hinzu. Verbinden Sie dann einen Teil 
 
 msgid "This model contains a construct that Modeler does not support."
 msgstr "Dieses Modell enthält ein Konstrukt, das Modeler nicht unterstützt."
+
+msgid "Diagram outline"
+msgstr "Diagrammgliederung"
+
+msgid "Close diagram outline"
+msgstr "Diagrammgliederung schließen"

@@ -82,6 +82,8 @@ private:
   bool apply(const Command &command) { return apply(std::span(&command, 1)); }
   void redraw();
   void toggle_model();
+  void show_outline();
+  void close_outline();
   void toggle_inspector();
   void set_panels(bool model, bool inspector);
   plainroot_ui_widget *profile_add_menu() const;
@@ -256,6 +258,12 @@ private:
   std::vector<AuthoringWarning> warnings_;
   std::shared_ptr<Form> form_;
   plainroot_ui_widget *tree_{};
+  plainroot_ui_widget *outline_entry_{};
+  plainroot_ui_widget *outline_close_{};
+  bool outline_visible_{};
+  Id outline_view_{};
+  Revision outline_revision_{};
+  std::string outline_document_;
   plainroot_ui_widget *search_{};
   plainroot_ui_widget *view_filter_{};
   plainroot_ui_widget *navigation_empty_{};

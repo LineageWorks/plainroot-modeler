@@ -831,3 +831,9 @@ msgstr "Добавьте части и требования, затем соед
 
 msgid "This model contains a construct that Modeler does not support."
 msgstr "В модели есть конструкция, которую Modeler не поддерживает."
+
+msgid "Diagram outline"
+msgstr "Структура диаграммы"
+
+msgid "Close diagram outline"
+msgstr "Закрыть структуру диаграммы"

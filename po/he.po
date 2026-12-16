@@ -831,3 +831,9 @@ msgstr "יש להוסיף חלקים ודרישות, ואז לקשר חלק לד
 
 msgid "This model contains a construct that Modeler does not support."
 msgstr "המודל מכיל מבנה ש־Modeler אינו תומך בו."
+
+msgid "Diagram outline"
+msgstr "מתאר התרשים"
+
+msgid "Close diagram outline"
+msgstr "סגירת מתאר התרשים"
