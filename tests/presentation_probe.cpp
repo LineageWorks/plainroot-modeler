@@ -49,9 +49,9 @@ double quantile(std::vector<double> samples, double fraction) {
 }
 
 constexpr int warmup = 30;
-constexpr int sample_count = 300;
+constexpr int sample_count = 60;
 constexpr std::uint64_t nanoseconds_per_second = 1'000'000'000;
-constexpr unsigned phase_bins = 8;
+constexpr unsigned phase_bins = 4;
 
 std::uint64_t presented_at(
     const plainroot_toolkit_presentation_feedback_v1 &feedback) {
@@ -115,6 +115,7 @@ struct PresentationProbe {
   bool dispatch_canvas_input{};
   std::uint64_t frame_watermark{};
   std::uint64_t action_ns{};
+  std::uint64_t redraw_return_ns{};
   unsigned index{};
   unsigned discarded{};
   unsigned ignored_feedback{};
@@ -216,7 +217,7 @@ struct PresentationProbe {
                   "refresh_ns=%u\n",
                   cold_ms, private_kib(), state.width, state.height,
                   state.scale, feedback.refresh_nanoseconds);
-      std::fputs("sample,action,frame,action_to_present_ms,action_ns,frame_watermark",
+      std::fputs("sample,action,frame,action_to_present_ms,action_ns,frame_watermark,redraw_return_ns,present_ns,clock_id",
                  stdout);
       if (pacer)
         std::fputs(",phase_bin,nominal_phase_ns,actual_phase_ns", stdout);
@@ -237,8 +238,9 @@ struct PresentationProbe {
           if (dispatch_canvas_input)
             action = index % 4 == 0 ? "pan-key" : "pan-scroll";
         }
-        std::printf("%u,%s,%lu,%.3f,%lu,%lu", index - warmup, action,
-                    feedback.frame_sequence, latency, action_ns, frame_watermark);
+        std::printf("%u,%s,%lu,%.6f,%lu,%lu,%lu,%lu,%u", index - warmup, action,
+                    feedback.frame_sequence, latency, action_ns, frame_watermark,
+                    redraw_return_ns, presented_ns, feedback.clock_id);
         if (pacer)
           std::printf(",%u,%lu,%ld", phase_bin, nominal_phase_ns,
                       actual_phase_ns);
@@ -287,10 +289,8 @@ struct PresentationProbe {
       plainroot_toolkit_window_request_close(window);
       return;
     }
-    // Pair pan and zoom at each offset. Rotate the bins each cycle to sample
-    // keyboard and scroll pans in every bin.
-    const auto pair = index / 2;
-    phase_bin = (pair + pair / phase_bins) % phase_bins;
+    // Each measured phase holds 15 alternating pan and zoom actions.
+    phase_bin = index < warmup ? 0 : (index - warmup) / 15;
     nominal_phase_ns = static_cast<std::uint64_t>(feedback.refresh_nanoseconds) *
                        phase_bin / phase_bins;
     const auto target = presented_at(feedback) + nominal_phase_ns;
@@ -345,12 +345,14 @@ struct PresentationProbe {
     } else {
       workspace.canvas_.zoom(index % 4 == 1 ? 1.12 : 1.0 / 1.12);
     }
-    if (plainroot_toolkit_window_request_redraw(window) !=
-        PLAINROOT_TOOLKIT_RESULT_OK) {
+    const auto redraw = plainroot_toolkit_window_request_redraw(window);
+    const auto returned = presentation_clock(feedback.clock_id);
+    if (redraw != PLAINROOT_TOOLKIT_RESULT_OK || !returned) {
       failed = true;
       plainroot_toolkit_window_request_close(window);
       return;
     }
+    redraw_return_ns = *returned;
   }
 };
 
@@ -359,7 +361,7 @@ struct PresentationProbe {
 int main(int argc, char **argv) {
   using namespace plainroot::modeler;
   const auto started = Clock::now();
-  std::setvbuf(stdout, nullptr, _IOLBF, 0);
+  std::setvbuf(stdout, nullptr, _IOFBF, 32768);
   bool dispatch_canvas_input = false;
   bool phase_sweep = false;
   bool fifo = false;
