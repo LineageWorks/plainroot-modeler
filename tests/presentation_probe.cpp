@@ -131,6 +131,37 @@ struct PresentationProbe {
   unsigned phase_bin{};
   std::uint64_t nominal_phase_ns{};
   std::int64_t actual_phase_ns{};
+  static constexpr std::uint32_t reference_width = 1910;
+  static constexpr std::uint32_t reference_height = 922;
+  plainroot_toolkit_window_state_v1 reference_viewport{};
+
+  bool verify_viewport(plainroot_toolkit_window *window) {
+    plainroot_toolkit_window_state_v1 state{};
+    state.struct_size = sizeof(state);
+    if (plainroot_toolkit_window_get_state(window, &state) !=
+            PLAINROOT_TOOLKIT_RESULT_OK ||
+        !(state.flags & PLAINROOT_TOOLKIT_WINDOW_CONFIGURED) ||
+        state.width != reference_width || state.height != reference_height ||
+        state.scale != 1.0F || !state.generation ||
+        (reference_viewport.generation &&
+         state.generation != reference_viewport.generation)) {
+      std::fprintf(stderr,
+                   "reference viewport failed at action %u: %ux%u scale %.2f "
+                   "generation %lu (expected %lu)\n",
+                   index, state.width, state.height, state.scale,
+                   state.generation, reference_viewport.generation);
+      failed = true;
+      plainroot_toolkit_window_request_close(window);
+      return false;
+    }
+    if (!reference_viewport.generation) {
+      reference_viewport = state;
+      std::printf("reference_viewport=%u,%u,%lu,%g warmup=%d\n",
+                  state.width, state.height, state.generation, state.scale,
+                  warmup);
+    }
+    return true;
+  }
 
   bool focus_canvas() {
     auto *widget = workspace.canvas_.widget();
@@ -181,6 +212,8 @@ struct PresentationProbe {
                const plainroot_toolkit_presentation_feedback_v1 &feedback) {
     if (complete || failed)
       return;
+    if (reference_viewport.generation && !verify_viewport(window))
+      return;
     const bool dropped = feedback.outcome == PLAINROOT_TOOLKIT_PRESENTATION_DISCARDED;
     if (dropped)
       ++discarded;
@@ -221,6 +254,7 @@ struct PresentationProbe {
                  stdout);
       if (pacer)
         std::fputs(",phase_bin,nominal_phase_ns,actual_phase_ns", stdout);
+      std::fputs(",viewport_width,viewport_height,viewport_generation,viewport_scale", stdout);
       std::putchar('\n');
     } else {
       const auto presented_ns = presented_at(feedback);
@@ -244,6 +278,9 @@ struct PresentationProbe {
         if (pacer)
           std::printf(",%u,%lu,%ld", phase_bin, nominal_phase_ns,
                       actual_phase_ns);
+        std::printf(",%u,%u,%lu,%g", reference_viewport.width,
+                    reference_viewport.height, reference_viewport.generation,
+                    reference_viewport.scale);
         std::putchar('\n');
         samples.push_back(latency);
         (is_pan ? pan : zoom).push_back(latency);
@@ -309,6 +346,8 @@ struct PresentationProbe {
 
   void run_action(plainroot_toolkit_window *window,
                   const plainroot_toolkit_presentation_feedback_v1 &feedback) {
+    if (index >= warmup && !verify_viewport(window))
+      return;
     // This probe dispatches synthetic input into its own UI context. Prepare
     // the keyboard target before timing because the compositor can clear it.
     if (dispatch_canvas_input && index % 4 == 0 && !focus_canvas()) {
@@ -444,11 +483,11 @@ int main(int argc, char **argv) {
   window_options.struct_size = sizeof(window_options);
   window_options.title = "Modeler Presentation Probe";
   window_options.app_id = "org.plainroot.modeler.acceptance";
-  window_options.initial_width = 1366;
-  window_options.initial_height = 768;
-  window_options.maximum_width = 1366;
-  window_options.maximum_height = 768;
-  window_options.content_max_width = 1366;
+  window_options.initial_width = PresentationProbe::reference_width;
+  window_options.initial_height = PresentationProbe::reference_height;
+  window_options.maximum_width = PresentationProbe::reference_width;
+  window_options.maximum_height = PresentationProbe::reference_height;
+  window_options.content_max_width = PresentationProbe::reference_width;
   window_options.ui_context = context.get();
   plainroot_toolkit_window *window{};
   if (create_modeler_window(
