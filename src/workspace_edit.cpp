@@ -433,7 +433,14 @@ void Workspace::status(const char *message) {
 bool Workspace::apply(std::span<const Command> commands) {
   issue_ = document_.apply(commands);
   if (issue_) {
-    status(problem_message(issue_->problem));
+    const auto *message = problem_message(issue_->problem);
+    if (form_) {
+      // The submitting form announces this validation error assertively.
+      text(status_, message);
+      redraw();
+    } else {
+      status(message);
+    }
     enabled(problems_, true);
     return false;
   }
