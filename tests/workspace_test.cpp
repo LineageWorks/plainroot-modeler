@@ -1383,6 +1383,80 @@ struct WorkspaceTest {
     check(doc.model().profile == Profile::c4, "New model still opens the C4 editor");
   }
 
+  void verify_intended_values(const std::filesystem::path &fixture_directory) {
+    size(1366, 768);
+    auto &doc = workspace.document_;
+    const auto choice = [&](std::size_t index, std::string_view label) {
+      auto *control = workspace.form_->controls.at(index);
+      click(control);
+      const auto *option = named_child(control, label);
+      check(option != nullptr, "intended choice is visible");
+      click(option);
+    };
+    const auto original = encode(doc.model());
+    const auto starting_revision = doc.revision();
+    workspace.select(2, false); // The default Source differs from the intended Reader.
+    workspace.add_relationship();
+    choice(0, "Reader #1");
+    choice(1, "Notes service #2");
+    check(workspace.form_->choice(0) == 1 && workspace.form_->choice(1) == 2,
+          "the committed C4 choices match the literal IDs");
+    key(PLAINROOT_UI_KEY_ESCAPE);
+    check(doc.revision() == starting_revision && encode(doc.model()) == original,
+          "C4 Cancel leaves revision and document bytes intact");
+    workspace.add_relationship();
+    choice(0, "Reader #1");
+    choice(1, "Notes service #2");
+    enter(workspace.form_->controls[2], "A11Y HTTPS oracle");
+    enter(workspace.form_->controls[3], "HTTPS");
+    check(workspace.form_->choice(0) == 1 && workspace.form_->choice(1) == 2 &&
+              workspace.form_->get(3) == "HTTPS", "C4 form before Create");
+    activate(workspace.form_->confirmation);
+    const auto &edge = doc.model().relationships.at(10);
+    check(doc.revision() == starting_revision + 1 &&
+              edge.source == 1 && edge.target == 2 && edge.technology == "HTTPS",
+          "C4 Create produces one revision with the intended values");
+    std::cout << "C4 revision " << starting_revision << " -> " << doc.revision() << '\n';
+
+    const auto fixture = read_model((fixture_directory / "orders.erd.model.json").string());
+    check(fixture && !doc.open(*fixture), "read the pristine Customer orders fixture");
+    workspace.view_ = workspace.selected_ = 0;
+    workspace.refresh(true);
+    const auto erd_base = doc.revision();
+    workspace.edit_member(1, std::nullopt, MemberKind::column);
+    enter(workspace.form_->controls[0], "accessibility_id");
+    enter(workspace.form_->controls[1], "INTEGER");
+    choice(2, "Primary key");
+    check(workspace.form_->choice(2) == 2, "committed ERD key choice before Apply");
+    activate(workspace.form_->confirmation);
+    const auto &member = doc.model().elements.at(1).members.back();
+    check(doc.revision() == erd_base + 1 && member.name == "accessibility_id" &&
+              member.type == "INTEGER" && member.kind == MemberKind::primary_key,
+          "ERD Apply produces one revision with the intended primary key");
+    key(PLAINROOT_UI_KEY_ESCAPE);
+    workspace.edit_structural_relationship(3, RelationshipKind::link);
+    choice(1, "0..1");
+    choice(2, "1..*");
+    check(workspace.form_->choice(1) == 2 && workspace.form_->choice(2) == 5,
+          "committed ERD multiplicity choices before Apply");
+    activate(workspace.form_->confirmation);
+    const auto &places = doc.model().relationships.at(3);
+    check(doc.revision() == erd_base + 2 &&
+              places.source_multiplicity == Multiplicity::zero_or_one &&
+              places.target_multiplicity == Multiplicity::one_or_many,
+          "Places Apply produces one revision with both intended cardinalities");
+    std::cout << "ERD revisions " << erd_base << " -> " << erd_base+1
+              << " -> " << doc.revision() << '\n';
+    click(workspace.undo_);
+    check(doc.model().relationships.at(3).source_multiplicity == Multiplicity::one &&
+              doc.model().relationships.at(3).target_multiplicity == Multiplicity::zero_or_many,
+          "undo restores both prior cardinalities");
+    click(workspace.redo_);
+    check(doc.model().relationships.at(3).source_multiplicity == Multiplicity::zero_or_one &&
+              doc.model().relationships.at(3).target_multiplicity == Multiplicity::one_or_many,
+          "redo restores both intended cardinalities");
+  }
+
   void verify_structure(Profile profile) {
     const bool erd = profile == Profile::erd;
     size(390, 844);
@@ -2107,6 +2181,8 @@ int main(int argc, char **argv) {
       probe.verify_structure(mode == "--erd" ? Profile::erd : Profile::uml_class);
     else if (process_or_requirements)
       probe.verify_process_or_requirements(mode == "--bpmn" ? Profile::bpmn : Profile::sysml);
+    else if (mode == "--intended-values")
+      probe.verify_intended_values(std::filesystem::path(argv[1]).parent_path());
     else if (argc == 3)
       probe.verify_scale_layouts();
     else
