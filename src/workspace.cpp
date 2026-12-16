@@ -196,8 +196,11 @@ bool Workspace::build() {
     return false;
   plainroot_ui_widget_set_visible_v1(preview_banner_, 0);
   status_ = label(footer, "", PLAINROOT_UI_LABEL_BODY_MEDIUM);
-  if (!title_ || !view_scope_ || !status_)
+  outline_entry_ = button(heading, _("Diagram outline"), &Workspace::show_outline);
+  outline_close_ = button(navigator_, _("Close diagram outline"), &Workspace::close_outline);
+  if (!title_ || !view_scope_ || !status_ || !outline_entry_ || !outline_close_)
     return false;
+  plainroot_ui_widget_set_visible_v1(outline_close_, 0);
   const auto add = [](auto *parent, auto *child) {
     return plainroot_ui_widget_add_child_v1(parent, child) ==
            PLAINROOT_UI_RESULT_OK;
@@ -347,7 +350,43 @@ void Workspace::redraw() {
     plainroot_toolkit_window_request_redraw(window_);
 }
 
+void Workspace::show_outline() {
+  outline_visible_ = true;
+  page_index_ = 0;
+  if (wide_)
+    wide_model_ = true;
+  else
+    narrow_pane_ = Pane::model;
+  set_panels(true, wide_ && inspector_visible_);
+  sync_navigator(true);
+  if (tree_nodes_.empty()) {
+    plainroot_ui_widget_accessibility_perform_action_v1(
+        outline_close_, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  } else {
+    plainroot_ui_tree_focus_node_v1(tree_, tree_nodes_.contains(selected_) ? selected_ : 0);
+  }
+}
+
+void Workspace::close_outline() {
+  if (!outline_visible_)
+    return;
+  outline_visible_ = false;
+  page_index_ = 0;
+  sync_navigator(true);
+  if (compact_) {
+    narrow_pane_ = Pane::diagram;
+    set_panels(false, false);
+  }
+  plainroot_ui_widget_accessibility_perform_action_v1(
+      outline_entry_, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  redraw();
+}
+
 void Workspace::toggle_model() {
+  if (outline_visible_) {
+    close_outline();
+    if (compact_) return;
+  }
   const bool show = !model_visible_;
   if (wide_)
     wide_model_ = show;
@@ -492,7 +531,7 @@ void Workspace::set_view(Id id) {
   cancel_click_move();
   clear_move_preview();
   view_ = id;
-  if (in_this_view_) {
+  if (in_this_view_ || outline_visible_) {
     page_index_ = 0;
     sync_navigator();
   }
@@ -573,7 +612,8 @@ void Workspace::tree_event(void *data, plainroot_ui_widget *,
   auto &self = *static_cast<Workspace *>(data);
   if (event->source == PLAINROOT_UI_TREE_SOURCE_PROGRAMMATIC)
     return;
-  if (event->kind == PLAINROOT_UI_TREE_EVENT_EXPANSION_CHANGED) {
+  if (event->kind == PLAINROOT_UI_TREE_EVENT_EXPANSION_CHANGED &&
+      !self.outline_visible_) {
     const char *query{};
     std::uint32_t size{};
     plainroot_ui_text_field_get_text_v1(self.search_, &query, &size);
@@ -589,7 +629,12 @@ void Workspace::tree_event(void *data, plainroot_ui_widget *,
   const auto id = static_cast<Id>(event->node_id);
   if (event->kind == PLAINROOT_UI_TREE_EVENT_ACTION_ACTIVATED &&
       event->action_id == rename_action) {
-    self.rename_item(id);
+    if (self.outline_visible_) {
+      self.select(id, false);
+      self.edit_selection();
+    } else {
+      self.rename_item(id);
+    }
     return;
   }
   if (event->kind == PLAINROOT_UI_TREE_EVENT_SELECTION_CHANGED &&
@@ -597,10 +642,11 @@ void Workspace::tree_event(void *data, plainroot_ui_widget *,
     self.select(id, true);
   if (event->kind == PLAINROOT_UI_TREE_EVENT_NODE_ACTIVATED) {
     self.select(id, false);
+    const bool from_outline = self.outline_visible_;
     if (self.compact_ && self.model_visible_)
       self.toggle_model();
     if (!self.document_.model().views.contains(id)) {
-      if (self.in_this_view_ && self.compact_)
+      if ((from_outline || self.in_this_view_) && self.compact_)
         self.reveal_selection();
       else
         self.canvas_.reveal(id);
@@ -611,6 +657,23 @@ void Workspace::tree_event(void *data, plainroot_ui_widget *,
 
 void Workspace::sync_navigator(bool reset_tree) {
   const auto &model = document_.model();
+  const bool view_only = in_this_view_ || outline_visible_;
+  const auto *tree_name = outline_visible_ ? _("Diagram outline") : _("Model & Views");
+  plainroot_ui_widget_set_accessible_name_v1(tree_, tree_name, length(tree_name));
+  plainroot_ui_widget_set_visible_v1(view_filter_, !outline_visible_);
+  plainroot_ui_widget_set_visible_v1(outline_close_, outline_visible_);
+  if (outline_visible_) {
+    const auto revision = document_.revision();
+    const bool reopened = outline_revision_ != revision &&
+        !document_.can_undo() && !document_.can_redo();
+    if (reopened || outline_view_ != view_ || outline_document_ != model.document_id) {
+      reset_tree = true;
+      page_index_ = 0;
+      outline_document_ = model.document_id;
+      outline_view_ = view_;
+    }
+    outline_revision_ = revision;
+  }
   const char *search{};
   std::uint32_t search_length{};
   plainroot_ui_text_field_get_text_v1(search_, &search, &search_length);
@@ -623,13 +686,13 @@ void Workspace::sync_navigator(bool reset_tree) {
   const auto active = model.views.find(view_);
   const View *scope = active == model.views.end() ? nullptr : &active->second;
   std::vector<Id> matching;
-  if (!in_this_view_)
+  if (!view_only)
     for (const auto &[id, view] : model.views)
       if (matches(view.title))
         matching.push_back(id);
   std::set<Id> matching_elements;
   for (const auto &[id, element] : model.elements) {
-    if ((!in_this_view_ || (scope && scope->placements.contains(id))) &&
+    if ((!view_only || (scope && scope->placements.contains(id))) &&
         (matches(element.name) || matches(kind_name(element.kind)))) {
       matching_elements.insert(id);
       matching.push_back(id);
@@ -637,7 +700,7 @@ void Workspace::sync_navigator(bool reset_tree) {
   }
   const bool matches_relationship_type = matches(connection_kind(model.profile));
   for (const auto &[id, relationship] : model.relationships)
-    if ((!in_this_view_ || (scope && scope->routes.contains(id))) &&
+    if ((!view_only || (scope && scope->routes.contains(id))) &&
         (matches_relationship_type ||
          matches(connection_kind(model.profile, relationship.kind)) ||
          matches(relationship.label) ||
@@ -649,7 +712,7 @@ void Workspace::sync_navigator(bool reset_tree) {
   plainroot_ui_widget_set_visible_v1(navigation_empty_, matching.empty());
   if (matching.empty()) {
     const auto *empty = !query.isEmpty() ? _("No matching items")
-                        : !in_this_view_ ? _("No model items")
+                        : !view_only ? _("No model items")
                         : scope         ? _("No items in this view")
                                         : _("No active view");
     set_text(navigation_empty_, empty);
@@ -670,7 +733,7 @@ void Workspace::sync_navigator(bool reset_tree) {
     const auto id = matching[index];
     page.insert(id);
     auto element = model.elements.find(id);
-    if (!in_this_view_ && element != model.elements.end() &&
+    if (!view_only && element != model.elements.end() &&
         element->second.parent)
       page.insert(element->second.parent);
   }
@@ -679,7 +742,7 @@ void Workspace::sync_navigator(bool reset_tree) {
   std::map<std::uint64_t, std::uint64_t> parents;
   std::vector<std::string> descriptions;
   descriptions.reserve(page.size());
-  const auto *rename = _("Rename");
+  const auto *rename = outline_visible_ ? _("Edit properties") : _("Rename");
   const plainroot_ui_tree_action_v1 rename_config{
       sizeof(rename_config),
       rename_action,
@@ -712,34 +775,34 @@ void Workspace::sync_navigator(bool reset_tree) {
     }
     config.can_have_children = expandable;
     config.expanded = expandable &&
-                      (!query.isEmpty() || !collapsed_nodes_.contains(id));
+                      (outline_visible_ || !query.isEmpty() || !collapsed_nodes_.contains(id));
     config.children_state = PLAINROOT_UI_TREE_CHILDREN_LOADED;
     next_nodes.insert(id);
     parents.emplace(id, parent);
     rows.push_back(config);
   };
 
-  if (!in_this_view_ && !matching.empty())
+  if (!view_only && !matching.empty())
     row(view_group, 0, _("Views"), {}, true);
   for (const auto &[id, view] : model.views)
     if (page.contains(id))
       row(id, view_group, view.title, {}, false);
   if (!matching.empty() &&
-      (!in_this_view_ || std::ranges::any_of(page, [&](Id id) {
+      (!view_only || std::ranges::any_of(page, [&](Id id) {
          return model.elements.contains(id);
        })))
     row(element_group, 0, _("Elements"), {}, true);
   for (const auto &[id, element] : model.elements)
     if (page.contains(id)) {
-      const auto parent = !in_this_view_ && element.parent
+      const auto parent = !view_only && element.parent
                               ? element.parent
                               : element_group;
       row(id, parent, element.name,
           kind_name(element.kind),
-          !in_this_view_ && element.kind == ElementKind::system);
+          !view_only && element.kind == ElementKind::system);
     }
   if (!matching.empty() &&
-      (!in_this_view_ || std::ranges::any_of(page, [&](Id id) {
+      (!view_only || std::ranges::any_of(page, [&](Id id) {
          return model.relationships.contains(id);
        })))
     row(relationship_group, 0, connection_group(model.profile), {}, true);
@@ -756,6 +819,7 @@ void Workspace::sync_navigator(bool reset_tree) {
       row(id, relationship_group, label, descriptions.back(), false);
     }
   }
+  const bool restore_outline_focus = outline_visible_ && focused_within(tree_) != nullptr;
   std::vector<std::uint64_t> removed;
   for (const auto &[id, parent] : tree_parents_) {
     if (reset_tree ? parent == 0
@@ -775,6 +839,12 @@ void Workspace::sync_navigator(bool reset_tree) {
   const auto selection = selected_ ? selected_ : view_;
   plainroot_ui_tree_set_selected_v1(
       tree_, tree_nodes_.contains(selection) ? selection : 0);
+  if (restore_outline_focus && matching.empty()) {
+    plainroot_ui_widget_accessibility_perform_action_v1(
+        outline_close_, PLAINROOT_UI_ACCESSIBILITY_ACTION_FOCUS);
+  } else if (restore_outline_focus && reset_tree) {
+    plainroot_ui_tree_focus_node_v1(tree_, tree_nodes_.contains(selection) ? selection : 0);
+  }
 }
 
 void Workspace::previous_model_page() {
