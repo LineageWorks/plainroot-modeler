@@ -7,11 +7,68 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdarg>
+#include <cstdio>
+#include <cstdlib>
 #include <limits>
 #include <numeric>
 #include <ranges>
+#include <unistd.h>
 
 namespace plainroot::modeler {
+namespace {
+struct TimedTrace {
+  int descriptor{-1};
+  const char *run{""};
+  unsigned count{};
+};
+
+TimedTrace &timed_trace() {
+  static TimedTrace trace = [] {
+    const char *fd = std::getenv("PLAINROOT_A01_TRACE_FD");
+    const char *run = std::getenv("PLAINROOT_A01_RUN_ID");
+    if (!fd || !run || !*run || std::string_view(run).size() > 64)
+      return TimedTrace{};
+    for (const char ch : std::string_view(run)) {
+      if (!((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+            (ch >= '0' && ch <= '9') || ch == '-' || ch == '_' || ch == '.'))
+        return TimedTrace{};
+    }
+    char *end = nullptr;
+    const long descriptor = std::strtol(fd, &end, 10);
+    if (end == fd || *end || descriptor < 3 || descriptor > 1024)
+      return TimedTrace{};
+    return TimedTrace{static_cast<int>(descriptor), run};
+  }();
+  return trace;
+}
+} // namespace
+
+bool a01_timed_enabled() noexcept { return timed_trace().descriptor >= 0; }
+
+void a01_timed_record(const char *kind, const char *fields, ...) noexcept {
+  auto &trace = timed_trace();
+  if (trace.descriptor < 0 || trace.count > 8192) return;
+  if (++trace.count > 8192) {
+    constexpr char overflow[] = "{\"kind\":\"overflow\"}\n";
+    (void)::write(trace.descriptor, overflow, sizeof(overflow) - 1);
+    return;
+  }
+  std::array<char, 512> line{};
+  const int prefix = std::snprintf(line.data(), line.size(), "{\"run\":\"%s\",\"kind\":\"%s\",",
+                                   trace.run, kind);
+  if (prefix <= 0 || static_cast<std::size_t>(prefix) >= line.size() - 2) return;
+  const auto available = line.size() - prefix - 2;
+  va_list args;
+  va_start(args, fields);
+  const int size = std::vsnprintf(line.data() + prefix, available, fields, args);
+  va_end(args);
+  if (size < 0 || static_cast<std::size_t>(size) >= available) return;
+  line[prefix + size] = '}';
+  line[prefix + size + 1] = '\n';
+  (void)::write(trace.descriptor, line.data(), prefix + size + 2);
+}
+
 namespace {
 
 namespace rendering = plainroot::render;
@@ -494,6 +551,13 @@ int DiagramCanvas::render(void *data, const plainroot_ui_rect_v1 *bounds,
       const auto id = self.reveal_pending_;
       self.reveal_pending_ = 0;
       self.reveal(id);
+    }
+    if (a01_timed_enabled()) {
+      const auto center = self.near_center();
+      a01_timed_record("canvas_state",
+          "\"state_revision\":%llu,\"center_x\":%.17g,\"center_y\":%.17g,\"scale\":%.17g",
+          static_cast<unsigned long long>(self.a01_render_state_revision_),
+          center.x, center.y, self.camera_.scale());
     }
     return self.draw(commands, theme->focus_width);
   } catch (...) {

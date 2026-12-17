@@ -4,9 +4,15 @@
 
 #include <plainroot/toolkit/toolkit.h>
 
+#include <cstdint>
 #include <functional>
 
 namespace plainroot::modeler {
+
+struct PresentationProbe;
+// Private observation channel used only by the timed fixture.
+bool a01_timed_enabled() noexcept;
+void a01_timed_record(const char *kind, const char *fields, ...) noexcept;
 
 class DiagramCanvas {
 public:
@@ -39,6 +45,7 @@ public:
   std::function<bool()> on_cancel;
 
 private:
+  friend struct PresentationProbe;
   friend struct WorkspaceTest;
   struct Text;
   struct ViewportCamera {
@@ -87,6 +94,7 @@ private:
   Id reveal_pending_{};
   Id selection_{};
   std::optional<Point> press_;
+  std::uint64_t a01_render_state_revision_{};
 };
 
 } // namespace plainroot::modeler

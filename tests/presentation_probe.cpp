@@ -114,6 +114,10 @@ struct PresentationProbe {
   Clock::time_point cold;
   bool dispatch_canvas_input{};
   std::uint64_t frame_watermark{};
+  unsigned observed_actions{};
+  unsigned observed_revision{};
+  std::uint64_t observed_target{};
+  std::uint64_t observed_generation{};
   std::uint64_t action_ns{};
   std::uint64_t redraw_return_ns{};
   unsigned index{};
@@ -224,6 +228,14 @@ struct PresentationProbe {
     }
     if (dropped) {
       if (frame_watermark) {
+        if (a01_timed_enabled())
+          a01_timed_record("timed_retry",
+              "\"target\":%llu,\"generation\":%llu,\"presentation_sequence\":%llu,"
+              "\"action\":%u,\"state_revision\":%u",
+              static_cast<unsigned long long>(observed_target),
+              static_cast<unsigned long long>(observed_generation),
+              static_cast<unsigned long long>(feedback.frame_sequence),
+              observed_actions, observed_revision);
         // Re-submit the same viewport state. Keep the original action
         // timestamp so a dropped frame is reflected in user-visible latency.
         frame_watermark = feedback.frame_sequence;
@@ -263,6 +275,12 @@ struct PresentationProbe {
         plainroot_toolkit_window_request_close(window);
         return;
       }
+      if (a01_timed_enabled())
+        a01_timed_record("timed_scored_frame",
+            "\"target\":%llu,\"generation\":%llu,\"action\":%u,\"frame_sequence\":%llu",
+            static_cast<unsigned long long>(observed_target),
+            static_cast<unsigned long long>(observed_generation), observed_actions,
+            static_cast<unsigned long long>(feedback.frame_sequence));
       const double latency = (presented_ns - action_ns) / 1e6;
       if (index >= warmup) {
         const bool is_pan = index % 2 == 0;
@@ -372,6 +390,9 @@ struct PresentationProbe {
     if (pacer)
       actual_phase_ns = static_cast<std::int64_t>(action_ns) -
                         static_cast<std::int64_t>(presented_at(feedback));
+    const bool observation = a01_timed_enabled();
+    const auto view_before = observation ? workspace.canvas_.near_center() : Point{};
+    const double scale_before = observation ? workspace.canvas_.camera_.scale() : 0;
     if (index % 2 == 0 && dispatch_canvas_input) {
       if (!pan_with_input()) {
         std::fprintf(stderr, "canvas input did not pan the view\n");
@@ -383,6 +404,33 @@ struct PresentationProbe {
       workspace.canvas_.pan({index % 4 == 0 ? 18.0 : -18.0, 0});
     } else {
       workspace.canvas_.zoom(index % 4 == 1 ? 1.12 : 1.0 / 1.12);
+    }
+    if (observation) {
+      auto &canvas = workspace.canvas_;
+      const auto view_after = canvas.near_center();
+      const auto scale_after = canvas.camera_.scale();
+      const bool changed = view_before.x != view_after.x || view_before.y != view_after.y ||
+                           scale_before != scale_after;
+      if (changed) ++observed_revision;
+      canvas.a01_render_state_revision_ = observed_revision;
+      plainroot_toolkit_window_state_v1 snapshot{};
+      snapshot.struct_size = sizeof(snapshot);
+      if (plainroot_toolkit_window_get_state(window, &snapshot) == PLAINROOT_TOOLKIT_RESULT_OK) {
+        observed_target = snapshot.window_id;
+        observed_generation = snapshot.generation;
+        const auto target = static_cast<unsigned long long>(observed_target);
+        const auto generation = static_cast<unsigned long long>(observed_generation);
+        a01_timed_record("geometry",
+            "\"target\":%llu,\"generation\":%llu,\"width\":%u,\"height\":%u,\"scale\":%.17g",
+            target, generation, snapshot.width, snapshot.height, static_cast<double>(snapshot.scale));
+        const char *route = index % 2 ? "zoom" :
+            (dispatch_canvas_input && index % 4 == 0 ? "pan-key" : "pan-scroll");
+        a01_timed_record("timed_action",
+            "\"target\":%llu,\"generation\":%llu,\"action\":%u,\"state_revision\":%u,"
+            "\"visual_change\":%s,\"route\":\"%s\",\"center_x\":%.17g,\"center_y\":%.17g,\"scale\":%.17g",
+            target, generation, ++observed_actions, observed_revision, changed ? "true" : "false",
+            route, view_after.x, view_after.y, scale_after);
+      }
     }
     const auto redraw = plainroot_toolkit_window_request_redraw(window);
     const auto returned = presentation_clock(feedback.clock_id);
@@ -400,6 +448,8 @@ struct PresentationProbe {
 int main(int argc, char **argv) {
   using namespace plainroot::modeler;
   const auto started = Clock::now();
+  a01_timed_record("timed_start", "\"warmups\":%d,\"measured\":%d,\"phases\":%u",
+                   warmup, sample_count, phase_bins);
   std::setvbuf(stdout, nullptr, _IOFBF, 32768);
   bool dispatch_canvas_input = false;
   bool phase_sweep = false;
@@ -514,5 +564,8 @@ int main(int argc, char **argv) {
   plainroot_toolkit_window_destroy(window);
   if (result != PLAINROOT_TOOLKIT_RESULT_OK)
     std::fprintf(stderr, "%s\n", error.data());
+  a01_timed_record("timed_end", "\"complete\":%s,\"actions\":%u",
+                   result == PLAINROOT_TOOLKIT_RESULT_OK && probe.complete ? "true" : "false",
+                   probe.observed_actions);
   return result == PLAINROOT_TOOLKIT_RESULT_OK && probe.complete ? 0 : 1;
 }
